@@ -12,7 +12,6 @@ concurrency:
 jobs:
   stale:
     runs-on: ubuntu-latest
-    if: github.repository == 'gravity-ui/uikit'
     permissions:
       actions: write
       issues: read

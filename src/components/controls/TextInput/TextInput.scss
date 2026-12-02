@@ -5,34 +5,30 @@
 
 @mixin input-label($size) {
     @if $size == 's' {
-        @include mixins.text-body-short;
+        @include mixins.text-body-short-accent;
 
-        padding-block: 3px;
         padding-inline: 8px 4px;
     }
 
     @if $size == 'm' {
-        @include mixins.text-body-short;
+        @include mixins.text-body-short-accent;
 
-        padding-block: 5px;
         padding-inline: 8px 4px;
     }
 
     @if $size == 'l' {
-        @include mixins.text-body-short;
+        @include mixins.text-body-short-accent;
 
-        padding-block: 9px;
         padding-inline: 12px 4px;
     }
 
     @if $size == 'xl' {
-        @include mixins.text-body-2;
+        @include mixins.text-body-2-accent;
 
-        padding-block: 11px;
         padding-inline: 12px 4px;
     }
 
-    @include mixins.text-accent;
+    padding-block: calc((var(--_--content-height) - 1lh) / 2);
 }
 
 $block: '.#{variables.$ns}text-input';
@@ -159,6 +155,7 @@ $block: '.#{variables.$ns}text-input';
     &__additional-content {
         display: flex;
         align-items: center;
+        height: var(--_--content-height);
     }
 
     &_size {
@@ -175,10 +172,6 @@ $block: '.#{variables.$ns}text-input';
                 padding-inline-start: 2px;
             }
 
-            #{$block}__additional-content {
-                height: #{variables.$height-s - control-variables.$border-width * 2};
-            }
-
             #{$block}__additional-content_placement_start {
                 padding-inline-start: 1px;
             }
@@ -187,7 +180,14 @@ $block: '.#{variables.$ns}text-input';
                 padding-inline-end: 1px;
             }
 
-            --_--error-icon-padding-block: 5px;
+            --_--content-height: calc(
+                #{variables.$height-s} - var(
+                        --g-text-input-border-width,
+                        #{control-variables.$border-width}
+                    ) *
+                    2
+            );
+            --_--error-icon-padding-block: calc((var(--_--content-height) - 12px) / 2);
             --_--error-icon-padding-inline-start: 0;
             --_--error-icon-padding-inline-end: 5px;
 
@@ -207,10 +207,6 @@ $block: '.#{variables.$ns}text-input';
                 padding-inline-start: 2px;
             }
 
-            #{$block}__additional-content {
-                height: #{variables.$height-m - control-variables.$border-width * 2};
-            }
-
             #{$block}__additional-content_placement_start {
                 padding-inline-start: 1px;
             }
@@ -219,7 +215,14 @@ $block: '.#{variables.$ns}text-input';
                 padding-inline-end: 1px;
             }
 
-            --_--error-icon-padding-block: 5px;
+            --_--content-height: calc(
+                #{variables.$height-m} - var(
+                        --g-text-input-border-width,
+                        #{control-variables.$border-width}
+                    ) *
+                    2
+            );
+            --_--error-icon-padding-block: calc((var(--_--content-height) - 16px) / 2);
             --_--error-icon-padding-inline-start: 0;
             --_--error-icon-padding-inline-end: 5px;
 
@@ -239,10 +242,6 @@ $block: '.#{variables.$ns}text-input';
                 padding-inline-start: 3px;
             }
 
-            #{$block}__additional-content {
-                height: #{variables.$height-l - control-variables.$border-width * 2};
-            }
-
             #{$block}__additional-content_placement_start {
                 padding-inline-start: 3px;
             }
@@ -251,7 +250,14 @@ $block: '.#{variables.$ns}text-input';
                 padding-inline-end: 3px;
             }
 
-            --_--error-icon-padding-block: 9px;
+            --_--content-height: calc(
+                #{variables.$height-l} - var(
+                        --g-text-input-border-width,
+                        #{control-variables.$border-width}
+                    ) *
+                    2
+            );
+            --_--error-icon-padding-block: calc((var(--_--content-height) - 16px) / 2);
             --_--error-icon-padding-inline-start: 0;
             --_--error-icon-padding-inline-end: 9px;
 
@@ -271,10 +277,6 @@ $block: '.#{variables.$ns}text-input';
                 padding-inline-start: 3px;
             }
 
-            #{$block}__additional-content {
-                height: #{variables.$height-xl - control-variables.$border-width * 2};
-            }
-
             #{$block}__additional-content_placement_start {
                 padding-inline-start: 3px;
             }
@@ -283,7 +285,14 @@ $block: '.#{variables.$ns}text-input';
                 padding-inline-end: 3px;
             }
 
-            --_--error-icon-padding-block: 13px;
+            --_--content-height: calc(
+                #{variables.$height-xl} - var(
+                        --g-text-input-border-width,
+                        #{control-variables.$border-width}
+                    ) *
+                    2
+            );
+            --_--error-icon-padding-block: calc((var(--_--content-height) - 16px) / 2);
             --_--error-icon-padding-inline-start: 0;
             --_--error-icon-padding-inline-end: 13px;
 

@@ -72,9 +72,9 @@ export function TextAreaControl(props: Props) {
             }
 
             const controlStyles = getComputedStyle(control);
-            const lineHeight = parseInt(controlStyles.getPropertyValue('line-height'), 10);
-            const paddingTop = parseInt(controlStyles.getPropertyValue('padding-top'), 10);
-            const paddingBottom = parseInt(controlStyles.getPropertyValue('padding-bottom'), 10);
+            const lineHeight = parseFloat(controlStyles.getPropertyValue('line-height'));
+            const paddingTop = parseFloat(controlStyles.getPropertyValue('padding-top'));
+            const paddingBottom = parseFloat(controlStyles.getPropertyValue('padding-bottom'));
             const linesWithCarriageReturn = (inputValue.match(/\n/g) || []).length + 1;
 
             const parentHeight = parent.style.height;

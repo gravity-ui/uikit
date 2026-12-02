@@ -108,6 +108,7 @@ export const Select = React.forwardRef<HTMLButtonElement, InnerSelectProps>(func
         multiple = false,
         disabled = false,
         filterable = false,
+        filterAutoHighlight = true,
         filter: propsFilter,
         disablePortal,
         hasClear = false,
@@ -310,6 +311,7 @@ export const Select = React.forwardRef<HTMLButtonElement, InnerSelectProps>(func
 
     const [activeItemId, setActiveItemId] = useActiveItemId({
         options: filteredOptions,
+        manualFilter: filterable && !filterAutoHighlight ? filter : undefined,
         open,
         value,
         getKey,

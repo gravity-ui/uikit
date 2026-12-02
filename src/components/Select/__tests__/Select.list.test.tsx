@@ -314,6 +314,33 @@ describe('Select on the List core', () => {
             expect(input).toHaveAttribute('aria-activedescendant', optionDomId('js'));
         });
 
+        test('manual highlight keeps focus on the filter until navigation', async () => {
+            const onUpdate = jest.fn();
+            const {user} = await openFilterable({
+                filterAutoHighlight: false,
+                value: ['python'],
+                onUpdate,
+            });
+            const input = screen.getByPlaceholderText(FILTER_PLACEHOLDER);
+
+            expect(input).toHaveFocus();
+            expect(input).not.toHaveAttribute('aria-activedescendant');
+            expect(screen.getByRole('option', {name: 'Python'})).toHaveAttribute(
+                'aria-selected',
+                'true',
+            );
+            await user.keyboard('{Enter}');
+            expect(onUpdate).not.toHaveBeenCalled();
+
+            await user.keyboard('{ArrowDown}');
+            expect(input).toHaveAttribute('aria-activedescendant', optionDomId('js'));
+
+            await user.keyboard('ru');
+            expect(input).not.toHaveAttribute('aria-activedescendant');
+            await user.keyboard('{ArrowDown}{Enter}');
+            expect(onUpdate).toHaveBeenCalledWith(['ruby']);
+        });
+
         test('a click on an option leaves the focus in the input', async () => {
             const {user} = await openFilterable({multiple: true});
             const input = screen.getByPlaceholderText(FILTER_PLACEHOLDER);

@@ -129,9 +129,9 @@ A selected row is highlighted in the `single` mode and marked with a check in `m
 
 - **The `items` are yours.** The legacy list kept a copy of `items`: it reordered the copy after a drop and filtered it itself. The new list renders the array you pass, so a drop or a filter changes nothing until your state does.
 - **The active item is not reset.** With `deactivateOnLeave` the legacy list dropped the active item when the pointer or the focus left it. Now the item stays active and only its indication goes out: the hover is the CSS `:hover` of a row, and the keyboard cursor is hidden while the mouse is in use or the focus is elsewhere. `onActiveItemUpdate` is not called with `null` on leave.
-- **The list is a tab stop.** The legacy root was out of the tab order and took the keys of its filter input. The new list is a single tab stop, and DOM focus sits on its active row — or stays in your input with `useListFocusOwner`. To move the focus into the list from your code, focus its tab stop: `listRef.current?.querySelector<HTMLElement>('[tabindex="0"]')?.focus()`.
+- **The list is a tab stop.** The legacy root was out of the tab order and took the keys of its filter input. The new list is a single tab stop, and DOM focus sits on its active row — or stays in your input with `useListFocusOwner`. To move the focus into the list from your code, call `focus()` of its [`apiRef`](../src/components/List/README.md#scrolling-and-focus-from-your-code): `apiRef.current?.focus()` enters at the row `Tab` would.
 - **Focus is not taken from the outside.** An `activeItemId` that comes from your code moves the highlight and the tab stop, but not DOM focus.
-- **The list scrolls its own root rather than the page.** The active row is brought into view on mount, on a key, when rows change around it, and when `activeItemId` changes from your code while the pointer is off the list. A row activated by the pointer is not scrolled to, and the list does not move under a pointer that rests on it — unless nothing was active before. For that the root has to scroll, see [Quick example](#quick-example); a root that does not falls back to `scrollIntoView`, and only on a key. `onScrollToItem` has no equivalent, and neither has `activateItem(index, false)`: to show a row, make it active.
+- **The list scrolls its own root rather than the page.** The active row is brought into view on mount, on a key, when rows change around it, and when `activeItemId` changes from your code while the pointer is off the list. A row activated by the pointer is not scrolled to, and the list does not move under a pointer that rests on it — unless nothing was active before. For that the root has to scroll, see [Quick example](#quick-example); a root that does not falls back to `scrollIntoView`, and only on a key. `onScrollToItem` has no equivalent: the list does not hand its scroll over. To show a row yourself — centered, say, or smoothly — call `apiRef.current?.scrollToItem(id, {align, behavior})` ([Scrolling and focus from your code](../src/components/List/README.md#scrolling-and-focus-from-your-code)). `activateItem(index, false)` has none either: a row made active by your code is brought into view.
 
 Disabled items, the activation on hover — now switched off with `activateOnHover={false}` — and the `click` event published to the `eventBroker` under the `List` component id work as before.
 
@@ -352,7 +352,7 @@ There is no built-in filter. Render an input of your own, filter `items` before 
 
 ## Ref API
 
-The new `List` is a function component, and its `ref` is the root element — the scroll container. The methods and the fields of the instance are gone.
+The new `List` is a function component, and its `ref` is the root element — the scroll container. The methods and the fields of the instance are gone. Showing a row and moving the focus into the list from your code are the methods of [`apiRef`](../src/components/List/README.md#scrolling-and-focus-from-your-code): `scrollToItem` and `focus`.
 
 | Legacy                                | New                                   | Notes                                                                                                                                 |
 | :------------------------------------ | :------------------------------------ | :------------------------------------------------------------------------------------------------------------------------------------ |
@@ -428,7 +428,8 @@ A row drawn with markup of your own in `renderItem` is styled by the [data attri
 | `virtualized`, `itemHeight`, `itemsHeight`                                                                    | `ListVirtualizer` and CSS — [Heights and virtualization](#heights-and-virtualization) |
 | `loading`, `onLoadMore`                                                                                       | A loader row — [Loading more](#loading-more)                                          |
 | `emptyPlaceholder`, `itemClassName`, `itemsClassName`                                                         | [Items and rendering](#items-and-rendering)                                           |
-| `deactivateOnLeave`, `onScrollToItem`, `autoFocus`                                                            | Nothing to set — [Behavior differences](#behavior-differences)                        |
+| `deactivateOnLeave`, `autoFocus`                                                                              | Nothing to set — [Behavior differences](#behavior-differences)                        |
+| `onScrollToItem`                                                                                              | `apiRef.current?.scrollToItem()` — [Behavior differences](#behavior-differences)      |
 
 ## From `@gravity-ui/uikit/unstable`
 

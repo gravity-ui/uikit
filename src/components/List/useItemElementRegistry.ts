@@ -22,12 +22,13 @@ export function useItemElementRegistry({
     onAttach,
 }: {
     rowById: ReadonlyMap<string, unknown>;
-    /** A row element has mounted: called while React commits, after the element is registered */
+    /**
+     * A row element has mounted: called while React commits, after the element is registered.
+     * Keep it stable: the first one is used
+     */
     onAttach?: (id: string) => void;
 }): ItemElementRegistry {
     const elementsRef = React.useRef(new Map<string, HTMLElement>());
-    const onAttachRef = React.useRef(onAttach);
-    onAttachRef.current = onAttach;
     const refCallbacksRef = React.useRef(new Map<string, React.RefCallback<HTMLElement>>());
     const forkedRefsRef = React.useRef(
         new WeakMap<object, WeakMap<object, React.RefCallback<HTMLElement>>>(),
@@ -48,7 +49,7 @@ export function useItemElementRegistry({
                 refCallback = (element) => {
                     if (element) {
                         elementsRef.current.set(id, element);
-                        onAttachRef.current?.(id);
+                        onAttach?.(id);
                     } else {
                         elementsRef.current.delete(id);
                     }

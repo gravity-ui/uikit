@@ -154,8 +154,6 @@ function ListComponent<T>(props: ListProps<T>, ref: React.ForwardedRef<HTMLDivEl
     } = props;
     const list = useList(props);
     const {virtualization} = list;
-
-    React.useImperativeHandle(props.apiRef, () => list.api, [list.api]);
     const renderItem = props.renderItem ?? list.dnd?.renderItem;
 
     const listRef = React.useRef(list);

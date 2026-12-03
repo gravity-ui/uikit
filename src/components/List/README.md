@@ -546,11 +546,11 @@ window is there, instantly.
 the first selected one, otherwise the first enabled one. The row becomes active, as a row entered
 with `Tab` does. `scroll` brings the row into view first: `nearest`, the default, `start`, `center`,
 `end`, or `none` to leave the scroll as it is; a root that does not scroll leaves that to the page,
-the way a key does. `nearest` leaves a row in view alone when the latest scroll of the list goes to
-it, so that the scroll goes on. Nothing happens while the focus is in the list already, with a
-`focusOwner` — its rows are not focusable — or when the list has no row to focus or is hidden. Under
-`ListVirtualizer` a call made before the rows of the window are there is carried out once they are,
-unless the focus has moved meanwhile.
+the way a key does. Unless `scroll` is `none`, a scroll of the list going on is superseded: right
+after a scroll of your own, pass `none`. Nothing happens while the focus is in the list already,
+with a `focusOwner` — its rows are not focusable — or when the list has no row to focus or is
+hidden. Under `ListVirtualizer` a call made before the rows of the window are there is carried out
+once they are, unless the focus has moved meanwhile.
 
 - **The tab stop is the active row.** To have `focus()` enter at the selection, leave nothing active
   while the focus is elsewhere: control `activeItemId` and set it to `null` when the focus leaves

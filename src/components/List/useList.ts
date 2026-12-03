@@ -21,7 +21,6 @@ import {
 import {LIST_FOCUS_OWNER_CHANNEL} from './focusOwnerChannel';
 import {disableTextSelection, restoreTextSelection} from './textSelection';
 import type {
-    ListApi,
     ListCellDOMProps,
     ListDndAdapter,
     ListDndProps,
@@ -62,8 +61,6 @@ type ListActivationOrigin = 'keyboard' | 'pointer' | 'focus';
 
 /** The list core (internal) */
 export interface ListInstance<T> {
-    /** The object of `apiRef`; stable */
-    api: ListApi;
     /** The dnd adapter in effect: the `dnd` prop or, without it, the one of ListDndContext */
     dnd: ListDndAdapter<T> | null;
     /** draggingId or dropTarget present */
@@ -269,9 +266,6 @@ export function useList<T>(props: ListProps<T>): ListInstance<T> {
         };
     }, [rows, selectedSet, focusStrategy]);
 
-    // The tab stop: the row Tab enters the list at
-    const pinnedRowId = effectiveActiveId ?? entryIds.first;
-
     // Read at event time by row handlers: memoized rows keep stale closures
     const latestRef = React.useRef({
         rowById,
@@ -282,7 +276,6 @@ export function useList<T>(props: ListProps<T>): ListInstance<T> {
         effectiveActiveId,
         cursorVisible,
         entryIds,
-        pinnedRowId,
         virtualized,
     });
     latestRef.current = {
@@ -294,9 +287,11 @@ export function useList<T>(props: ListProps<T>): ListInstance<T> {
         effectiveActiveId,
         cursorVisible,
         entryIds,
-        pinnedRowId,
         virtualized,
     };
+
+    // The tab stop: the row Tab enters the list at
+    const pinnedRowId = effectiveActiveId ?? entryIds.first;
     const pinnedRowIndex = pinnedRowId === undefined ? -1 : (rowById.get(pinnedRowId)?.index ?? -1);
 
     const persistedRowIndexes = React.useMemo(() => {
@@ -307,55 +302,25 @@ export function useList<T>(props: ListProps<T>): ListInstance<T> {
         return indexes;
     }, [rows, pinnedRowIndex]);
 
-    // The focus asked for, or held by a first row, before the window of the virtualization layer has
-    // mounted: it is given to the tab stop once the element of the tab stop is in the window — the
-    // rows of a window come a commit after it. `from` is where the focus was then: if it has moved
-    // elsewhere since, the focus is not taken from there
-    const pendingFocusRef = React.useRef<{
-        options: ListFocusOptions;
-        from: Element | null;
-        carriedOver: boolean;
+    // The functions of the latest render, for the stable callbacks and the api
+    const implRef = React.useRef<{
+        flushPendingFocus: () => void;
+        focus: (options?: ListFocusOptions) => void;
+        scrollToItem: (id: string, options?: ListScrollOptions) => void;
     } | null>(null);
-    // focus() is defined further down
-    const focusRef = React.useRef<(options?: ListFocusOptions) => void>(() => {});
+
+    // A row element of the window has mounted: the tab stop a pending focus() waits for may be it
+    const handleRowAttach = React.useCallback(() => implRef.current?.flushPendingFocus(), []);
+    const registry = useItemElementRegistry({rowById, onAttach: handleRowAttach});
+
     const scrollToIndexRef = React.useRef<ListScrollToIndex | null>(null);
 
-    // Given to the registry before the function below can be defined
-    const flushPendingFocusRef = React.useRef(() => {});
-
-    const registry = useItemElementRegistry({
-        rowById,
-        onAttach: () => flushPendingFocusRef.current(),
-    });
-
-    const flushPendingFocus = () => {
-        const pending = pendingFocusRef.current;
-        const latest = latestRef.current;
-        if (!pending || !scrollToIndexRef.current) {
-            return;
-        }
-        const tabStop =
-            latest.pinnedRowId === undefined ? undefined : registry.getElement(latest.pinnedRowId);
-        if (latest.virtualized && !tabStop) {
-            return;
-        }
-        pendingFocusRef.current = null;
-        const focused = document.activeElement;
-        // The focus of a first row fell to the body with its row; the focus a call found is where
-        // it has to be still
-        const stayed = pending.carriedOver
-            ? focused === null || focused === document.body
-            : focused === pending.from;
-        if (!tabStop || !stayed) {
-            return;
-        }
-        if (pending.carriedOver) {
-            tabStop.focus({preventScroll: true});
-        } else {
-            focusRef.current(pending.options);
-        }
-    };
-    flushPendingFocusRef.current = flushPendingFocus;
+    // A focus() asked for — or the focus a first row held — before the rows of the window are there:
+    // the window mounts after the first rows, and its rows come a commit after it. It is carried out
+    // once the tab stop is rendered, unless the focus has moved from where it was
+    const pendingFocusRef = React.useRef<{options: ListFocusOptions; from: Element | null} | null>(
+        null,
+    );
 
     const dndRefTracker = useDndRefStabilityTracker({rowById});
 
@@ -365,10 +330,6 @@ export function useList<T>(props: ListProps<T>): ListInstance<T> {
     // A scrollToItem asked for before the window of the virtualization layer has mounted: the
     // window starts at the top, so the request is repeated once it is there
     const pendingScrollRef = React.useRef<{id: string; align: ListScrollAlign} | null>(null);
-
-    // The row the latest scroll of the list goes to: focus() leaves only a scroll toward its own
-    // row going on
-    const scrollTargetIdRef = React.useRef<string | undefined>(undefined);
 
     // The animation of a smooth scrollToItem in a plain root (the virtualization layer has its own).
     // Not stopped on unmount: the watch ends itself once the root is detached, while the effects
@@ -388,7 +349,6 @@ export function useList<T>(props: ListProps<T>): ListInstance<T> {
     const supersedeScroll = React.useCallback(() => {
         pendingScrollRef.current = null;
         stopScrollWatchRef.current?.();
-        stopScrollWatchRef.current = null;
     }, []);
 
     /**
@@ -408,18 +368,15 @@ export function useList<T>(props: ListProps<T>): ListInstance<T> {
             const row = latestRef.current.rowById.get(id);
             if (scrollToIndexRef.current && row) {
                 supersedeScroll();
-                scrollTargetIdRef.current = id;
                 scrollToIndexRef.current(row.index);
             } else if (element) {
                 supersedeScroll();
-                scrollTargetIdRef.current = id;
                 scrollRowIntoView(container, element);
                 if (gesture && !isScrollContainer(container)) {
                     element.scrollIntoView?.({block: 'nearest'});
                 }
             } else if (row && !restore && latestRef.current.virtualized) {
                 supersedeScroll();
-                scrollTargetIdRef.current = id;
                 pendingScrollRef.current = {id, align: 'nearest'};
             }
             activeInViewRef.current = true;
@@ -427,85 +384,69 @@ export function useList<T>(props: ListProps<T>): ListInstance<T> {
         [registry, supersedeScroll],
     );
 
-    /**
-     * Scrolls a plain root to a row that is rendered; returns the offset the scroll goes to (the
-     * current one when the row is in place already)
-     */
-    const scrollRootToRow = React.useCallback(
-        (
-            container: HTMLElement,
-            id: string,
-            {align, behavior}: Required<ListScrollOptions>,
-        ): number => {
-            const getTarget = () => {
-                const element = registry.getElement(id);
-                if (!element) {
-                    return null;
-                }
-                const start = getOffsetTopWithin(container, element);
-                return getAlignedScrollOffset({
-                    start,
-                    end: start + element.offsetHeight,
-                    scrollOffset: container.scrollTop,
-                    viewportSize: container.clientHeight,
-                    scrollSize: container.scrollHeight,
-                    align,
-                });
-            };
-            const target = getTarget() ?? container.scrollTop;
-            if (behavior === 'smooth') {
-                stopScrollWatchRef.current = watchScroll(container, getTarget, {behavior});
-            } else {
-                setScrollTop(container, target);
+    /** Scrolls a root to a row of it that is rendered */
+    const scrollRootToRow = (
+        container: HTMLElement,
+        id: string,
+        {align, behavior}: Required<ListScrollOptions>,
+    ) => {
+        const getTarget = () => {
+            const element = registry.getElement(id);
+            if (!element) {
+                return null;
             }
-            return target;
-        },
-        [registry],
-    );
+            const start = getOffsetTopWithin(container, element);
+            return getAlignedScrollOffset({
+                start,
+                end: start + element.offsetHeight,
+                scrollOffset: container.scrollTop,
+                viewportSize: container.clientHeight,
+                scrollSize: container.scrollHeight,
+                align,
+            });
+        };
+        if (behavior === 'smooth') {
+            stopScrollWatchRef.current = watchScroll(container, getTarget, {behavior});
+        } else {
+            setScrollTop(container, getTarget() ?? container.scrollTop);
+        }
+    };
 
     const scrollToItem = (
         id: string,
         {align = 'nearest', behavior = 'instant'}: ListScrollOptions = {},
     ) => {
         const container = containerRef.current;
-        const latest = latestRef.current;
-        const row = latest.rowById.get(id);
-        if (!row) {
+        const row = rowById.get(id);
+        const element = registry.getElement(id);
+        if (!row || (!virtualized && !element)) {
             return;
         }
+        const scrollToIndex = scrollToIndexRef.current;
+        // Until the window mounts, its first rows stand in for it — unless the root is not there
+        // yet either: a hydrating page attaches it later — and the request waits for the window
+        const awaitingWindow = virtualized && !scrollToIndex;
         supersedeScroll();
-        scrollTargetIdRef.current = id;
-        const activeId = latest.effectiveActiveId;
-        if (latest.virtualized) {
-            if (scrollToIndexRef.current) {
-                scrollToIndexRef.current(row.index, {align, behavior});
-                // The first frame of an instant scroll is synchronous: the active row is where it is
-                // going to be. A smooth one is refined by the scroll events on the way
-                const activeElement =
-                    activeId === undefined ? undefined : registry.getElement(activeId);
-                activeInViewRef.current =
-                    behavior === 'instant' && container && activeElement
-                        ? isRowInView(container, activeElement)
-                        : activeId === id;
-                return;
-            }
-            // The first rows stand in for the window meanwhile — unless the root is not there yet
-            // either: a hydrating page attaches it later
-            if (container && registry.getElement(id)) {
-                scrollRootToRow(container, id, {align, behavior: 'instant'});
-            }
+        if (scrollToIndex) {
+            scrollToIndex(row.index, {align, behavior});
+        } else if (container && element) {
+            scrollRootToRow(container, id, {
+                align,
+                behavior: awaitingWindow ? 'instant' : behavior,
+            });
+        }
+        if (awaitingWindow) {
             pendingScrollRef.current = {id, align};
-            // Until the window is there a re-render must not take the list back to the active row
-            activeInViewRef.current = activeId === id;
-            return;
         }
-        if (!container || !registry.getElement(id)) {
-            return;
-        }
-        const target = scrollRootToRow(container, id, {align, behavior});
-        const activeElement = activeId === undefined ? undefined : registry.getElement(activeId);
+        // An instant scroll has landed by now (the first frame of a window's is synchronous): the
+        // active row is where it is going to be. Otherwise the scroll events on the way tell, and
+        // until they do a render must not take the list back to the active row
+        const activeElement =
+            effectiveActiveId === undefined ? undefined : registry.getElement(effectiveActiveId);
         activeInViewRef.current =
-            activeElement !== undefined && isRowInView(container, activeElement, target);
+            behavior === 'instant' && !awaitingWindow && container && activeElement
+                ? isRowInView(container, activeElement)
+                : effectiveActiveId === id;
     };
 
     // A window mounted in place of rows on screen (the first rows, a hydrated page, a crossed
@@ -519,22 +460,19 @@ export function useList<T>(props: ListProps<T>): ListInstance<T> {
             if (!scrollToIndex) {
                 return;
             }
-            const latest = latestRef.current;
+            const {effectiveActiveId: activeId} = latestRef.current;
             const pending = pendingScrollRef.current;
             pendingScrollRef.current = null;
-            const pendingRow = pending ? latest.rowById.get(pending.id) : undefined;
-            const activeId = latest.effectiveActiveId;
-            if (pending && pendingRow) {
-                scrollToIndex(pendingRow.index, {align: pending.align});
-                activeInViewRef.current = activeId === pending.id;
+            if (pending && latestRef.current.rowById.has(pending.id)) {
+                implRef.current?.scrollToItem(pending.id, {align: pending.align});
             } else if (activeId !== undefined && activeInViewRef.current) {
-                scrollToRow(activeId, {gesture: false, restore: true});
+                scrollToRow(activeId, {gesture: false});
             }
             const focused = document.activeElement;
             if (rowFocusedRef.current && (focused === null || focused === document.body)) {
-                pendingFocusRef.current = {options: {}, from: null, carriedOver: true};
+                pendingFocusRef.current = {options: {scroll: 'none'}, from: focused};
             }
-            flushPendingFocusRef.current();
+            implRef.current?.flushPendingFocus();
         },
         [scrollToRow],
     );
@@ -1128,41 +1066,30 @@ export function useList<T>(props: ListProps<T>): ListInstance<T> {
     const focus = (options: ListFocusOptions = {}) => {
         const {scroll = 'nearest'} = options;
         const container = containerRef.current;
-        const {pinnedRowId: tabStopId, virtualized: windowed} = latestRef.current;
         if (
             focusStrategy !== 'roving' ||
             container?.contains(document.activeElement) ||
-            tabStopId === undefined
+            pinnedRowId === undefined
         ) {
             return;
         }
-        const element = registry.getElement(tabStopId);
+        const element = registry.getElement(pinnedRowId);
         if (!container || !element) {
             // The tab stop is always in the window of a virtualized list: it may be missing only
             // until the window mounts, or the rows of a window come — a commit after it. A hidden
             // root gets no rows at all, and a list nobody sees is not focused later
             if (
-                windowed &&
+                virtualized &&
                 (!scrollToIndexRef.current || !container || container.clientHeight > 0)
             ) {
-                pendingFocusRef.current = {
-                    options,
-                    from: document.activeElement,
-                    carriedOver: false,
-                };
+                pendingFocusRef.current = {options, from: document.activeElement};
             }
             return;
         }
         if (scroll !== 'none') {
-            // The root of a virtualized list is the scroll container whatever its styles say.
-            // `nearest` leaves a row in view alone when the latest scroll goes to it, so that the
-            // scroll goes on; a scroll elsewhere would take the row away and is superseded
-            if (windowed || isScrollContainer(container)) {
-                const scrollingToIt =
-                    scrollTargetIdRef.current === tabStopId && isRowInView(container, element);
-                if (scroll !== 'nearest' || !scrollingToIt) {
-                    scrollToItem(tabStopId, {align: scroll});
-                }
+            // The root of a virtualized list is the scroll container whatever its styles say
+            if (virtualized || isScrollContainer(container)) {
+                scrollToItem(pinnedRowId, {align: scroll});
             } else {
                 // Like a key: a root at full height has only the page to show the row with
                 element.scrollIntoView?.({block: scroll});
@@ -1172,18 +1099,30 @@ export function useList<T>(props: ListProps<T>): ListInstance<T> {
         element.focus({preventScroll: true});
     };
 
-    focusRef.current = focus;
+    /** focus() again, once the window has mounted: it waits on while the tab stop is missing */
+    const flushPendingFocus = () => {
+        const pending = pendingFocusRef.current;
+        if (!pending || !scrollToIndexRef.current) {
+            return;
+        }
+        pendingFocusRef.current = null;
+        if (document.activeElement === pending.from) {
+            focus(pending.options);
+        }
+    };
 
-    // A stable object over the current closures
-    const apiImplRef = React.useRef({focus, scrollToItem});
-    apiImplRef.current = {focus, scrollToItem};
-    const [api] = React.useState<ListApi>(() => ({
-        focus: (options) => apiImplRef.current.focus(options),
-        scrollToItem: (id, options) => apiImplRef.current.scrollToItem(id, options),
-    }));
+    implRef.current = {flushPendingFocus, focus, scrollToItem};
+
+    React.useImperativeHandle(
+        props.apiRef,
+        () => ({
+            focus: (options) => implRef.current?.focus(options),
+            scrollToItem: (id, options) => implRef.current?.scrollToItem(id, options),
+        }),
+        [],
+    );
 
     return {
-        api,
         dnd,
         dragActive,
         getCellProps,

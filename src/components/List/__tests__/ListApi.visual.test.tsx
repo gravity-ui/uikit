@@ -333,47 +333,6 @@ for (const virtualized of [false, true]) {
                 await page.keyboard.press('Shift+Tab');
                 expect((await readRow(page, 'Item 101')).focused).toBe(true);
             });
-
-            test('a smooth scroll toward the row goes on after focus() with `nearest`', async ({
-                mount,
-                page,
-            }) => {
-                await allowMotion(page);
-                // Rows of one height: under virtualization a render after the scroll has settled
-                // re-estimates the rows far above, which moves rows of variable height a little
-                await mount(<ScrollTestList virtualized={virtualized} selectedId="Item 150" />);
-                await waitForRows(page, virtualized);
-
-                const atFocus = await page.getByRole('listbox').evaluate(
-                    (root) =>
-                        new Promise<number>((resolve) => {
-                            window.scrollTestControls.scrollToItem('Item 150', {
-                                align: 'center',
-                                behavior: 'smooth',
-                            });
-                            const tick = () => {
-                                const row =
-                                    root.querySelector<HTMLElement>('[aria-selected="true"]');
-                                const rect = row?.getBoundingClientRect();
-                                const top = root.getBoundingClientRect().top + root.clientTop;
-                                if (
-                                    rect &&
-                                    rect.top >= top &&
-                                    rect.bottom <= top + root.clientHeight
-                                ) {
-                                    window.scrollTestControls.focus();
-                                    resolve(root.scrollTop);
-                                } else {
-                                    requestAnimationFrame(tick);
-                                }
-                            };
-                            tick();
-                        }),
-                );
-                await expectPlaced(page, 'Item 150', 'toCenter');
-                // focus() came while the scroll was still on its way
-                expect((await readRow(page, 'Item 150')).scrollTop - atFocus).toBeGreaterThan(5);
-            });
         },
     );
 }

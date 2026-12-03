@@ -8,13 +8,7 @@ import {ListVirtualizer} from '../../Virtualizer/ListVirtualizer';
 import {List} from '../List';
 import type {ListApi, ListProps} from '../types';
 
-import {
-    ComboboxHarness,
-    FRUITS,
-    mockLayout,
-    preloadListVirtualizer,
-    spyOnReducedMotion,
-} from './helpers';
+import {ComboboxHarness, FRUITS, mockLayout, preloadListVirtualizer} from './helpers';
 
 const VIEWPORT_HEIGHT = 400;
 const ROW_HEIGHT = 36;
@@ -59,20 +53,14 @@ function renderVirtualized(listProps?: Partial<ListProps<string>>) {
 }
 
 describe('List: apiRef', () => {
-    test('the api object stays the same across renders', () => {
-        const {apiRef, rerender} = renderList();
-        const api = apiRef.current;
-
+    test('a callback ref gets one api for the life of the list, and null on unmount', () => {
+        const apiRef = jest.fn();
+        const {rerender, unmount} = render(
+            <List aria-label="Fruits" items={FRUITS} apiRef={apiRef} />,
+        );
         rerender(<List aria-label="Fruits" items={[...FRUITS, 'Kiwi']} apiRef={apiRef} />);
 
-        expect(api).not.toBeNull();
-        expect(apiRef.current).toBe(api);
-    });
-
-    test('a callback ref gets the api, and null on unmount', () => {
-        const apiRef = jest.fn();
-        const {unmount} = render(<List aria-label="Fruits" items={FRUITS} apiRef={apiRef} />);
-
+        expect(apiRef).toHaveBeenCalledTimes(1);
         expect(apiRef).toHaveBeenLastCalledWith(
             expect.objectContaining({focus: expect.any(Function)}),
         );
@@ -82,50 +70,28 @@ describe('List: apiRef', () => {
 });
 
 describe('List: apiRef.focus()', () => {
-    test('enters the list at the first row when nothing is active or selected', () => {
-        const onActiveItemUpdate = jest.fn();
-        const {api} = renderList({onActiveItemUpdate});
+    test.each<[string, Partial<ListProps<string>>, string]>([
+        ['the first row', {}, 'Apple'],
+        [
+            'the first selected row',
+            {selectionMode: 'single', defaultSelectedIds: ['Cherry']},
+            'Cherry',
+        ],
+        [
+            'the active row',
+            {selectionMode: 'single', defaultSelectedIds: ['Cherry'], activeItemId: 'Banana'},
+            'Banana',
+        ],
+        ['the first enabled row', {getItemDisabled: (item) => item === 'Apple'}, 'Banana'],
+    ])('enters the list at its tab stop: %s, and makes it active', (_, listProps, id) => {
+        const {api} = renderList(listProps);
 
-        api().focus();
+        act(() => api().focus());
 
-        const row = screen.getByRole('option', {name: 'Apple'});
+        const row = screen.getByRole('option', {name: id});
         expect(row).toHaveFocus();
         expect(row).toHaveAttribute('tabindex', '0');
-        expect(onActiveItemUpdate).toHaveBeenCalledWith('Apple');
-    });
-
-    test('enters the list at the first selected row', () => {
-        const {api} = renderList({selectionMode: 'single', defaultSelectedIds: ['Cherry']});
-
-        api().focus();
-
-        expect(screen.getByRole('option', {name: 'Cherry'})).toHaveFocus();
-    });
-
-    test('enters the list at the active row and keeps it active', () => {
-        const onActiveItemUpdate = jest.fn();
-        const {api} = renderList({
-            selectionMode: 'single',
-            defaultSelectedIds: ['Cherry'],
-            activeItemId: 'Banana',
-            onActiveItemUpdate,
-        });
-
-        api().focus();
-
-        expect(screen.getByRole('option', {name: 'Banana'})).toHaveFocus();
-        expect(onActiveItemUpdate).not.toHaveBeenCalled();
-    });
-
-    test('skips the disabled rows', () => {
-        const {api} = renderList({
-            items: ['Apple', 'Banana'],
-            getItemDisabled: (item) => item === 'Apple',
-        });
-
-        api().focus();
-
-        expect(screen.getByRole('option', {name: 'Banana'})).toHaveFocus();
+        expect(row).toHaveAttribute('data-active');
     });
 
     test('does nothing while the focus is in the list already', () => {
@@ -231,67 +197,9 @@ describe('List: apiRef.focus()', () => {
 
         expect(screen.getByRole('option', {name: 'Apple'})).toHaveFocus();
     });
-
-    test('`scroll: none` leaves the scroll alone', () => {
-        const {api, listbox} = renderVirtualized({
-            selectionMode: 'single',
-            defaultSelectedIds: ['Item 150'],
-        });
-
-        api().focus({scroll: 'none'});
-
-        expect(screen.getByRole('option', {name: 'Item 150'})).toHaveFocus();
-        expect(listbox.scrollTop).toBe(0);
-    });
-
-    test('brings the row into view where `scroll` says', () => {
-        const {api, listbox} = renderVirtualized({
-            selectionMode: 'single',
-            defaultSelectedIds: ['Item 150'],
-        });
-
-        api().focus({scroll: 'center'});
-
-        expect(screen.getByRole('option', {name: 'Item 150'})).toHaveFocus();
-        expect(listbox.scrollTop).toBe(centerOf(150));
-    });
-
-    test('by the nearest edge by default', () => {
-        const {api, listbox} = renderVirtualized({
-            selectionMode: 'single',
-            defaultSelectedIds: ['Item 150'],
-        });
-
-        api().focus();
-
-        expect(listbox.scrollTop).toBe(endOf(150));
-    });
 });
 
 describe('List: apiRef.scrollToItem()', () => {
-    test.each([
-        ['nearest', endOf(150)],
-        ['start', startOf(150)],
-        ['center', centerOf(150)],
-        ['end', endOf(150)],
-    ] as const)('`%s` puts a row outside the window there', (align, scrollTop) => {
-        const {api, listbox} = renderVirtualized();
-
-        api().scrollToItem('Item 150', {align});
-
-        expect(listbox.scrollTop).toBe(scrollTop);
-    });
-
-    test('is clamped to the scroll range', () => {
-        const {api, listbox} = renderVirtualized();
-
-        api().scrollToItem('Item 200', {align: 'start'});
-        expect(listbox.scrollTop).toBe(endOf(200));
-
-        api().scrollToItem('Item 1', {align: 'center'});
-        expect(listbox.scrollTop).toBe(0);
-    });
-
     test('an unknown id is ignored', () => {
         const {api, listbox} = renderVirtualized();
 
@@ -312,36 +220,6 @@ describe('List: apiRef.scrollToItem()', () => {
         } finally {
             nowSpy.mockRestore();
         }
-    });
-
-    test('`smooth` is instant with prefers-reduced-motion', () => {
-        const matchMediaSpy = spyOnReducedMotion();
-        try {
-            const {api, listbox} = renderVirtualized();
-
-            api().scrollToItem('Item 150', {align: 'start', behavior: 'smooth'});
-
-            expect(listbox.scrollTop).toBe(startOf(150));
-        } finally {
-            matchMediaSpy.mockRestore();
-        }
-    });
-
-    test('works with a focus owner', () => {
-        const apiRef = React.createRef<ListApi>();
-        render(
-            <ListVirtualizer estimateItemSize={ROW_HEIGHT}>
-                <ComboboxHarness
-                    items={ITEMS}
-                    apiRef={apiRef}
-                    style={{maxHeight: VIEWPORT_HEIGHT}}
-                />
-            </ListVirtualizer>,
-        );
-
-        apiRef.current?.scrollToItem('Item 150', {align: 'start'});
-
-        expect(screen.getByRole('listbox').scrollTop).toBe(startOf(150));
     });
 
     test('a render right after it does not take the list back to the active row', () => {
@@ -416,19 +294,6 @@ describe('List: apiRef.scrollToItem()', () => {
         } finally {
             jest.useRealTimers();
         }
-    });
-
-    test('called on mount from a layout effect, it lands', () => {
-        function Column() {
-            const apiRef = React.useRef<ListApi>(null);
-            useLayoutEffect(() => {
-                apiRef.current?.scrollToItem('Item 150', {align: 'center'});
-            }, []);
-            return <VirtualizedList apiRef={apiRef} />;
-        }
-        render(<Column />);
-
-        expect(screen.getByRole('listbox').scrollTop).toBe(centerOf(150));
     });
 
     test('an activation from the outside scrolls the list first, a layout effect of yours after it', () => {

@@ -101,32 +101,26 @@ describe('List: apiRef before the window mounts', () => {
         );
     }
 
-    const context = {
-        Root: LateRoot,
-        estimateItemSize: ROW_HEIGHT,
-        measure: true,
-        minItemsCount: 0,
-        overscan: 5,
-        preload: () => {},
-    };
-
-    function LateWindow({children}: {children: React.ReactNode}) {
-        return (
-            <ListVirtualizationContext.Provider value={context}>
-                {children}
-            </ListVirtualizationContext.Provider>
-        );
+    /** A wrapper whose window mounts late; it virtualizes lists from `minItemsCount` rows */
+    function createLateWindow(minItemsCount: number) {
+        const context = {
+            Root: LateRoot,
+            estimateItemSize: ROW_HEIGHT,
+            measure: true,
+            minItemsCount,
+            overscan: 5,
+            preload: () => {},
+        };
+        return function LateWindow({children}: {children: React.ReactNode}) {
+            return (
+                <ListVirtualizationContext.Provider value={context}>
+                    {children}
+                </ListVirtualizationContext.Provider>
+            );
+        };
     }
-
-    /** Virtualizes a list of 100 rows and more, like `minItemsCount` of the wrapper */
-    const thresholdContext = {...context, minItemsCount: 100};
-    function LateWindowFrom100({children}: {children: React.ReactNode}) {
-        return (
-            <ListVirtualizationContext.Provider value={thresholdContext}>
-                {children}
-            </ListVirtualizationContext.Provider>
-        );
-    }
+    const LateWindow = createLateWindow(0);
+    const LateWindowFrom100 = createLateWindow(100);
 
     const mountWindow = () =>
         act(() => {

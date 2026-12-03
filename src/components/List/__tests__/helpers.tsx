@@ -147,20 +147,6 @@ export function getSectionHeader(label: string): HTMLElement {
     return header;
 }
 
-/** `prefers-reduced-motion: reduce` matches; the other media queries do not */
-export function spyOnReducedMotion() {
-    return jest.spyOn(window, 'matchMedia').mockImplementation((media) => ({
-        matches: media === '(prefers-reduced-motion: reduce)',
-        media,
-        onchange: null,
-        addEventListener() {},
-        removeEventListener() {},
-        addListener() {},
-        removeListener() {},
-        dispatchEvent: () => true,
-    }));
-}
-
 /** jsdom does not scroll: scrollTop is set directly and the event is fired by hand */
 export function scrollTo(element: HTMLElement, top: number) {
     Object.defineProperty(element, 'scrollTop', {configurable: true, writable: true, value: top});

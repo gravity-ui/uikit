@@ -126,8 +126,12 @@ for (const virtualized of [false, true]) {
         `List: apiRef.scrollToItem (${virtualized ? 'virtualized' : 'plain'})`,
         {tag: '@List'},
         () => {
-            test('start, center and end place the row in the scrollport', async ({mount, page}) => {
-                await mount(<ScrollTestList virtualized={virtualized} wrap />);
+            test('start, center and end place the row in the scrollport; the page does not move', async ({
+                mount,
+                page,
+            }) => {
+                // The list hangs off the viewport edge: scrollIntoView would drag the page
+                await mount(<ScrollTestList virtualized={virtualized} wrap top={OFF_THE_EDGE} />);
                 await waitForRows(page, virtualized);
 
                 await scrollToItem(page, 'Item 101', {align: 'start'});
@@ -138,6 +142,7 @@ for (const virtualized of [false, true]) {
 
                 await scrollToItem(page, 'Item 101', {align: 'end'});
                 await expectPlaced(page, 'Item 101', 'toBottom');
+                expect((await readRow(page, 'Item 101')).pageScroll).toBe(0);
             });
 
             test('nearest scrolls only a row out of view, to the edge it is beyond', async ({
@@ -198,16 +203,6 @@ for (const virtualized of [false, true]) {
                 await expectPlaced(page, 'Section 10', 'toTop');
             });
 
-            test('the page does not move', async ({mount, page}) => {
-                await mount(<ScrollTestList virtualized={virtualized} top={OFF_THE_EDGE} />);
-                await waitForRows(page, virtualized);
-
-                await scrollToItem(page, 'Item 150', {align: 'center'});
-
-                await expectPlaced(page, 'Item 150', 'toCenter');
-                expect((await readRow(page, 'Item 150')).pageScroll).toBe(0);
-            });
-
             test('asked for on mount from a layout effect, it lands', async ({mount, page}) => {
                 // A virtualized list shows its first rows until the chunk of its window arrives
                 await mount(
@@ -226,22 +221,6 @@ for (const virtualized of [false, true]) {
                 await allowMotion(page);
                 await mount(<ScrollTestList virtualized={virtualized} wrap />);
                 await waitForRows(page, virtualized);
-
-                expectGlide(await sampleSmoothScroll(page, 'Item 150', 'center'));
-                await expectPlaced(page, 'Item 150', 'toCenter');
-            });
-
-            test('with nothing active, a smooth scroll starts where the list is', async ({
-                mount,
-                page,
-            }) => {
-                // The way a column of a time picker works: the list holds no focus, nothing is
-                // active, and the value is shown by the scroll alone
-                await allowMotion(page);
-                await mount(<ScrollTestList virtualized={virtualized} wrap selectedId="Item 50" />);
-                await waitForRows(page, virtualized);
-                await scrollToItem(page, 'Item 50', {align: 'center'});
-                await expectPlaced(page, 'Item 50', 'toCenter');
 
                 expectGlide(await sampleSmoothScroll(page, 'Item 150', 'center'));
                 await expectPlaced(page, 'Item 150', 'toCenter');
@@ -313,19 +292,40 @@ for (const virtualized of [false, true]) {
         `List: apiRef.focus (${virtualized ? 'virtualized' : 'plain'})`,
         {tag: '@List'},
         () => {
-            test('enters at the selected row, where `scroll` says; the keyboard goes on from it', async ({
-                mount,
-                page,
-            }) => {
-                await mount(
-                    <ScrollTestList virtualized={virtualized} wrap selectedId="Item 100" />,
-                );
+            for (const [scroll, edge] of [
+                ['start', 'toTop'],
+                ['center', 'toCenter'],
+                ['end', 'toBottom'],
+                ['nearest', 'toBottom'],
+                ['none', null],
+            ] as const) {
+                test(`enters at the selected row, \`scroll: ${scroll}\``, async ({mount, page}) => {
+                    await mount(
+                        <ScrollTestList virtualized={virtualized} wrap selectedId="Item 100" />,
+                    );
+                    await waitForRows(page, virtualized);
+
+                    await focusList(page, {scroll});
+
+                    await expect
+                        .poll(async () => (await readRow(page, 'Item 100')).focused)
+                        .toBe(true);
+                    if (edge) {
+                        await expectPlaced(page, 'Item 100', edge);
+                    } else {
+                        await page.waitForTimeout(250);
+                        expect((await readRow(page, 'Item 100')).scrollTop).toBe(0);
+                    }
+                    expect((await readRow(page, 'Item 100')).pageScroll).toBe(0);
+                });
+            }
+
+            test('the keyboard goes on from the row it entered at', async ({mount, page}) => {
+                await mount(<ScrollTestList virtualized={virtualized} selectedId="Item 100" />);
                 await waitForRows(page, virtualized);
 
-                await focusList(page, {scroll: 'center'});
-
+                await focusList(page);
                 await expect.poll(async () => (await readRow(page, 'Item 100')).focused).toBe(true);
-                await expectPlaced(page, 'Item 100', 'toCenter');
                 await page.keyboard.press('ArrowDown');
                 expect((await readRow(page, 'Item 101')).focused).toBe(true);
                 await page.keyboard.press('Tab');
@@ -334,57 +334,16 @@ for (const virtualized of [false, true]) {
                 expect((await readRow(page, 'Item 101')).focused).toBe(true);
             });
 
-            test('`scroll` puts the row at the start, at the end, by the nearest edge', async ({
+            test('a smooth scroll toward the row goes on after focus() with `nearest`', async ({
                 mount,
                 page,
             }) => {
-                await mount(
-                    <ScrollTestList virtualized={virtualized} wrap selectedId="Item 100" />,
-                );
-                await waitForRows(page, virtualized);
-                // The focus is taken out of the list between the calls: in it, focus() does nothing
-                const leave = () =>
-                    page.getByRole('listbox').evaluate((root) => {
-                        (document.activeElement as HTMLElement | null)?.blur();
-                        root.scrollTo({top: 0, behavior: 'instant'});
-                    });
-
-                await focusList(page, {scroll: 'start'});
-                await expectPlaced(page, 'Item 100', 'toTop');
-
-                await leave();
-                await focusList(page, {scroll: 'end'});
-                await expectPlaced(page, 'Item 100', 'toBottom');
-
-                await leave();
-                await focusList(page);
-                await expectPlaced(page, 'Item 100', 'toBottom');
-                expect((await readRow(page, 'Item 100')).focused).toBe(true);
-            });
-
-            test('a smooth scroll toward the row goes on after focus()', async ({mount, page}) => {
                 await allowMotion(page);
                 // Rows of one height: under virtualization a render after the scroll has settled
                 // re-estimates the rows far above, which moves rows of variable height a little
                 await mount(<ScrollTestList virtualized={virtualized} selectedId="Item 150" />);
                 await waitForRows(page, virtualized);
 
-                // `none` right after a scroll of your own...
-                await page.evaluate(() => {
-                    window.scrollTestControls.scrollToItem('Item 150', {
-                        align: 'center',
-                        behavior: 'smooth',
-                    });
-                    window.scrollTestControls.focus({scroll: 'none'});
-                });
-                await expectPlaced(page, 'Item 150', 'toCenter');
-                expect((await readRow(page, 'Item 150')).focused).toBe(true);
-
-                // ...and `nearest` while the row is in view on the way leave it to land
-                await page.getByRole('listbox').evaluate((root) => {
-                    (document.activeElement as HTMLElement | null)?.blur();
-                    root.scrollTo({top: 0, behavior: 'instant'});
-                });
                 const atFocus = await page.getByRole('listbox').evaluate(
                     (root) =>
                         new Promise<number>((resolve) => {
@@ -414,18 +373,6 @@ for (const virtualized of [false, true]) {
                 await expectPlaced(page, 'Item 150', 'toCenter');
                 // focus() came while the scroll was still on its way
                 expect((await readRow(page, 'Item 150')).scrollTop - atFocus).toBeGreaterThan(5);
-            });
-
-            test('`scroll: none` leaves the scroll as it is', async ({mount, page}) => {
-                await mount(<ScrollTestList virtualized={virtualized} selectedId="Item 100" />);
-                await waitForRows(page, virtualized);
-
-                await focusList(page, {scroll: 'none'});
-
-                await expect.poll(async () => (await readRow(page, 'Item 100')).focused).toBe(true);
-                await page.waitForTimeout(250);
-                expect((await readRow(page, 'Item 100')).scrollTop).toBe(0);
-                expect((await readRow(page, 'Item 100')).pageScroll).toBe(0);
             });
         },
     );

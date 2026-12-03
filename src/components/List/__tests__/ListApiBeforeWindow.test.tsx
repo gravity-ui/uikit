@@ -1,7 +1,7 @@
 import * as React from 'react';
 
 import userEvent from '@testing-library/user-event';
-import {renderToString} from 'react-dom/server';
+import type * as ReactDOMServer from 'react-dom/server';
 
 import {act, render, screen} from '../../../../test-utils/utils';
 import {useLayoutEffect} from '../../../hooks';
@@ -15,6 +15,10 @@ import type {ListVirtualizedRootProps} from '../VirtualizationContext';
 import type {ListApi, ListProps} from '../types';
 
 import {mockLayout} from './helpers';
+
+// The Node entrypoint for the server render in the jsdom environment: the browser one of React 18
+// needs a TextEncoder jsdom does not have
+const {renderToString} = require('react-dom/server.node') as typeof ReactDOMServer;
 
 // Until its window mounts, a virtualized list shows its first rows in a root of its own — while the
 // chunk of the window loads and while a server-rendered page hydrates. A scrollToItem or a focus()

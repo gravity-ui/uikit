@@ -1079,7 +1079,8 @@ from a wrapper. The kit of the recommended drag-and-drop library comes from its 
 ### ListApi
 
 The object of `apiRef` — see [Scrolling and focus from your code](#scrolling-and-focus-from-your-code).
-The types of the options are `ListScrollOptions` and `ListFocusOptions`.
+The types of the options are `ListScrollOptions` and `ListFocusOptions`; `ListScrollAlign` is the type
+of `align`.
 
 | Name         | Description                                                                                                                                                        |                                                          Type                                                           |
 | :----------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------: |

@@ -1,6 +1,7 @@
 import type * as React from 'react';
 
 import type {QAProps} from '../types';
+import type {ScrollIntoContainerAlign} from '../utils/scrollIntoContainer';
 
 import type {LIST_FOCUS_OWNER_CHANNEL, ListFocusOwnerChannel} from './focusOwnerChannel';
 
@@ -130,6 +131,12 @@ export interface ListFocusOwner {
     readonly [LIST_FOCUS_OWNER_CHANNEL]: ListFocusOwnerChannel;
 }
 
+/**
+ * Where a scroll puts a row in the scrollport of the root, the values of `scrollIntoView`:
+ *  `nearest` scrolls only a row out of view, to the edge it is beyond
+ */
+export type ListScrollAlign = ScrollIntoContainerAlign;
+
 /** Where a scroll of the list puts a row and how it gets there: the options of `scrollToItem` */
 export interface ListScrollOptions {
     /**
@@ -137,7 +144,7 @@ export interface ListScrollOptions {
      *  like the list does on its own; `start`, `center` and `end` place the row there in any case.
      *  Clamped to the scroll range
      */
-    align?: 'nearest' | 'start' | 'center' | 'end';
+    align?: ListScrollAlign;
     /**
      * `instant` (the default) or `smooth`; `smooth` is instant with
      *  `prefers-reduced-motion: reduce`
@@ -150,7 +157,7 @@ export interface ListFocusOptions {
      * How the row is brought into view before it is focused, as `align` of `scrollToItem`;
      *  `nearest` (the default) leaves a row in view alone, `none` leaves the scroll as it is
      */
-    scroll?: 'none' | 'nearest' | 'start' | 'center' | 'end';
+    scroll?: 'none' | ListScrollAlign;
 }
 
 /** The imperative API of the list: the object of `apiRef` */

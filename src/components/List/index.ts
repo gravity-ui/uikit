@@ -6,6 +6,7 @@ export {useListFocusOwner} from './useListFocusOwner';
 export type {
     ListApi,
     ListFocusOptions,
+    ListScrollAlign,
     ListScrollOptions,
     ListProps,
     ListSelectionProps,

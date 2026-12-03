@@ -32,6 +32,7 @@ import type {
     ListProps,
     ListPropsOverrides,
     ListRole,
+    ListScrollAlign,
     ListScrollOptions,
 } from './types';
 import {useItemElementRegistry} from './useItemElementRegistry';
@@ -94,9 +95,6 @@ const NAVIGATION_COMMANDS: Record<string, ListNavigationCommand> = {
     PageDown: 'pageNext',
     PageUp: 'pagePrev',
 };
-
-/** Where `scrollToItem` puts the row in the scrollport of the root */
-type ListScrollAlign = NonNullable<ListScrollOptions['align']>;
 
 const publishClick = eventBroker.withEventPublisher('List');
 

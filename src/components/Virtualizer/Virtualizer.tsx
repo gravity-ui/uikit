@@ -19,7 +19,7 @@ import {
 import {useForkRef} from '../../hooks/useForkRef';
 import {useLayoutEffect} from '../../hooks/useLayoutEffect';
 import type {Key} from '../types';
-import {getNearestEdgeScrollOffset, getOffsetTopWithin} from '../utils/scrollIntoContainer';
+import {getAlignedScrollOffset, getOffsetTopWithin} from '../utils/scrollIntoContainer';
 
 import type {Loadable} from './useLoadMore';
 import {useLoadMore} from './useLoadMore';
@@ -36,7 +36,11 @@ export type ScrollAlignment = 'start' | 'center' | 'end' | 'auto';
 
 export interface VirtualizerApi {
     scrollToOffset: (offset: number, align?: ScrollAlignment) => void;
-    /** Into view by the nearest edge unless `align` is given; an index out of range is clamped */
+    /**
+     * Into view by the nearest edge unless `align` is given; `start`, `center` and `end` place the
+     * row in the scrollport (the borders and a horizontal scrollbar of the container excluded),
+     * clamped to the scroll range. An index out of range is clamped
+     */
     scrollToIndex: (index: number, align?: ScrollAlignment) => void;
     scrollOffset: number | null;
     scrollRect: Rect | null;
@@ -328,7 +332,9 @@ export function Virtualizer({
 
 /**
  * The offset that brings the row where `align` wants it, `undefined` once it is there. Read from
- * the container: the scroll offset tanstack holds lags behind by a scroll event
+ * the container: the scroll offset tanstack holds lags behind by a scroll event, and its viewport
+ * before 3.19.6 (the peer range covers those versions) is the border box of the container — the
+ * borders and a horizontal scrollbar would skew `center` and `end`
  */
 function getOffsetToRow(
     virtualizer: VirtualizerInstance<HTMLDivElement, Element>,
@@ -336,23 +342,18 @@ function getOffsetToRow(
     index: number,
     align: ScrollAlignment,
 ): number | undefined {
-    const scrollTop = container.scrollTop;
-
-    if (align !== 'auto') {
-        const offset = virtualizer.getOffsetForIndex(index, align)?.[0];
-        return offset === undefined || Math.abs(offset - scrollTop) <= 1 ? undefined : offset;
-    }
-
     const item =
         virtualizer.measurementsCache[Math.max(0, Math.min(index, virtualizer.options.count - 1))];
     if (!item) {
         return undefined;
     }
-    return getNearestEdgeScrollOffset({
+    return getAlignedScrollOffset({
         start: item.start,
         end: item.end,
-        scrollOffset: scrollTop,
+        scrollOffset: container.scrollTop,
         viewportSize: container.clientHeight,
+        scrollSize: container.scrollHeight,
+        align: align === 'auto' ? 'nearest' : align,
     });
 }
 

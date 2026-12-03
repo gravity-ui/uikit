@@ -261,6 +261,23 @@ describe('List: virtualization layer', () => {
             expect(apiRef.current).toBeNull();
         });
 
+        test('center and end are counted in the scrollport, without the borders of the container', () => {
+            const {apiRef, listbox} = renderEngine();
+            // 6px borders: the scrollport is 388px, while the viewport tanstack has measured is
+            // 400px — as it is in the versions before 3.19.6, which take the border box
+            const scrollport = VIEWPORT_HEIGHT - 12;
+            Object.defineProperty(listbox, 'clientHeight', {configurable: true, value: scrollport});
+
+            apiRef.current?.scrollToIndex(100, 'center');
+            expect(listbox.scrollTop).toBe(100 * ROW_HEIGHT + (ROW_HEIGHT - scrollport) / 2);
+
+            apiRef.current?.scrollToIndex(100, 'end');
+            expect(listbox.scrollTop).toBe(101 * ROW_HEIGHT - scrollport);
+
+            apiRef.current?.scrollToIndex(ITEMS.length - 1, 'center');
+            expect(listbox.scrollTop).toBe(ITEMS.length * ROW_HEIGHT - scrollport);
+        });
+
         test('a new call ends the watch of the previous one, and the watch ends by itself', () => {
             const {apiRef, listbox} = renderEngine();
 

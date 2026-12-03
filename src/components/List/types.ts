@@ -152,10 +152,12 @@ export interface ListScrollOptions {
     behavior?: 'instant' | 'smooth';
 }
 
+/** How `focus()` brings the row into view: the options of `focus` */
 export interface ListFocusOptions {
     /**
-     * How the row is brought into view before it is focused, as `align` of `scrollToItem`;
-     *  `nearest` (the default) leaves a row in view alone, `none` leaves the scroll as it is
+     * Where the row is put before it is focused, as `align` of `scrollToItem` (an instant scroll,
+     *  which replaces one going on); `nearest` is the default, `none` leaves the scroll as it is.
+     *  A root that does not scroll has the page show the row
      */
     scroll?: 'none' | ListScrollAlign;
 }
@@ -163,15 +165,17 @@ export interface ListFocusOptions {
 /** The imperative API of the list: the object of `apiRef` */
 export interface ListApi {
     /**
-     * Moves DOM focus to the row `Tab` enters the list at — the active row, or the first selected
-     *  one, or the first enabled one — and makes it active, as focus on a row does. Nothing happens
-     *  with a `focusOwner` (the rows are not focusable then), while the focus is in the list
-     *  already, or when the list has no row to focus or is hidden
+     * Moves DOM focus to the tab stop, the row `Tab` enters the list at — the active row, or the
+     *  first selected one, or the first one; disabled rows are skipped — and makes it active, as
+     *  focus on a row does. Nothing happens with a `focusOwner` (the rows are not focusable then),
+     *  while the focus is in the list already, or when the list has no row to focus or is hidden.
+     *  Under `ListVirtualizer` a call made before the tab stop is rendered waits for it
      */
     focus(options?: ListFocusOptions): void;
     /**
      * Scrolls the root of the list — never the page — to the row (an option or a section header);
-     *  under `ListVirtualizer` the row does not have to be rendered. An unknown id is ignored
+     *  the active item and the focus stay where they are. Under `ListVirtualizer` the row does not
+     *  have to be rendered. An unknown id is ignored
      */
     scrollToItem(id: string, options?: ListScrollOptions): void;
 }

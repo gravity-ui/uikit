@@ -467,12 +467,14 @@ export const ControlledActivation: Story = {
 const hours = Array.from({length: 24}, (_, hour) => String(hour).padStart(2, '0'));
 
 // The imperative API: the list shows a value your code sets — at once on mount,
-// smoothly when it changes — and takes the focus from a button. The root limits
-// its height and scrolls
+// smoothly when it changes — and takes the focus from a button, entering at the
+// selection: nothing is active while the focus is elsewhere, hover included. The
+// root limits its height and scrolls
 export const ScrollAndFocus: Story = {
     render: function ScrollAndFocusStory() {
         const apiRef = React.useRef<ListApi>(null);
         const [selectedIds, setSelectedIds] = React.useState(['09']);
+        const [activeItemId, setActiveItemId] = React.useState<string | null>(null);
         const shownRef = React.useRef(false);
 
         useLayoutEffect(() => {
@@ -499,6 +501,16 @@ export const ScrollAndFocus: Story = {
                     selectionMode="single"
                     selectedIds={selectedIds}
                     onSelectedUpdate={setSelectedIds}
+                    activeItemId={activeItemId}
+                    onActiveItemUpdate={setActiveItemId}
+                    activateOnHover={false}
+                    containerProps={{
+                        onBlur: (event) => {
+                            if (!event.currentTarget.contains(event.relatedTarget)) {
+                                setActiveItemId(null);
+                            }
+                        },
+                    }}
                     style={{height: 200, overflow: 'auto'}}
                 />
             </Flex>

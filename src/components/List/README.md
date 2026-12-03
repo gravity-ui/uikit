@@ -527,7 +527,8 @@ moment — a picker that shows its value, a column the focus moves into after a 
 and call its methods. `ref` stays the root element.
 
 `scrollToItem(id, options)` scrolls the root of the list to a row — an option or a section header —
-and never the page. An id the list does not have is ignored.
+and never the page: a list at full height, whose root does not scroll, is left as it is. An id the
+list does not have is ignored.
 
 - `align`: `nearest`, the default, scrolls only a row out of view, to the edge it is beyond — what
   the list does on its own; `start`, `center` and `end` put the row there whether it is in view or
@@ -542,17 +543,19 @@ mounted — while its code loads, or while a server-rendered page hydrates — i
 window is there, instantly.
 
 `focus(options)` moves DOM focus to the row `Tab` would enter the list at: the active row, otherwise
-the first selected one, otherwise the first one. The row becomes active, as a row entered with `Tab`
-does. `scroll` brings the row into view first: `nearest`, the default, `start`, `center`, `end`, or
-`none` to leave the scroll as it is; a root that does not scroll leaves that to the page, the way a
-key does. Nothing happens while the focus is in the list already, with a `focusOwner` — its rows are
+the first selected one, otherwise the first enabled one. The row becomes active, as a row entered with
+`Tab` does. `scroll` brings the row into view first: `nearest`, the default, `start`, `center`, `end`,
+or `none` to leave the scroll as it is; a root that does not scroll leaves that to the page, the way a
+key does. `nearest` leaves a row in view alone, and a scroll going on toward it goes on; right after a
+scroll of your own, pass `none`. Nothing happens while the focus is in the list already, with a `focusOwner` — its rows are
 not focusable — or when the list has no row to focus. Under `ListVirtualizer` a call made before the
 window has mounted is carried out once the window is there, unless the focus has moved elsewhere
 meanwhile.
 
 - **The tab stop is the active row.** To have `focus()` enter at the selection, leave nothing active
   while the focus is elsewhere: control `activeItemId` and set it to `null` when the focus leaves
-  the list.
+  the list. A pointer moving over the list activates the row under it too — turn `activateOnHover`
+  off, as the example below does.
 - **The list keeps its own triggers.** An `activeItemId` that comes from your code scrolls the list
   to it before your layout effects run, so a scroll you ask for in the same render lands after it.
 - **On mount, call from a `useLayoutEffect`** of the component that renders the list: the handle is
@@ -567,6 +570,8 @@ const hours = Array.from({length: 24}, (_, hour) => String(hour).padStart(2, '0'
 function HourColumn() {
   const apiRef = React.useRef<ListApi>(null);
   const [selectedIds, setSelectedIds] = React.useState(['09']);
+  // Nothing is active while the focus is elsewhere: focus() enters at the selection
+  const [activeItemId, setActiveItemId] = React.useState<string | null>(null);
   const shownRef = React.useRef(false);
 
   // At once on mount, smoothly when the value changes
@@ -592,6 +597,16 @@ function HourColumn() {
         selectionMode="single"
         selectedIds={selectedIds}
         onSelectedUpdate={setSelectedIds}
+        activeItemId={activeItemId}
+        onActiveItemUpdate={setActiveItemId}
+        activateOnHover={false}
+        containerProps={{
+          onBlur: (event) => {
+            if (!event.currentTarget.contains(event.relatedTarget)) {
+              setActiveItemId(null);
+            }
+          },
+        }}
         style={{height: 200, overflow: 'auto'}}
       />
     </Flex>
@@ -1068,7 +1083,7 @@ The types of the options are `ListScrollToItemOptions` and `ListFocusOptions`.
 
 | Name         | Description                                                                                                                                                        |                                                          Type                                                           |
 | :----------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------: |
-| focus        | Moves DOM focus to the tab stop and makes it active; `scroll` brings it into view first (`'nearest'` by default)                                                   |                  `(options?: {scroll?: 'none' \| 'nearest' \| 'start' \| 'center' \| 'end'}) => void`                   |
+| focus        | Moves DOM focus to the tab stop and makes it active; `scroll` brings it into view first (`'nearest'` by default, which leaves a row in view alone)                 |                  `(options?: {scroll?: 'none' \| 'nearest' \| 'start' \| 'center' \| 'end'}) => void`                   |
 | scrollToItem | Scrolls the root to a row: `align` — where the row is put (`'nearest'` by default), `behavior` — `'instant'` (the default) or `'smooth'`. An unknown id is ignored | `(id: string, options?: {align?: 'nearest' \| 'start' \| 'center' \| 'end'; behavior?: 'instant' \| 'smooth'}) => void` |
 
 ### ListItemContext

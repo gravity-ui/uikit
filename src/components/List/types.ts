@@ -130,30 +130,30 @@ export interface ListFocusOwner {
     readonly [LIST_FOCUS_OWNER_CHANNEL]: ListFocusOwnerChannel;
 }
 
-/** Where `scrollToItem` puts the row in the scrollport of the root */
-export type ListScrollAlign = 'nearest' | 'start' | 'center' | 'end';
-
 export interface ListScrollToItemOptions {
     /**
      * `nearest` (the default) scrolls only when the row is out of view, to the edge it is beyond,
      *  like the list does on its own; `start`, `center` and `end` place the row there in any case.
      *  Clamped to the scroll range
      */
-    align?: ListScrollAlign;
+    align?: 'nearest' | 'start' | 'center' | 'end';
     /** `instant` (the default) or `smooth`; `smooth` is instant with `prefers-reduced-motion: reduce` */
     behavior?: 'instant' | 'smooth';
 }
 
 export interface ListFocusOptions {
-    /** How the row is brought into view before it is focused; `none` leaves the scroll as it is. default: `'nearest'` */
-    scroll?: 'none' | ListScrollAlign;
+    /**
+     * How the row is brought into view before it is focused, as `align` of `scrollToItem`;
+     *  `nearest` (the default) leaves a row in view alone, `none` leaves the scroll as it is
+     */
+    scroll?: 'none' | 'nearest' | 'start' | 'center' | 'end';
 }
 
 /** The imperative API of the list: the object of `apiRef` */
 export interface ListApi {
     /**
      * Moves DOM focus to the row `Tab` enters the list at — the active row, or the first selected
-     *  one, or the first one — and makes it active, as focus on a row does. Nothing happens with a
+     *  one, or the first enabled one — and makes it active, as focus on a row does. Nothing happens with a
      *  `focusOwner` (the rows are not focusable then), while the focus is in the list already, or
      *  when the list has no row to focus
      */

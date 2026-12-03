@@ -2,7 +2,7 @@ import * as React from 'react';
 
 import userEvent from '@testing-library/user-event';
 
-import {render, screen} from '../../../../test-utils/utils';
+import {act, render, screen} from '../../../../test-utils/utils';
 import {useLayoutEffect} from '../../../hooks';
 import {ListVirtualizer} from '../../Virtualizer/ListVirtualizer';
 import {List} from '../List';
@@ -128,15 +128,26 @@ describe('List: apiRef.focus()', () => {
         expect(screen.getByRole('option', {name: 'Banana'})).toHaveFocus();
     });
 
-    test('does nothing while the focus is in the list already', async () => {
-        const user = userEvent.setup();
-        const {api} = renderList();
-        await user.tab();
-        await user.keyboard('{ArrowDown}');
+    test('does nothing while the focus is in the list already', () => {
+        // The focus is in the content of a row: the tab stop is that row, and focusing it would
+        // take the focus out of the button
+        const {api} = renderList({
+            role: 'grid',
+            renderItem: (ctx, helpers) => (
+                <List.ItemView {...helpers.getItemProps()} {...helpers.getItemViewProps()}>
+                    <div {...helpers.getCellProps()}>
+                        {ctx.content}
+                        <button tabIndex={-1}>Star {ctx.id}</button>
+                    </div>
+                </List.ItemView>
+            ),
+        });
+        const button = screen.getByRole('button', {name: 'Star Banana'});
+        act(() => button.focus());
 
         api().focus();
 
-        expect(screen.getByRole('option', {name: 'Banana'})).toHaveFocus();
+        expect(button).toHaveFocus();
     });
 
     test('does nothing when no row can take the focus', () => {
@@ -155,12 +166,45 @@ describe('List: apiRef.focus()', () => {
         const apiRef = React.createRef<ListApi>();
         render(<ComboboxHarness items={FRUITS} apiRef={apiRef} />);
         const input = screen.getByRole('combobox');
-        input.focus();
+        act(() => input.focus());
+        // Its rows are not focusable, so a call to focus() would leave the focus where it is too
+        const focusSpy = jest.spyOn(HTMLElement.prototype, 'focus');
+        try {
+            apiRef.current?.focus();
 
-        apiRef.current?.focus();
-
-        expect(input).toHaveFocus();
+            expect(focusSpy).not.toHaveBeenCalled();
+            expect(input).toHaveFocus();
+        } finally {
+            focusSpy.mockRestore();
+        }
     });
+
+    test.each([
+        ['a layout effect', useLayoutEffect],
+        ['an effect', React.useEffect],
+    ])(
+        'called on mount from %s of a virtualized list, it lands once the rows of the window come',
+        (_, useMountEffect) => {
+            // The window is there at once — its code has loaded — and its rows come a commit later
+            function Column() {
+                const apiRef = React.useRef<ListApi>(null);
+                useMountEffect(() => {
+                    apiRef.current?.focus({scroll: 'center'});
+                }, []);
+                return (
+                    <VirtualizedList
+                        apiRef={apiRef}
+                        selectionMode="single"
+                        defaultSelectedIds={['Item 150']}
+                    />
+                );
+            }
+            render(<Column />);
+
+            expect(screen.getByRole('option', {name: 'Item 150'})).toHaveFocus();
+            expect(screen.getByRole('listbox').scrollTop).toBe(centerOf(150));
+        },
+    );
 
     test('called on Tab from below the list, still enters at the tab stop', async () => {
         const user = userEvent.setup();
@@ -256,12 +300,18 @@ describe('List: apiRef.scrollToItem()', () => {
     });
 
     test('`smooth` does not jump to the row', () => {
-        const {api, listbox} = renderVirtualized();
+        // The animation is timed by performance.now: the clock stands still here
+        const nowSpy = jest.spyOn(performance, 'now').mockReturnValue(0);
+        try {
+            const {api, listbox} = renderVirtualized();
 
-        api().scrollToItem('Item 150', {align: 'start', behavior: 'smooth'});
+            api().scrollToItem('Item 150', {align: 'start', behavior: 'smooth'});
 
-        // The first frame of the animation is next to where the scroll starts
-        expect(listbox.scrollTop).toBeLessThan(ROW_HEIGHT);
+            // The first frame of the animation is where the scroll starts
+            expect(listbox.scrollTop).toBe(0);
+        } finally {
+            nowSpy.mockRestore();
+        }
     });
 
     test('`smooth` is instant with prefers-reduced-motion', () => {

@@ -114,6 +114,16 @@ describe('List: apiRef before the window mounts', () => {
         );
     }
 
+    /** Virtualizes a list of 100 rows and more, like `minItemsCount` of the wrapper */
+    const thresholdContext = {...context, minItemsCount: 100};
+    function LateWindowFrom100({children}: {children: React.ReactNode}) {
+        return (
+            <ListVirtualizationContext.Provider value={thresholdContext}>
+                {children}
+            </ListVirtualizationContext.Provider>
+        );
+    }
+
     const mountWindow = () =>
         act(() => {
             windowMounted = true;
@@ -154,6 +164,53 @@ describe('List: apiRef before the window mounts', () => {
         mountWindow();
 
         expect(screen.getByRole('listbox').scrollTop).toBe(0);
+    });
+
+    test('new rows do not drop the scroll asked for the active row past the first rows', () => {
+        // The list tries to bring its active row back when the rows change: it has nowhere to
+        // scroll to yet, and the request must survive that
+        const onMount = (api: ListApi) => api.scrollToItem('Item 150', {align: 'center'});
+        const getColumn = () => (
+            <Column
+                Wrapper={LateWindow}
+                onMount={onMount}
+                items={[...ITEMS]}
+                defaultActiveItemId="Item 150"
+            />
+        );
+        const {rerender} = render(getColumn());
+        rerender(getColumn());
+
+        mountWindow();
+
+        expect(screen.getByRole('listbox').scrollTop).toBe(centerOf(150));
+    });
+
+    test('a list that stops being virtualized meanwhile drops the requests', () => {
+        const onMount = (api: ListApi) => {
+            api.scrollToItem('Item 150', {align: 'center'});
+            // The tab stop is past the first rows: the focus waits for the window too
+            api.focus();
+        };
+        const getColumn = (items = ITEMS) => (
+            <Column
+                Wrapper={LateWindowFrom100}
+                onMount={onMount}
+                items={items}
+                selectionMode="single"
+                defaultSelectedIds={['Item 150']}
+            />
+        );
+        const {rerender} = render(getColumn());
+        expect(document.body).toHaveFocus();
+        // Filtered down below the threshold, then back
+        rerender(getColumn(ITEMS.slice(0, 50)));
+        rerender(getColumn());
+
+        mountWindow();
+
+        expect(screen.getByRole('listbox').scrollTop).toBe(0);
+        expect(document.body).toHaveFocus();
     });
 
     test('a key in the first rows wins over the scroll, and its focus moves into the window', async () => {

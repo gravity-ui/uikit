@@ -32,7 +32,6 @@ import type {
     ListProps,
     ListPropsOverrides,
     ListRole,
-    ListScrollAlign,
     ListScrollToItemOptions,
 } from './types';
 import {useItemElementRegistry} from './useItemElementRegistry';
@@ -95,6 +94,9 @@ const NAVIGATION_COMMANDS: Record<string, ListNavigationCommand> = {
     PageDown: 'pageNext',
     PageUp: 'pagePrev',
 };
+
+/** Where `scrollToItem` puts the row in the scrollport of the root */
+type ListScrollAlign = NonNullable<ListScrollToItemOptions['align']>;
 
 const publishClick = eventBroker.withEventPublisher('List');
 
@@ -364,9 +366,19 @@ export function useList<T>(props: ListProps<T>): ListInstance<T> {
     // window starts at the top, so the request is repeated once it is there
     const pendingScrollRef = React.useRef<{id: string; align: ListScrollAlign} | null>(null);
 
-    // The animation of a smooth scrollToItem in a plain root (the virtualization layer has its own)
+    // The animation of a smooth scrollToItem in a plain root (the virtualization layer has its own).
+    // Not stopped on unmount: the watch ends itself once the root is detached, while the effects
+    // StrictMode runs twice would end the scroll a mount has asked for
     const stopScrollWatchRef = React.useRef<(() => void) | null>(null);
-    React.useEffect(() => () => stopScrollWatchRef.current?.(), []);
+
+    // A list that is no longer virtualized has no window to carry the requests out in: a window
+    // mounted later must not act on them
+    useLayoutEffect(() => {
+        if (!virtualized) {
+            pendingScrollRef.current = null;
+            pendingFocusRef.current = null;
+        }
+    }, [virtualized]);
 
     /** A new scroll of the list, its own or asked for: the earlier requests are superseded */
     const supersedeScroll = React.useCallback(() => {
@@ -385,12 +397,15 @@ export function useList<T>(props: ListProps<T>): ListInstance<T> {
             if (!container) {
                 return;
             }
-            supersedeScroll();
+            // A scroll of its own supersedes the earlier requests — once it scrolls: until the window
+            // mounts, a row past the first rows has nowhere to be scrolled to
             const element = registry.getElement(id);
             const row = latestRef.current.rowById.get(id);
             if (scrollToIndexRef.current && row) {
+                supersedeScroll();
                 scrollToIndexRef.current(row.index);
             } else if (element) {
+                supersedeScroll();
                 scrollRowIntoView(container, element);
                 if (gesture && !isScrollContainer(container)) {
                     element.scrollIntoView?.({block: 'nearest'});
@@ -452,16 +467,23 @@ export function useList<T>(props: ListProps<T>): ListInstance<T> {
         if (latest.virtualized) {
             if (scrollToIndexRef.current) {
                 scrollToIndexRef.current(row.index, {align, behavior});
-            } else {
-                // The first rows stand in for the window meanwhile — unless the root is not there
-                // yet either: a hydrating page attaches it later
-                if (container && registry.getElement(id)) {
-                    scrollRootToRow(container, id, {align, behavior: 'instant'});
-                }
-                pendingScrollRef.current = {id, align};
+                // The first frame of an instant scroll is synchronous: the active row is where it is
+                // going to be. A smooth one is refined by the scroll events on the way
+                const activeElement =
+                    activeId === undefined ? undefined : registry.getElement(activeId);
+                activeInViewRef.current =
+                    behavior === 'instant' && container && activeElement
+                        ? isRowInView(container, activeElement)
+                        : activeId === id;
+                return;
             }
-            // Refined by the scroll events on the way; until then a re-render must not take
-            // the list back to the active row
+            // The first rows stand in for the window meanwhile — unless the root is not there yet
+            // either: a hydrating page attaches it later
+            if (container && registry.getElement(id)) {
+                scrollRootToRow(container, id, {align, behavior: 'instant'});
+            }
+            pendingScrollRef.current = {id, align};
+            // Until the window is there a re-render must not take the list back to the active row
             activeInViewRef.current = activeId === id;
             return;
         }
@@ -1103,8 +1125,8 @@ export function useList<T>(props: ListProps<T>): ListInstance<T> {
         const element = registry.getElement(tabStopId);
         if (!container || !element) {
             // The tab stop is always in the window of a virtualized list: it may be missing only
-            // until the window mounts
-            if (windowed && !scrollToIndexRef.current) {
+            // until the window mounts, or the rows of a window come — a commit after it
+            if (windowed) {
                 pendingFocusRef.current = {
                     options,
                     from: document.activeElement,
@@ -1114,9 +1136,12 @@ export function useList<T>(props: ListProps<T>): ListInstance<T> {
             return;
         }
         if (scroll !== 'none') {
-            // The root of a virtualized list is the scroll container whatever its styles say
+            // The root of a virtualized list is the scroll container whatever its styles say.
+            // `nearest` leaves a row in view alone — and a scroll going on toward it with it
             if (windowed || isScrollContainer(container)) {
-                scrollToItem(tabStopId, {align: scroll});
+                if (scroll !== 'nearest' || !isRowInView(container, element)) {
+                    scrollToItem(tabStopId, {align: scroll});
+                }
             } else {
                 // Like a key: a root at full height has only the page to show the row with
                 element.scrollIntoView?.({block: scroll});

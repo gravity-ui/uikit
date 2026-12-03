@@ -9,7 +9,14 @@ import type {VirtualizerApi} from '../../Virtualizer/Virtualizer';
 import {List} from '../List';
 import type {ListProps} from '../types';
 
-import {GROUPS, getSectionHeader, mockLayout, preloadListVirtualizer, scrollTo} from './helpers';
+import {
+    GROUPS,
+    getSectionHeader,
+    mockLayout,
+    preloadListVirtualizer,
+    scrollTo,
+    spyOnReducedMotion,
+} from './helpers';
 
 const VIEWPORT_HEIGHT = 400;
 const ROW_HEIGHT = 36;
@@ -309,6 +316,66 @@ describe('List: virtualization layer', () => {
 
             expect(listbox.scrollTop).toBe(0);
             expect(frames.size).toBe(0);
+        });
+
+        describe('smooth', () => {
+            // The animation is timed by performance.now: the test moves the clock by hand
+            let now = 0;
+            let nowSpy: jest.SpyInstance;
+
+            beforeEach(() => {
+                now = 0;
+                nowSpy = jest.spyOn(performance, 'now').mockImplementation(() => now);
+            });
+
+            afterEach(() => {
+                nowSpy.mockRestore();
+            });
+
+            test('glides to the row instead of jumping, and lands on it', () => {
+                const {apiRef, listbox} = renderEngine();
+                const target = 100 * ROW_HEIGHT;
+
+                apiRef.current?.scrollToIndex(100, 'start', 'smooth');
+                expect(listbox.scrollTop).toBe(0);
+
+                now = 150;
+                runFrames(1);
+                expect(listbox.scrollTop).toBeGreaterThan(0);
+                expect(listbox.scrollTop).toBeLessThan(target);
+
+                now = 400;
+                runFrames(5);
+                expect(listbox.scrollTop).toBe(target);
+                expect(frames.size).toBe(0);
+            });
+
+            test('is instant with prefers-reduced-motion', () => {
+                const matchMediaSpy = spyOnReducedMotion();
+                try {
+                    const {apiRef, listbox} = renderEngine();
+
+                    apiRef.current?.scrollToIndex(100, 'start', 'smooth');
+
+                    expect(listbox.scrollTop).toBe(100 * ROW_HEIGHT);
+                } finally {
+                    matchMediaSpy.mockRestore();
+                }
+            });
+
+            test('a later call stops the animation', () => {
+                const {apiRef, listbox} = renderEngine();
+
+                apiRef.current?.scrollToIndex(100, 'start', 'smooth');
+                now = 100;
+                runFrames(1);
+                apiRef.current?.scrollToIndex(9, 'start');
+                now = 400;
+                runFrames(5);
+
+                expect(listbox.scrollTop).toBe(9 * ROW_HEIGHT);
+                expect(frames.size).toBe(0);
+            });
         });
 
         test('rows that change end the watch', () => {

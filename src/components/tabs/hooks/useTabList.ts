@@ -52,13 +52,19 @@ const focusFurthestTab = (event: React.KeyboardEvent, isInverse: boolean): HTMLE
     const tabElement = event.target as HTMLElement;
     const allTabElements = getAllTabElements(tabElement);
 
-    const stopIndex = isInverse ? 0 : allTabElements.length - 1;
-    let index = allTabElements.indexOf(tabElement);
+    // The focused element may not be a tab (e.g. the "More" button of collapsed tabs).
+    // It is rendered after all the tabs, so it counts as the last one.
+    const currentIndex = allTabElements.indexOf(tabElement);
+    const startIndex = currentIndex === -1 ? allTabElements.length : currentIndex;
+    const step = isInverse ? -1 : 1;
     let lastFocusableTabElement = tabElement;
 
-    while (index !== stopIndex) {
-        index += isInverse ? -1 : 1;
-        const nextTabElement = allTabElements.at(index);
+    for (
+        let index = startIndex + step;
+        index >= 0 && index < allTabElements.length;
+        index += step
+    ) {
+        const nextTabElement = allTabElements[index];
 
         if (nextTabElement && !isTabDisabled(nextTabElement)) {
             lastFocusableTabElement = nextTabElement;

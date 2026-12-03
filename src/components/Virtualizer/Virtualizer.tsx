@@ -259,12 +259,22 @@ export function Virtualizer({
                     return;
                 }
                 const key = getItemKeyRef.current(index);
+                // `auto` picks its edge once: the rows measured after the first scroll move the
+                // row, and a row that has come into view short of that edge would stay there
+                let edge = align;
                 stopScrollWatchRef.current = watchScroll(
                     container,
-                    () =>
-                        getItemKeyRef.current(index) === key
-                            ? getOffsetToRow(virtualizer, container, index, align)
-                            : null,
+                    () => {
+                        if (getItemKeyRef.current(index) !== key) {
+                            return null;
+                        }
+                        const offset = getOffsetToRow(virtualizer, container, index, edge);
+                        const item = getMeasuredItem(virtualizer, index);
+                        if (edge === 'auto' && offset !== undefined && item) {
+                            edge = Math.abs(offset - item.start) <= 1 ? 'start' : 'end';
+                        }
+                        return offset;
+                    },
                     {behavior},
                 );
             },
@@ -312,6 +322,13 @@ export function Virtualizer({
     );
 }
 
+/** Where the row is in the content, measured or estimated; an index out of range is clamped */
+function getMeasuredItem(virtualizer: VirtualizerInstance<HTMLDivElement, Element>, index: number) {
+    return virtualizer.measurementsCache[
+        Math.max(0, Math.min(index, virtualizer.options.count - 1))
+    ];
+}
+
 /**
  * The offset that brings the row where `align` wants it, `undefined` once it is there. Read from
  * the container: the scroll offset tanstack holds lags behind by a scroll event, and its viewport
@@ -324,8 +341,7 @@ function getOffsetToRow(
     index: number,
     align: ScrollAlignment,
 ): number | undefined {
-    const item =
-        virtualizer.measurementsCache[Math.max(0, Math.min(index, virtualizer.options.count - 1))];
+    const item = getMeasuredItem(virtualizer, index);
     if (!item) {
         return undefined;
     }

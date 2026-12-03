@@ -101,6 +101,23 @@ describe('watchScroll', () => {
         expect(container.scrollTop).toBe(1200);
     });
 
+    test('a frame in place does not count as quiet while the content is not settled', () => {
+        const container = createContainer();
+        let settled = false;
+
+        watchScroll(
+            container,
+            towards(container, () => 500),
+            {isSettled: () => settled},
+        );
+        jest.advanceTimersByTime(FRAME * 5);
+        expect(jest.getTimerCount()).toBe(1);
+
+        settled = true;
+        jest.advanceTimersByTime(FRAME * 4);
+        expect(jest.getTimerCount()).toBe(0);
+    });
+
     test('a smooth watch is instant with prefers-reduced-motion', () => {
         const matchMediaSpy = mockReducedMotion(true);
         try {

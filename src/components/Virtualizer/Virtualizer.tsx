@@ -228,8 +228,11 @@ export function Virtualizer({
         },
     });
 
+    // Not stopped on unmount: the watch ends itself once the container is detached, while the
+    // effects StrictMode runs twice would end the scroll a mount has asked for
     const stopScrollWatchRef = React.useRef<(() => void) | null>(null);
-    React.useEffect(() => () => stopScrollWatchRef.current?.(), []);
+    const measureRef = React.useRef(measure);
+    measureRef.current = measure;
 
     React.useImperativeHandle(
         apiRef,
@@ -275,7 +278,13 @@ export function Virtualizer({
                         }
                         return offset;
                     },
-                    {behavior},
+                    {
+                        behavior,
+                        // The rows the scroll has brought in are measured a frame or more later:
+                        // they may still move the row
+                        isSettled: () =>
+                            !measureRef.current || areRowsMeasured(virtualizer, sizerRef.current),
+                    },
                 );
             },
             get scrollOffset() {
@@ -320,6 +329,27 @@ export function Virtualizer({
             })}
         </div>
     );
+}
+
+/**
+ * Whether the rendered top-level rows are as tall as the measurements say. A row that measures 0 is
+ * hidden for the moment (see measureElement) and is left out
+ */
+function areRowsMeasured(
+    virtualizer: VirtualizerInstance<HTMLDivElement, Element>,
+    sizer: HTMLElement | null,
+): boolean {
+    if (!sizer) {
+        return true;
+    }
+    return Array.from(sizer.children).every((wrapper) => {
+        if (!(wrapper instanceof HTMLElement)) {
+            return true;
+        }
+        const item = virtualizer.measurementsCache[Number(wrapper.dataset.index)];
+        const height = wrapper.offsetHeight;
+        return !item || height === 0 || Math.abs(height - item.size) <= 1;
+    });
 }
 
 /** Where the row is in the content, measured or estimated; an index out of range is clamped */

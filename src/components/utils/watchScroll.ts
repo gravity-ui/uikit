@@ -45,17 +45,23 @@ const easeOutCubic = (progress: number) => 1 - (1 - progress) ** 3;
  *
  * `getTarget` returns the offset to scroll to, `undefined` once the container is there, `null` when
  * the target is gone (the watch ends). The watch ends once the target has stayed put for a few frames,
- * by a deadline, when the reader scrolls (wheel, touch, a press, a navigation key) or when the
- * returned function is called. The first frame runs synchronously
+ * by a deadline, when the reader scrolls (wheel, touch, a press, a navigation key), when the container
+ * is detached or when the returned function is called. `isSettled` keeps a frame in place from
+ * counting as quiet — content that is yet to be measured may move the target. The first frame runs
+ * synchronously
  */
 export function watchScroll(
     container: HTMLElement,
     getTarget: () => number | undefined | null,
-    {behavior = 'instant'}: {behavior?: WatchScrollBehavior} = {},
+    {
+        behavior = 'instant',
+        isSettled,
+    }: {behavior?: WatchScrollBehavior; isSettled?: () => boolean} = {},
 ): () => void {
     const smooth = behavior === 'smooth' && !prefersReducedMotion();
     const from = container.scrollTop;
-    const startTime = smooth ? performance.now() : 0;
+    // Taken by the first frame: the frame of the call writes where the scroll starts
+    let startTime: number | undefined;
     let frame = 0;
     let frames = 0;
     let settledFrames = 0;
@@ -80,15 +86,21 @@ export function watchScroll(
     }
 
     const tick = () => {
-        const target = getTarget();
+        // The container has been unmounted: nothing to scroll any more
+        const target = container.isConnected ? getTarget() : null;
         if (target === null) {
             stop();
             return;
         }
         frames += 1;
-        const elapsed = smooth ? performance.now() - startTime : 0;
+        let elapsed = 0;
+        if (smooth) {
+            const now = performance.now();
+            startTime ??= now;
+            elapsed = now - startTime;
+        }
         if (target === undefined) {
-            settledFrames += 1;
+            settledFrames = !isSettled || isSettled() ? settledFrames + 1 : 0;
             if (easedTarget !== undefined) {
                 setScrollTop(container, easedTarget);
                 easedTarget = undefined;

@@ -32,7 +32,7 @@ import type {
     ListProps,
     ListPropsOverrides,
     ListRole,
-    ListScrollToItemOptions,
+    ListScrollOptions,
 } from './types';
 import {useItemElementRegistry} from './useItemElementRegistry';
 import {useListSelection} from './useListSelection';
@@ -96,7 +96,7 @@ const NAVIGATION_COMMANDS: Record<string, ListNavigationCommand> = {
 };
 
 /** Where `scrollToItem` puts the row in the scrollport of the root */
-type ListScrollAlign = NonNullable<ListScrollToItemOptions['align']>;
+type ListScrollAlign = NonNullable<ListScrollOptions['align']>;
 
 const publishClick = eventBroker.withEventPublisher('List');
 
@@ -437,7 +437,7 @@ export function useList<T>(props: ListProps<T>): ListInstance<T> {
         (
             container: HTMLElement,
             id: string,
-            {align, behavior}: Required<ListScrollToItemOptions>,
+            {align, behavior}: Required<ListScrollOptions>,
         ): number => {
             const getTarget = () => {
                 const element = registry.getElement(id);
@@ -467,7 +467,7 @@ export function useList<T>(props: ListProps<T>): ListInstance<T> {
 
     const scrollToItem = (
         id: string,
-        {align = 'nearest', behavior = 'instant'}: ListScrollToItemOptions = {},
+        {align = 'nearest', behavior = 'instant'}: ListScrollOptions = {},
     ) => {
         const container = containerRef.current;
         const latest = latestRef.current;

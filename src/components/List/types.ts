@@ -130,7 +130,8 @@ export interface ListFocusOwner {
     readonly [LIST_FOCUS_OWNER_CHANNEL]: ListFocusOwnerChannel;
 }
 
-export interface ListScrollToItemOptions {
+/** Where a scroll of the list puts a row and how it gets there: the options of `scrollToItem` */
+export interface ListScrollOptions {
     /**
      * `nearest` (the default) scrolls only when the row is out of view, to the edge it is beyond,
      *  like the list does on its own; `start`, `center` and `end` place the row there in any case.
@@ -165,7 +166,7 @@ export interface ListApi {
      * Scrolls the root of the list — never the page — to the row (an option or a section header);
      *  under `ListVirtualizer` the row does not have to be rendered. An unknown id is ignored
      */
-    scrollToItem(id: string, options?: ListScrollToItemOptions): void;
+    scrollToItem(id: string, options?: ListScrollOptions): void;
 }
 
 /** The event of the applying gesture: a click or the keydown of Enter/Space (`'key' in event`) */

@@ -3,7 +3,7 @@ import * as React from 'react';
 
 import {warnOnce} from '../utils/warn';
 
-import type {ListItemContext, ListScrollToItemOptions} from './types';
+import type {ListItemContext, ListScrollOptions} from './types';
 import type {ListContainerDOMProps} from './useList';
 
 /** The estimated height of a row before it is rendered: a constant or a function of the row context */
@@ -15,7 +15,7 @@ export type ListEstimateItemSize<T = any> = number | ((ctx: ListItemContext<T>) 
  * otherwise. Implemented by the virtualization layer: a row outside the window is not in the DOM,
  * only the layer knows its place
  */
-export type ListScrollToIndex = (index: number, options?: ListScrollToItemOptions) => void;
+export type ListScrollToIndex = (index: number, options?: ListScrollOptions) => void;
 
 /** The rows rendered as plain DOM until the window can be: enough to fill a tall popup */
 export const LIST_VIRTUALIZATION_FALLBACK_ROWS_COUNT = 50;

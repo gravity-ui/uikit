@@ -3,7 +3,7 @@ import type {Page} from '@playwright/test';
 
 import {test} from '~playwright/core';
 
-import type {ListFocusOptions, ListScrollToItemOptions} from '../types';
+import type {ListFocusOptions, ListScrollOptions} from '../types';
 
 import {ScrollTestList} from './scrollHelpersPlaywright';
 
@@ -37,7 +37,7 @@ function readRow(page: Page, id: string) {
     }, id);
 }
 
-const scrollToItem = (page: Page, id: string, options?: ListScrollToItemOptions) =>
+const scrollToItem = (page: Page, id: string, options?: ListScrollOptions) =>
     page.evaluate(
         ([rowId, rowOptions]) => window.scrollTestControls.scrollToItem(rowId, rowOptions),
         [id, options] as const,
@@ -73,14 +73,14 @@ async function waitForRows(page: Page, virtualized: boolean) {
  * The scrollTop of the root before a smooth scrollToItem and on every frame for a while after it,
  * the first sample taken in the task of the call
  */
-function sampleSmoothScroll(page: Page, id: string, align: ListScrollToItemOptions['align']) {
+function sampleSmoothScroll(page: Page, id: string, align: ListScrollOptions['align']) {
     return page.getByRole('listbox').evaluate(
         (root, [rowId, rowAlign]) =>
             new Promise<{before: number; samples: number[]}>((resolve) => {
                 const before = root.scrollTop;
                 const samples: number[] = [];
                 window.scrollTestControls.scrollToItem(rowId, {
-                    align: rowAlign as ListScrollToItemOptions['align'],
+                    align: rowAlign as ListScrollOptions['align'],
                     behavior: 'smooth',
                 });
                 const start = performance.now();

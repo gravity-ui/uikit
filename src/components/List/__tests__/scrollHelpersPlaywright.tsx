@@ -3,7 +3,7 @@ import * as React from 'react';
 import {useLayoutEffect} from '../../../hooks';
 import {ListVirtualizer} from '../../Virtualizer/ListVirtualizer';
 import {List} from '../List';
-import type {ListApi, ListFocusOptions, ListScrollToItemOptions} from '../types';
+import type {ListApi, ListFocusOptions, ListScrollOptions} from '../types';
 
 interface Row {
     id: string;
@@ -17,7 +17,7 @@ export interface ScrollTestControls {
     focus(options?: ListFocusOptions): void;
     insertAbove(): void;
     remove(id: string): void;
-    scrollToItem(id: string, options?: ListScrollToItemOptions): void;
+    scrollToItem(id: string, options?: ListScrollOptions): void;
 }
 
 declare global {
@@ -42,7 +42,7 @@ export interface ScrollTestListProps {
     /** Turns single selection on with this row selected */
     selectedId?: string;
     /** Asked for from a layout effect on mount, the way a consumer showing its value would */
-    scrollOnMount?: {id: string} & ListScrollToItemOptions;
+    scrollOnMount?: {id: string} & ListScrollOptions;
 }
 
 const WRAPPED = ' — a title long enough to take more than one line of a list this narrow';

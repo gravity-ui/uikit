@@ -201,6 +201,19 @@ describe('watchScroll', () => {
         expect(jest.getTimerCount()).toBe(0);
     });
 
+    test('a detached container ends the watch', () => {
+        const container = createContainer();
+        const getTarget = jest.fn(towards(container, () => 1000));
+
+        watchScroll(container, getTarget, {behavior: 'smooth'});
+        container.remove();
+        getTarget.mockClear();
+        jest.advanceTimersByTime(SMOOTH_SCROLL_DURATION);
+
+        expect(getTarget).not.toHaveBeenCalled();
+        expect(jest.getTimerCount()).toBe(0);
+    });
+
     test('the returned function ends the watch', () => {
         const container = createContainer();
 

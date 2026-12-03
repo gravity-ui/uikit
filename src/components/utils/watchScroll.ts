@@ -13,7 +13,7 @@ const SMOOTH_SCROLL_CORRECTION = 1000;
 const USER_SCROLL_EVENTS = ['wheel', 'touchstart', 'touchmove', 'pointerdown'] as const;
 const NAVIGATION_KEYS = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' ']);
 
-export function prefersReducedMotion(): boolean {
+function prefersReducedMotion(): boolean {
     return (
         typeof window !== 'undefined' &&
         typeof window.matchMedia === 'function' &&
@@ -46,17 +46,12 @@ const easeOutCubic = (progress: number) => 1 - (1 - progress) ** 3;
  * `getTarget` returns the offset to scroll to, `undefined` once the container is there, `null` when
  * the target is gone (the watch ends). The watch ends once the target has stayed put for a few frames,
  * by a deadline, when the reader scrolls (wheel, touch, a press, a navigation key), when the container
- * is detached or when the returned function is called. `isSettled` keeps a frame in place from
- * counting as quiet — content that is yet to be measured may move the target. The first frame runs
- * synchronously
+ * is detached or when the returned function is called. The first frame runs synchronously
  */
 export function watchScroll(
     container: HTMLElement,
     getTarget: () => number | undefined | null,
-    {
-        behavior = 'instant',
-        isSettled,
-    }: {behavior?: WatchScrollBehavior; isSettled?: () => boolean} = {},
+    {behavior = 'instant'}: {behavior?: WatchScrollBehavior} = {},
 ): () => void {
     const smooth = behavior === 'smooth' && !prefersReducedMotion();
     const from = container.scrollTop;
@@ -65,7 +60,6 @@ export function watchScroll(
     let frame = 0;
     let frames = 0;
     let settledFrames = 0;
-    let stopped = false;
     // The target of an eased write: reaching its slack, the animation still lands on it exactly
     let easedTarget: number | undefined;
 
@@ -75,11 +69,8 @@ export function watchScroll(
         }
     };
 
+    // Idempotent: so are both of the calls
     function stop() {
-        if (stopped) {
-            return;
-        }
-        stopped = true;
         cancelAnimationFrame(frame);
         USER_SCROLL_EVENTS.forEach((type) => container.removeEventListener(type, stop));
         container.removeEventListener('keydown', handleKeyDown);
@@ -100,7 +91,7 @@ export function watchScroll(
             elapsed = now - startTime;
         }
         if (target === undefined) {
-            settledFrames = !isSettled || isSettled() ? settledFrames + 1 : 0;
+            settledFrames += 1;
             if (easedTarget !== undefined) {
                 setScrollTop(container, easedTarget);
                 easedTarget = undefined;

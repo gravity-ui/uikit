@@ -231,8 +231,6 @@ export function Virtualizer({
     // Not stopped on unmount: the watch ends itself once the container is detached, while the
     // effects StrictMode runs twice would end the scroll a mount has asked for
     const stopScrollWatchRef = React.useRef<(() => void) | null>(null);
-    const measureRef = React.useRef(measure);
-    measureRef.current = measure;
 
     React.useImperativeHandle(
         apiRef,
@@ -271,20 +269,18 @@ export function Virtualizer({
                         if (getItemKeyRef.current(index) !== key) {
                             return null;
                         }
-                        const offset = getOffsetToRow(virtualizer, container, index, edge);
-                        const item = getMeasuredItem(virtualizer, index);
+                        // Measured or estimated; an index out of range is clamped
+                        const item =
+                            virtualizer.measurementsCache[
+                                Math.max(0, Math.min(index, virtualizer.options.count - 1))
+                            ];
+                        const offset = getOffsetToRow(item, container, edge);
                         if (edge === 'auto' && offset !== undefined && item) {
                             edge = Math.abs(offset - item.start) <= 1 ? 'start' : 'end';
                         }
                         return offset;
                     },
-                    {
-                        behavior,
-                        // The rows the scroll has brought in are measured a frame or more later:
-                        // they may still move the row
-                        isSettled: () =>
-                            !measureRef.current || areRowsMeasured(virtualizer, sizerRef.current),
-                    },
+                    {behavior},
                 );
             },
             get scrollOffset() {
@@ -332,46 +328,16 @@ export function Virtualizer({
 }
 
 /**
- * Whether the rendered top-level rows are as tall as the measurements say. A row that measures 0 is
- * hidden for the moment (see measureElement) and is left out
- */
-function areRowsMeasured(
-    virtualizer: VirtualizerInstance<HTMLDivElement, Element>,
-    sizer: HTMLElement | null,
-): boolean {
-    if (!sizer) {
-        return true;
-    }
-    return Array.from(sizer.children).every((wrapper) => {
-        if (!(wrapper instanceof HTMLElement)) {
-            return true;
-        }
-        const item = virtualizer.measurementsCache[Number(wrapper.dataset.index)];
-        const height = wrapper.offsetHeight;
-        return !item || height === 0 || Math.abs(height - item.size) <= 1;
-    });
-}
-
-/** Where the row is in the content, measured or estimated; an index out of range is clamped */
-function getMeasuredItem(virtualizer: VirtualizerInstance<HTMLDivElement, Element>, index: number) {
-    return virtualizer.measurementsCache[
-        Math.max(0, Math.min(index, virtualizer.options.count - 1))
-    ];
-}
-
-/**
  * The offset that brings the row where `align` wants it, `undefined` once it is there. Read from
  * the container: the scroll offset tanstack holds lags behind by a scroll event, and its viewport
  * before 3.19.6 (the peer range covers those versions) is the border box of the container — the
  * borders and a horizontal scrollbar would skew `center` and `end`
  */
 function getOffsetToRow(
-    virtualizer: VirtualizerInstance<HTMLDivElement, Element>,
+    item: VirtualItem | undefined,
     container: HTMLElement,
-    index: number,
     align: ScrollAlignment,
 ): number | undefined {
-    const item = getMeasuredItem(virtualizer, index);
     if (!item) {
         return undefined;
     }

@@ -130,6 +130,41 @@ export interface ListFocusOwner {
     readonly [LIST_FOCUS_OWNER_CHANNEL]: ListFocusOwnerChannel;
 }
 
+/** Where `scrollToItem` puts the row in the scrollport of the root */
+export type ListScrollAlign = 'nearest' | 'start' | 'center' | 'end';
+
+export interface ListScrollToItemOptions {
+    /**
+     * `nearest` (the default) scrolls only when the row is out of view, to the edge it is beyond,
+     *  like the list does on its own; `start`, `center` and `end` place the row there in any case.
+     *  Clamped to the scroll range
+     */
+    align?: ListScrollAlign;
+    /** `instant` (the default) or `smooth`; `smooth` is instant with `prefers-reduced-motion: reduce` */
+    behavior?: 'instant' | 'smooth';
+}
+
+export interface ListFocusOptions {
+    /** How the row is brought into view before it is focused; `none` leaves the scroll as it is. default: `'nearest'` */
+    scroll?: 'none' | ListScrollAlign;
+}
+
+/** The imperative API of the list: the object of `apiRef` */
+export interface ListApi {
+    /**
+     * Moves DOM focus to the row `Tab` enters the list at — the active row, or the first selected
+     *  one, or the first one — and makes it active, as focus on a row does. Nothing happens with a
+     *  `focusOwner` (the rows are not focusable then), while the focus is in the list already, or
+     *  when the list has no row to focus
+     */
+    focus(options?: ListFocusOptions): void;
+    /**
+     * Scrolls the root of the list — never the page — to the row (an option or a section header);
+     *  under `ListVirtualizer` the row does not have to be rendered. An unknown id is ignored
+     */
+    scrollToItem(id: string, options?: ListScrollToItemOptions): void;
+}
+
 /** The event of the applying gesture: a click or the keydown of Enter/Space (`'key' in event`) */
 export type ListItemActionEvent = React.MouseEvent<HTMLElement> | React.KeyboardEvent<HTMLElement>;
 
@@ -182,6 +217,8 @@ export interface ListCoreProps<T> extends ListItemGetters<T>, QAProps {
      *  the `ref` of the component
      */
     containerProps?: Omit<ListPropsOverrides, 'ref'>;
+    /** The imperative API: scrolling to a row and moving focus into the list from your code */
+    apiRef?: React.Ref<ListApi>;
 }
 
 /** The selection layer; absent until `selectionMode` is passed (no aria-selected, no Space) */

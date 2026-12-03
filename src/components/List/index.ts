@@ -4,6 +4,9 @@ export {moveItem} from './moveItem';
 export type {ListSectionHeaderProps} from './SectionHeader';
 export {useListFocusOwner} from './useListFocusOwner';
 export type {
+    ListApi,
+    ListFocusOptions,
+    ListScrollToItemOptions,
     ListProps,
     ListSelectionProps,
     ListDndAdapter,

@@ -35,6 +35,7 @@ Migrating from the `List` of v7? See the [migration guide](../../../docs/migrati
     - [Custom markup](#custom-markup)
     - [Links](#links)
   - [The active item](#the-active-item)
+  - [Scrolling and focus from your code](#scrolling-and-focus-from-your-code)
   - [Selection](#selection)
     - [Single selection](#single-selection)
     - [Multiple selection](#multiple-selection)
@@ -48,6 +49,7 @@ Migrating from the `List` of v7? See the [migration guide](../../../docs/migrati
     - [Keyboard](#keyboard)
   - [Properties](#properties)
     - [List](#list-1)
+    - [ListApi](#listapi)
     - [ListItemContext](#listitemcontext)
     - [ListItemHelpers](#listitemhelpers)
     - [Data attributes](#data-attributes)
@@ -486,7 +488,9 @@ not ask for it, so the UI that did (a button beside the list) has something to s
 The list keeps the active row in view by scrolling its own root rather than the page: on mount, on a
 key, when rows change around it, and when `activeItemId` changes while the pointer is off the list.
 A row the pointer activates is not scrolled to. For that the root has to scroll — limit its height
-and set `overflow: auto`; a root that does not falls back to `scrollIntoView`, and only on a key.
+and set `overflow: auto`; a root that does not falls back to `scrollIntoView`, and only on a key. To
+scroll at another moment or to another row, see
+[Scrolling and focus from your code](#scrolling-and-focus-from-your-code).
 
 ```tsx
 import {Button, Flex, List} from '@gravity-ui/uikit';
@@ -515,6 +519,87 @@ function LanguageList() {
 ```
 
 <ListControlledActivation />
+
+## Scrolling and focus from your code
+
+The list scrolls and takes the focus on its own triggers. When your code needs that at another
+moment — a picker that shows its value, a column the focus moves into after a pick — pass `apiRef`
+and call its methods. `ref` stays the root element.
+
+`scrollToItem(id, options)` scrolls the root of the list to a row — an option or a section header —
+and never the page. An id the list does not have is ignored.
+
+- `align`: `nearest`, the default, scrolls only a row out of view, to the edge it is beyond — what
+  the list does on its own; `start`, `center` and `end` put the row there whether it is in view or
+  not. The scroll stops at the ends of the content: to center the first and the last rows, give the
+  root a vertical padding of about half its height.
+- `behavior`: `instant`, the default, or `smooth`. With `prefers-reduced-motion: reduce` a smooth
+  scroll is instant. A wheel, a touch, a press or a navigation key in the list stops it, and so does
+  the next scroll of the list.
+
+Under `ListVirtualizer` the row does not have to be rendered. A call made before the window has
+mounted — while its code loads, or while a server-rendered page hydrates — is carried out once the
+window is there, instantly.
+
+`focus(options)` moves DOM focus to the row `Tab` would enter the list at: the active row, otherwise
+the first selected one, otherwise the first one. The row becomes active, as a row entered with `Tab`
+does. `scroll` brings the row into view first: `nearest`, the default, `start`, `center`, `end`, or
+`none` to leave the scroll as it is; a root that does not scroll leaves that to the page, the way a
+key does. Nothing happens while the focus is in the list already, with a `focusOwner` — its rows are
+not focusable — or when the list has no row to focus. Under `ListVirtualizer` a call made before the
+window has mounted is carried out once the window is there, unless the focus has moved elsewhere
+meanwhile.
+
+- **The tab stop is the active row.** To have `focus()` enter at the selection, leave nothing active
+  while the focus is elsewhere: control `activeItemId` and set it to `null` when the focus leaves
+  the list.
+- **The list keeps its own triggers.** An `activeItemId` that comes from your code scrolls the list
+  to it before your layout effects run, so a scroll you ask for in the same render lands after it.
+- **On mount, call from a `useLayoutEffect`** of the component that renders the list: the handle is
+  there by then, and the row is in place before the first paint.
+
+```tsx
+import {Button, Flex, List} from '@gravity-ui/uikit';
+import type {ListApi} from '@gravity-ui/uikit';
+
+const hours = Array.from({length: 24}, (_, hour) => String(hour).padStart(2, '0'));
+
+function HourColumn() {
+  const apiRef = React.useRef<ListApi>(null);
+  const [selectedIds, setSelectedIds] = React.useState(['09']);
+  const shownRef = React.useRef(false);
+
+  // At once on mount, smoothly when the value changes
+  React.useLayoutEffect(() => {
+    apiRef.current?.scrollToItem(selectedIds[0], {
+      align: 'center',
+      behavior: shownRef.current ? 'smooth' : 'instant',
+    });
+    shownRef.current = true;
+  }, [selectedIds]);
+
+  return (
+    <Flex direction="column" gap="spacing-2">
+      <Flex gap="spacing-2">
+        <Button onClick={() => setSelectedIds(['00'])}>Midnight</Button>
+        <Button onClick={() => setSelectedIds(['12'])}>Noon</Button>
+        <Button onClick={() => apiRef.current?.focus({scroll: 'center'})}>Focus the list</Button>
+      </Flex>
+      <List
+        apiRef={apiRef}
+        aria-label="Hours"
+        items={hours}
+        selectionMode="single"
+        selectedIds={selectedIds}
+        onSelectedUpdate={setSelectedIds}
+        style={{height: 200, overflow: 'auto'}}
+      />
+    </Flex>
+  );
+}
+```
+
+<ListScrollAndFocus />
 
 ## Selection
 
@@ -967,6 +1052,7 @@ with the name of its section. What is left to you:
 | containerProps      | Extra DOM props of the root (`onScroll`, `data-*`…), composed with the props of the list like the overrides of the getters |                 `ListPropsOverrides` without `ref`                  |                                      |
 | qa                  | The `data-qa` attribute of the root (for tests)                                                                            |                              `string`                               |                                      |
 | ref                 | The ref of the root element                                                                                                |                     `React.Ref<HTMLDivElement>`                     |                                      |
+| apiRef              | The ref of the imperative API: scrolling to a row and moving focus into the list (see [ListApi](#listapi))                 |                        `React.Ref<ListApi>`                         |                                      |
 
 `List.ItemView` is the row view of the default render and `List.SectionHeader` is its section
 header; both are statics of the component and are meant for `renderItem`. The header keeps its
@@ -974,6 +1060,16 @@ label on one line and clips what does not fit with an ellipsis. The reorder help
 exported next to the list as `moveItem`, together with `ListDndContext` — the channel of an adapter
 from a wrapper. The kit of the recommended drag-and-drop library comes from its own entry point,
 `@gravity-ui/uikit/hello-pangea-dnd` — see [HelloPangeaDnd](../HelloPangeaDnd/README.md).
+
+### ListApi
+
+The object of `apiRef` — see [Scrolling and focus from your code](#scrolling-and-focus-from-your-code).
+The types of the options are `ListScrollToItemOptions` and `ListFocusOptions`.
+
+| Name         | Description                                                                                                                                                        |                                                          Type                                                           |
+| :----------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------: |
+| focus        | Moves DOM focus to the tab stop and makes it active; `scroll` brings it into view first (`'nearest'` by default)                                                   |                  `(options?: {scroll?: 'none' \| 'nearest' \| 'start' \| 'center' \| 'end'}) => void`                   |
+| scrollToItem | Scrolls the root to a row: `align` — where the row is put (`'nearest'` by default), `behavior` — `'instant'` (the default) or `'smooth'`. An unknown id is ignored | `(id: string, options?: {align?: 'nearest' \| 'start' \| 'center' \| 'end'; behavior?: 'instant' \| 'smooth'}) => void` |
 
 ### ListItemContext
 

@@ -54,12 +54,16 @@ export function isScrollContainer(container: HTMLElement): boolean {
     return overflowY === 'auto' || overflowY === 'scroll' || overflowY === 'hidden';
 }
 
-function getScrollTopToRow(container: HTMLElement, element: HTMLElement): number | undefined {
+function getScrollTopToRow(
+    container: HTMLElement,
+    element: HTMLElement,
+    scrollOffset = container.scrollTop,
+): number | undefined {
     const start = getOffsetTopWithin(container, element);
     return getNearestEdgeScrollOffset({
         start,
         end: start + element.offsetHeight,
-        scrollOffset: container.scrollTop,
+        scrollOffset,
         viewportSize: container.clientHeight,
     });
 }
@@ -76,8 +80,13 @@ export function scrollRowIntoView(container: HTMLElement, element: HTMLElement) 
     }
 }
 
-export function isRowInView(container: HTMLElement, element: HTMLElement): boolean {
-    return getScrollTopToRow(container, element) === undefined;
+/** Whether the row is in view at the current scroll offset, or at the one given */
+export function isRowInView(
+    container: HTMLElement,
+    element: HTMLElement,
+    scrollOffset?: number,
+): boolean {
+    return getScrollTopToRow(container, element, scrollOffset) === undefined;
 }
 
 export interface ListRow<T> {

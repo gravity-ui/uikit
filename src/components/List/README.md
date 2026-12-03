@@ -1025,7 +1025,8 @@ where they are, so it works with a `focusOwner` too. An id the list does not hav
   brings the active row back only if it was in view, so a row you scrolled to stays.
 - **Under `ListVirtualizer`** the row does not have to be rendered. A call made before the window is
   there — while its code loads, or while a server-rendered page hydrates — is repeated once it is,
-  instantly; a scroll of the list meanwhile drops it.
+  instantly. A scroll of the list meanwhile drops it, and so does the reader taking the scroll over
+  with a wheel, a touch or a press.
 
 ## Accessibility
 

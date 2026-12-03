@@ -345,6 +345,10 @@ export function useList<T>(props: ListProps<T>): ListInstance<T> {
         }
     }, [virtualized]);
 
+    const dropPendingScroll = () => {
+        pendingScrollRef.current = null;
+    };
+
     /** A new scroll of the list, its own or asked for: the earlier requests are superseded */
     const supersedeScroll = React.useCallback(() => {
         pendingScrollRef.current = null;
@@ -470,7 +474,11 @@ export function useList<T>(props: ListProps<T>): ListInstance<T> {
             }
             const focused = document.activeElement;
             if (rowFocusedRef.current && (focused === null || focused === document.body)) {
-                pendingFocusRef.current = {options: {scroll: 'none'}, from: focused};
+                // The cursor stays as it was on the first row: shown, or out until a key
+                pendingFocusRef.current = {
+                    options: {scroll: 'none', focusVisible: latestRef.current.cursorVisible},
+                    from: focused,
+                };
             }
             implRef.current?.flushPendingFocus();
         },
@@ -793,6 +801,12 @@ export function useList<T>(props: ListProps<T>): ListInstance<T> {
                 }
                 setCursorVisible(false);
             },
+            // The reader takes the scroll over: a scrollToItem waiting for the window is dropped.
+            // Gestures rather than scroll events, which the scroll of the list fires as well
+            onWheel: dropPendingScroll,
+            onTouchStart: dropPendingScroll,
+            onTouchMove: dropPendingScroll,
+            onPointerDown: dropPendingScroll,
             onPointerEnter: () => {
                 pointerInsideRef.current = true;
             },
@@ -1115,7 +1129,12 @@ export function useList<T>(props: ListProps<T>): ListInstance<T> {
         }
     };
 
-    implRef.current = {flushPendingFocus, focus, scrollToItem};
+    // The closures of a committed render only: a render React drops (a suspended transition) has
+    // rows that are not on the screen. Set before the layout phase of the commit, where the rows
+    // and the window call into it
+    React.useInsertionEffect(() => {
+        implRef.current = {flushPendingFocus, focus, scrollToItem};
+    });
 
     React.useImperativeHandle(
         props.apiRef,

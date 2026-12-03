@@ -3,7 +3,7 @@ import * as React from 'react';
 import userEvent from '@testing-library/user-event';
 import type * as ReactDOMServer from 'react-dom/server';
 
-import {act, render, screen} from '../../../../test-utils/utils';
+import {act, fireEvent, render, screen} from '../../../../test-utils/utils';
 import {useLayoutEffect} from '../../../hooks';
 import {ListVirtualizer} from '../../Virtualizer/ListVirtualizer';
 import {VirtualizedListRoot} from '../../Virtualizer/VirtualizedListRoot';
@@ -14,7 +14,7 @@ import {ListVirtualizationContext} from '../VirtualizationContext';
 import type {ListVirtualizedRootProps} from '../VirtualizationContext';
 import type {ListApi, ListProps} from '../types';
 
-import {mockLayout} from './helpers';
+import {createTracker, mockLayout} from './helpers';
 
 // The Node entrypoint for the server render in the jsdom environment: the browser one of React 18
 // needs a TextEncoder jsdom does not have
@@ -178,6 +178,26 @@ describe('List: apiRef before the window mounts', () => {
             expect(screen.getByRole('option', {name: id})).toHaveFocus();
         },
     );
+
+    test('the reader scrolling the first rows drops the scroll asked for', () => {
+        renderLate({onMount: scrollTo150});
+
+        fireEvent.wheel(screen.getByRole('listbox'));
+        mountWindow();
+
+        expect(screen.getByRole('listbox').scrollTop).toBe(0);
+    });
+
+    test('the focus of a first row moves into the window without a cursor it did not show', () => {
+        const {states, renderItem} = createTracker();
+        renderLate({onMount: (api) => api.focus({focusVisible: false}), renderItem});
+        expect(states.get('Item 1')?.cursorVisible).toBe(false);
+
+        mountWindow();
+
+        expect(screen.getByRole('option', {name: 'Item 1'})).toHaveFocus();
+        expect(states.get('Item 1')?.cursorVisible).toBe(false);
+    });
 
     test('a focus() of a row among the first rows supersedes a scroll asked for elsewhere', () => {
         renderLate({

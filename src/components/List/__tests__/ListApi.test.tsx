@@ -146,6 +146,31 @@ describe('List: apiRef.focus()', () => {
         }
     });
 
+    test('a render that has not been committed does not move the row it enters at', () => {
+        // A transition replaces the row but suspends: the old row stays on the screen
+        const apiRef = React.createRef<ListApi>();
+        const never = new Promise<never>(() => {});
+        function Suspend({on}: {on: boolean}) {
+            if (on) {
+                throw never;
+            }
+            return null;
+        }
+        const getPage = (next: boolean) => (
+            <React.Suspense fallback={null}>
+                <List aria-label="Rows" items={[next ? 'New row' : 'Old row']} apiRef={apiRef} />
+                <Suspend on={next} />
+            </React.Suspense>
+        );
+        const {rerender} = render(getPage(false));
+        act(() => React.startTransition(() => rerender(getPage(true))));
+        expect(screen.getByRole('option', {name: 'Old row'})).toBeInTheDocument();
+
+        act(() => apiRef.current?.focus());
+
+        expect(screen.getByRole('option', {name: 'Old row'})).toHaveFocus();
+    });
+
     test('called on Tab from below the list, still enters at the tab stop', async () => {
         const user = userEvent.setup();
         const apiRef = React.createRef<ListApi>();

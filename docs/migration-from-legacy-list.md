@@ -421,15 +421,15 @@ A row drawn with markup of your own in `renderItem` is styled by the [data attri
 
 ## Props with no equivalent
 
-| Legacy                                                                                                        | What to do instead                                                                    |
-| :------------------------------------------------------------------------------------------------------------ | :------------------------------------------------------------------------------------ |
-| `filterable`, `filter`, `filterItem`, `filterPlaceholder`, `filterClassName`, `onFilterUpdate`, `onFilterEnd` | An input of your own — [Filtering](#filtering)                                        |
-| `sortable`, `sortHandleAlign`, `onSortEnd`                                                                    | `ListHelloPangeaDnd` — [Sorting](#sorting)                                            |
-| `virtualized`, `itemHeight`, `itemsHeight`                                                                    | `ListVirtualizer` and CSS — [Heights and virtualization](#heights-and-virtualization) |
-| `loading`, `onLoadMore`                                                                                       | A loader row — [Loading more](#loading-more)                                          |
-| `emptyPlaceholder`, `itemClassName`, `itemsClassName`                                                         | [Items and rendering](#items-and-rendering)                                           |
-| `deactivateOnLeave`, `autoFocus`                                                                              | Nothing to set — [Behavior differences](#behavior-differences)                        |
-| `onScrollToItem`                                                                                              | `apiRef.current?.scrollToItem()` — [Behavior differences](#behavior-differences)      |
+| Legacy                                                                                                        | What to do instead                                                                                                      |
+| :------------------------------------------------------------------------------------------------------------ | :---------------------------------------------------------------------------------------------------------------------- |
+| `filterable`, `filter`, `filterItem`, `filterPlaceholder`, `filterClassName`, `onFilterUpdate`, `onFilterEnd` | An input of your own — [Filtering](#filtering)                                                                          |
+| `sortable`, `sortHandleAlign`, `onSortEnd`                                                                    | `ListHelloPangeaDnd` — [Sorting](#sorting)                                                                              |
+| `virtualized`, `itemHeight`, `itemsHeight`                                                                    | `ListVirtualizer` and CSS — [Heights and virtualization](#heights-and-virtualization)                                   |
+| `loading`, `onLoadMore`                                                                                       | A loader row — [Loading more](#loading-more)                                                                            |
+| `emptyPlaceholder`, `itemClassName`, `itemsClassName`                                                         | [Items and rendering](#items-and-rendering)                                                                             |
+| `deactivateOnLeave`, `autoFocus`                                                                              | Nothing to set — [Behavior differences](#behavior-differences)                                                          |
+| `onScrollToItem`                                                                                              | No equivalent; to show a row yourself, `apiRef.current?.scrollToItem()` — [Behavior differences](#behavior-differences) |
 
 ## From `@gravity-ui/uikit/unstable`
 

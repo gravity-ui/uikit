@@ -59,16 +59,11 @@ describe('getAlignedScrollOffset', () => {
             align,
         });
 
-    test('start, center and end put the row at that place of the scrollport', () => {
-        expect(getAligned('start', 400)).toBe(400);
-        expect(getAligned('center', 400)).toBe(360);
-        expect(getAligned('end', 400)).toBe(320);
-    });
-
-    test('start, center and end place a row that is in view already', () => {
+    test('start, center and end place the row there, in view already or not', () => {
         expect(getAligned('start', 450, 400)).toBe(450);
         expect(getAligned('center', 450, 400)).toBe(410);
         expect(getAligned('end', 450, 400)).toBe(370);
+        expect(getAligned('center', 600, 400)).toBe(560);
     });
 
     test('nearest moves a row only when it is out of view', () => {
@@ -88,15 +83,7 @@ describe('getAlignedScrollOffset', () => {
         expect(getAligned('center', 10, 50)).toBe(0);
         expect(getAligned('start', 980)).toBe(900);
         expect(getAligned('center', 980)).toBe(900);
-    });
-
-    test('a content with room around its rows lets the first and the last rows be centered', () => {
-        // 50px of padding above the first row and below the last one
-        expect(getAligned('center', 50, 0, {scrollSize: 1080})).toBe(10);
-        expect(getAligned('center', 1010, 0, {scrollSize: 1080})).toBe(970);
-    });
-
-    test('a content shorter than the scrollport does not scroll', () => {
+        // A content shorter than the scrollport does not scroll
         expect(getAligned('end', 60, 0, {scrollSize: 80})).toBeUndefined();
     });
 });

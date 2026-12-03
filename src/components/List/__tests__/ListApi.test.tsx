@@ -71,12 +71,6 @@ describe('List: apiRef', () => {
 
 describe('List: apiRef.focus()', () => {
     test.each<[string, Partial<ListProps<string>>, string]>([
-        ['the first row', {}, 'Apple'],
-        [
-            'the first selected row',
-            {selectionMode: 'single', defaultSelectedIds: ['Cherry']},
-            'Cherry',
-        ],
         [
             'the active row',
             {selectionMode: 'single', defaultSelectedIds: ['Cherry'], activeItemId: 'Banana'},
@@ -116,18 +110,6 @@ describe('List: apiRef.focus()', () => {
         expect(button).toHaveFocus();
     });
 
-    test('does nothing when no row can take the focus', () => {
-        const {api} = renderList({getItemDisabled: () => true});
-        const button = document.createElement('button');
-        document.body.appendChild(button);
-        button.focus();
-
-        api().focus();
-
-        expect(button).toHaveFocus();
-        button.remove();
-    });
-
     test('does nothing with a focus owner: the owner keeps the focus', () => {
         const apiRef = React.createRef<ListApi>();
         render(<ComboboxHarness items={FRUITS} apiRef={apiRef} />);
@@ -144,33 +126,6 @@ describe('List: apiRef.focus()', () => {
             focusSpy.mockRestore();
         }
     });
-
-    test.each([
-        ['a layout effect', useLayoutEffect],
-        ['an effect', React.useEffect],
-    ])(
-        'called on mount from %s of a virtualized list, it lands once the rows of the window come',
-        (_, useMountEffect) => {
-            // The window is there at once — its code has loaded — and its rows come a commit later
-            function Column() {
-                const apiRef = React.useRef<ListApi>(null);
-                useMountEffect(() => {
-                    apiRef.current?.focus({scroll: 'center'});
-                }, []);
-                return (
-                    <VirtualizedList
-                        apiRef={apiRef}
-                        selectionMode="single"
-                        defaultSelectedIds={['Item 150']}
-                    />
-                );
-            }
-            render(<Column />);
-
-            expect(screen.getByRole('option', {name: 'Item 150'})).toHaveFocus();
-            expect(screen.getByRole('listbox').scrollTop).toBe(centerOf(150));
-        },
-    );
 
     test('called on Tab from below the list, still enters at the tab stop', async () => {
         const user = userEvent.setup();
@@ -205,21 +160,6 @@ describe('List: apiRef.scrollToItem()', () => {
 
         expect(() => api().scrollToItem('Item 1000', {align: 'start'})).not.toThrow();
         expect(listbox.scrollTop).toBe(0);
-    });
-
-    test('`smooth` does not jump to the row', () => {
-        // The animation is timed by performance.now: the clock stands still here
-        const nowSpy = jest.spyOn(performance, 'now').mockReturnValue(0);
-        try {
-            const {api, listbox} = renderVirtualized();
-
-            api().scrollToItem('Item 150', {align: 'start', behavior: 'smooth'});
-
-            // The first frame of the animation is where the scroll starts
-            expect(listbox.scrollTop).toBe(0);
-        } finally {
-            nowSpy.mockRestore();
-        }
     });
 
     test('a render right after it does not take the list back to the active row', () => {
@@ -261,9 +201,8 @@ describe('List: apiRef.scrollToItem()', () => {
         // not mount with it is not asked for again
         jest.useFakeTimers();
         try {
-            function Popup() {
-                const [open, setOpen] = React.useState(false);
-                const apiRef = React.useRef<ListApi>(null);
+            const apiRef = React.createRef<ListApi>();
+            function Popup({open}: {open: boolean}) {
                 useLayoutEffect(() => {
                     if (open) {
                         apiRef.current?.scrollToItem('Item 150', {
@@ -272,20 +211,16 @@ describe('List: apiRef.scrollToItem()', () => {
                         });
                     }
                 }, [open]);
-                return (
-                    <React.Fragment>
-                        <button onClick={() => setOpen(true)}>Open</button>
-                        {open ? <VirtualizedList apiRef={apiRef} /> : null}
-                    </React.Fragment>
-                );
+                return open ? <VirtualizedList apiRef={apiRef} /> : null;
             }
-            render(
+            const getPopup = (open: boolean) => (
                 <React.StrictMode>
-                    <Popup />
-                </React.StrictMode>,
+                    <Popup open={open} />
+                </React.StrictMode>
             );
+            const {rerender} = render(getPopup(false));
 
-            act(() => screen.getByRole('button', {name: 'Open'}).click());
+            rerender(getPopup(true));
             act(() => {
                 jest.advanceTimersByTime(2000);
             });

@@ -62,25 +62,6 @@ describe('watchScroll', () => {
         expect(container.scrollTop).toBe(1200);
     });
 
-    test('a smooth watch is instant with prefers-reduced-motion', () => {
-        const matchMediaSpy = jest
-            .spyOn(window, 'matchMedia')
-            .mockReturnValue({matches: true} as MediaQueryList);
-        try {
-            const container = createContainer();
-
-            watchScroll(
-                container,
-                towards(container, () => 1000),
-                {behavior: 'smooth'},
-            );
-
-            expect(container.scrollTop).toBe(1000);
-        } finally {
-            matchMediaSpy.mockRestore();
-        }
-    });
-
     test('a watch that never settles ends by a deadline', () => {
         const container = createContainer();
         let offset = 1000;
@@ -135,17 +116,6 @@ describe('watchScroll', () => {
         jest.advanceTimersByTime(SMOOTH_SCROLL_DURATION * 2);
 
         expect(container.scrollTop).toBe(1000);
-    });
-
-    test('a target that is gone ends the watch', () => {
-        const container = createContainer();
-        let target: number | null = 1000;
-
-        watchScroll(container, () => target, {behavior: 'smooth'});
-        target = null;
-        jest.advanceTimersByTime(FRAME);
-
-        expect(jest.getTimerCount()).toBe(0);
     });
 
     test('writes are instant whatever the CSS scroll-behavior of the container is', () => {

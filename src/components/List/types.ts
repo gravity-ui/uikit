@@ -152,8 +152,14 @@ export interface ListScrollOptions {
     behavior?: 'instant' | 'smooth';
 }
 
-/** How `focus()` brings the row into view: the options of `focus` */
+/** How `focus()` brings the row into view and shows it: the options of `focus` */
 export interface ListFocusOptions {
+    /**
+     * Whether the row shows the keyboard cursor, as `focusVisible` of `HTMLElement.focus()`.
+     *  `false` focuses it without one — the cursor comes with the first key in the list, as after
+     *  a click: for a focus moved on by a pointer gesture elsewhere. default: `true`
+     */
+    focusVisible?: boolean;
     /**
      * Where the row is put before it is focused, as `align` of `scrollToItem` (an instant scroll,
      *  which replaces one going on); `nearest` is the default, `none` leaves the scroll as it is.

@@ -8,7 +8,13 @@ import {ListVirtualizer} from '../../Virtualizer/ListVirtualizer';
 import {List} from '../List';
 import type {ListApi, ListProps} from '../types';
 
-import {ComboboxHarness, FRUITS, mockLayout, preloadListVirtualizer} from './helpers';
+import {
+    ComboboxHarness,
+    FRUITS,
+    createTracker,
+    mockLayout,
+    preloadListVirtualizer,
+} from './helpers';
 
 const VIEWPORT_HEIGHT = 400;
 const ROW_HEIGHT = 36;
@@ -86,6 +92,19 @@ describe('List: apiRef.focus()', () => {
         expect(row).toHaveFocus();
         expect(row).toHaveAttribute('tabindex', '0');
         expect(row).toHaveAttribute('data-active');
+    });
+
+    test.each([
+        ['shows the keyboard cursor by default', {}, true],
+        ['`focusVisible: false` enters without it', {focusVisible: false}, false],
+    ] as const)('%s', (_, options, cursorVisible) => {
+        const {states, renderItem} = createTracker();
+        const {api} = renderList({renderItem});
+
+        act(() => api().focus(options));
+
+        expect(screen.getByRole('option', {name: 'Apple'})).toHaveFocus();
+        expect(states.get('Apple')?.cursorVisible).toBe(cursorVisible);
     });
 
     test('does nothing while the focus is in the list already', () => {

@@ -977,12 +977,16 @@ function HourColumn() {
 `(options?: ListFocusOptions) => void` — moves DOM focus to the tab stop of the list, the row `Tab`
 enters it at: the active row; while nothing is active, the first selected row, or the first row
 when nothing is selected. Disabled rows are skipped. The row becomes active — `onActiveItemUpdate`
-is called with its id — and shows the keyboard cursor.
+is called with its id — and shows the keyboard cursor, unless `focusVisible` is `false`.
 
-| Name   | Description                                                                                                                                |            Type             |   Default   |
-| :----- | :----------------------------------------------------------------------------------------------------------------------------------------- | :-------------------------: | :---------: |
-| scroll | Where the row is put before it is focused: a value of `align` of [`scrollToItem`](#scrolltoitem), or `'none'` to leave the scroll as it is | `'none' \| ListScrollAlign` | `'nearest'` |
+| Name         | Description                                                                                                                                                                                  |            Type             |   Default   |
+| :----------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :-------------------------: | :---------: |
+| focusVisible | Whether the row shows the keyboard cursor, as `focusVisible` of `HTMLElement.focus()`: `false` focuses it without one, and the cursor comes with the first key in the list, as after a click |          `boolean`          |   `true`    |
+| scroll       | Where the row is put before it is focused: a value of `align` of [`scrollToItem`](#scrolltoitem), or `'none'` to leave the scroll as it is                                                   | `'none' \| ListScrollAlign` | `'nearest'` |
 
+- **After a click elsewhere** — a pick in a neighbouring list that moves the focus on — pass
+  `focusVisible: false`: the user is working with the mouse, and the keyboard cursor would be
+  noise until a key is pressed.
 - **The scroll is instant and replaces a scroll going on.** After a smooth `scrollToItem` of your
   own, pass `scroll: 'none'`.
 - **A root that does not scroll** has the page bring the row on screen with `scrollIntoView`, as

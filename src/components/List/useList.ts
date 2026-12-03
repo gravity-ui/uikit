@@ -1064,7 +1064,7 @@ export function useList<T>(props: ListProps<T>): ListInstance<T> {
      * row by the direction and scrolls by a key
      */
     const focus = (options: ListFocusOptions = {}) => {
-        const {scroll = 'nearest'} = options;
+        const {focusVisible = true, scroll = 'nearest'} = options;
         const container = containerRef.current;
         if (
             focusStrategy !== 'roving' ||
@@ -1097,6 +1097,10 @@ export function useList<T>(props: ListProps<T>): ListInstance<T> {
         }
         tabPressedRef.current = false;
         element.focus({preventScroll: true});
+        // After the focus handler of the root, which brings the cursor in
+        if (!focusVisible) {
+            setCursorVisible(false);
+        }
     };
 
     /** focus() again, once the window has mounted: it waits on while the tab stop is missing */

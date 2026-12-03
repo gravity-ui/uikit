@@ -343,10 +343,12 @@ export function useList<T>(props: ListProps<T>): ListInstance<T> {
         }
         pendingFocusRef.current = null;
         const focused = document.activeElement;
-        if (
-            !tabStop ||
-            (focused !== null && focused !== document.body && focused !== pending.from)
-        ) {
+        // The focus of a first row fell to the body with its row; the focus a call found is where
+        // it has to be still
+        const stayed = pending.carriedOver
+            ? focused === null || focused === document.body
+            : focused === pending.from;
+        if (!tabStop || !stayed) {
             return;
         }
         if (pending.carriedOver) {
@@ -365,6 +367,10 @@ export function useList<T>(props: ListProps<T>): ListInstance<T> {
     // A scrollToItem asked for before the window of the virtualization layer has mounted: the
     // window starts at the top, so the request is repeated once it is there
     const pendingScrollRef = React.useRef<{id: string; align: ListScrollAlign} | null>(null);
+
+    // The row the latest scroll of the list goes to: focus() leaves only a scroll toward its own
+    // row going on
+    const scrollTargetIdRef = React.useRef<string | undefined>(undefined);
 
     // The animation of a smooth scrollToItem in a plain root (the virtualization layer has its own).
     // Not stopped on unmount: the watch ends itself once the root is detached, while the effects
@@ -392,24 +398,31 @@ export function useList<T>(props: ListProps<T>): ListInstance<T> {
      * list itself is a reason to move the page
      */
     const scrollToRow = React.useCallback(
-        (id: string, {gesture}: {gesture: boolean}) => {
+        (id: string, {gesture, restore = false}: {gesture: boolean; restore?: boolean}) => {
             const container = containerRef.current;
             if (!container) {
                 return;
             }
-            // A scroll of its own supersedes the earlier requests — once it scrolls: until the window
-            // mounts, a row past the first rows has nowhere to be scrolled to
+            // A scroll of its own supersedes the earlier requests. Until the window mounts, a row past
+            // the first rows has nowhere to be scrolled to: a new activation becomes the request
+            // the window carries out, while bringing the active row back leaves a request alone
             const element = registry.getElement(id);
             const row = latestRef.current.rowById.get(id);
             if (scrollToIndexRef.current && row) {
                 supersedeScroll();
+                scrollTargetIdRef.current = id;
                 scrollToIndexRef.current(row.index);
             } else if (element) {
                 supersedeScroll();
+                scrollTargetIdRef.current = id;
                 scrollRowIntoView(container, element);
                 if (gesture && !isScrollContainer(container)) {
                     element.scrollIntoView?.({block: 'nearest'});
                 }
+            } else if (row && !restore && latestRef.current.virtualized) {
+                supersedeScroll();
+                scrollTargetIdRef.current = id;
+                pendingScrollRef.current = {id, align: 'nearest'};
             }
             activeInViewRef.current = true;
         },
@@ -463,6 +476,7 @@ export function useList<T>(props: ListProps<T>): ListInstance<T> {
             return;
         }
         supersedeScroll();
+        scrollTargetIdRef.current = id;
         const activeId = latest.effectiveActiveId;
         if (latest.virtualized) {
             if (scrollToIndexRef.current) {
@@ -516,7 +530,7 @@ export function useList<T>(props: ListProps<T>): ListInstance<T> {
                 scrollToIndex(pendingRow.index, {align: pending.align});
                 activeInViewRef.current = activeId === pending.id;
             } else if (activeId !== undefined && activeInViewRef.current) {
-                scrollToRow(activeId, {gesture: false});
+                scrollToRow(activeId, {gesture: false, restore: true});
             }
             const focused = document.activeElement;
             if (rowFocusedRef.current && (focused === null || focused === document.body)) {
@@ -603,7 +617,7 @@ export function useList<T>(props: ListProps<T>): ListInstance<T> {
         ) {
             return;
         }
-        scrollToRow(effectiveActiveId, {gesture: false});
+        scrollToRow(effectiveActiveId, {gesture: false, restore: true});
     }, [rows, effectiveActiveId, registry, scrollToRow]);
 
     useLayoutEffect(() => {
@@ -981,6 +995,8 @@ export function useList<T>(props: ListProps<T>): ListInstance<T> {
                 if (event.target === event.currentTarget) {
                     rowFocusedRef.current = true;
                 }
+                // The focus is in the list already: a focus() waiting for the window is done
+                pendingFocusRef.current = null;
                 const latest = latestRef.current;
                 const currentRow = latest.rowById.get(id);
                 if (!currentRow || currentRow.disabled) {
@@ -1125,8 +1141,12 @@ export function useList<T>(props: ListProps<T>): ListInstance<T> {
         const element = registry.getElement(tabStopId);
         if (!container || !element) {
             // The tab stop is always in the window of a virtualized list: it may be missing only
-            // until the window mounts, or the rows of a window come — a commit after it
-            if (windowed) {
+            // until the window mounts, or the rows of a window come — a commit after it. A hidden
+            // root gets no rows at all, and a list nobody sees is not focused later
+            if (
+                windowed &&
+                (!scrollToIndexRef.current || !container || container.clientHeight > 0)
+            ) {
                 pendingFocusRef.current = {
                     options,
                     from: document.activeElement,
@@ -1137,9 +1157,12 @@ export function useList<T>(props: ListProps<T>): ListInstance<T> {
         }
         if (scroll !== 'none') {
             // The root of a virtualized list is the scroll container whatever its styles say.
-            // `nearest` leaves a row in view alone — and a scroll going on toward it with it
+            // `nearest` leaves a row in view alone when the latest scroll goes to it, so that the
+            // scroll goes on; a scroll elsewhere would take the row away and is superseded
             if (windowed || isScrollContainer(container)) {
-                if (scroll !== 'nearest' || !isRowInView(container, element)) {
+                const scrollingToIt =
+                    scrollTargetIdRef.current === tabStopId && isRowInView(container, element);
+                if (scroll !== 'nearest' || !scrollingToIt) {
                     scrollToItem(tabStopId, {align: scroll});
                 }
             } else {

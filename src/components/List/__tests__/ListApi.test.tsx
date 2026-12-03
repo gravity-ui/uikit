@@ -358,6 +358,66 @@ describe('List: apiRef.scrollToItem()', () => {
         expect(screen.getByRole('listbox').scrollTop).toBe(startOf(150));
     });
 
+    test('an active row left in view by it is brought back when the rows move it', () => {
+        const apiRef = React.createRef<ListApi>();
+        const earlier = Array.from({length: 30}, (_, index) => `Earlier ${index + 1}`);
+        const {rerender} = render(
+            <VirtualizedList apiRef={apiRef} defaultActiveItemId="Item 10" />,
+        );
+
+        apiRef.current?.scrollToItem('Item 1', {align: 'start'});
+        // 30 rows above push the active row out of the view the reader had it in
+        rerender(
+            <VirtualizedList
+                apiRef={apiRef}
+                defaultActiveItemId="Item 10"
+                items={[...earlier, ...ITEMS]}
+            />,
+        );
+
+        expect(screen.getByRole('listbox').scrollTop).toBe(endOf(40));
+    });
+
+    test('in StrictMode, a smooth scroll asked for as the list mounts lands', () => {
+        // The effects of a list that mounts run twice: the scroll asked for by a parent that does
+        // not mount with it is not asked for again
+        jest.useFakeTimers();
+        try {
+            function Popup() {
+                const [open, setOpen] = React.useState(false);
+                const apiRef = React.useRef<ListApi>(null);
+                useLayoutEffect(() => {
+                    if (open) {
+                        apiRef.current?.scrollToItem('Item 150', {
+                            align: 'center',
+                            behavior: 'smooth',
+                        });
+                    }
+                }, [open]);
+                return (
+                    <React.Fragment>
+                        <button onClick={() => setOpen(true)}>Open</button>
+                        {open ? <VirtualizedList apiRef={apiRef} /> : null}
+                    </React.Fragment>
+                );
+            }
+            render(
+                <React.StrictMode>
+                    <Popup />
+                </React.StrictMode>,
+            );
+
+            act(() => screen.getByRole('button', {name: 'Open'}).click());
+            act(() => {
+                jest.advanceTimersByTime(2000);
+            });
+
+            expect(screen.getByRole('listbox').scrollTop).toBe(centerOf(150));
+        } finally {
+            jest.useRealTimers();
+        }
+    });
+
     test('called on mount from a layout effect, it lands', () => {
         function Column() {
             const apiRef = React.useRef<ListApi>(null);

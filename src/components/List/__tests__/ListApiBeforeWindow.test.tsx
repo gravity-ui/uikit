@@ -231,6 +231,41 @@ describe('List: apiRef before the window mounts', () => {
         expect(screen.getByRole('option', {name: 'Item 2'})).toHaveFocus();
     });
 
+    test('a key to a row past the first rows wins over the scroll, and the window shows its row', async () => {
+        const user = userEvent.setup();
+        render(
+            <Column
+                Wrapper={LateWindow}
+                onMount={(api) => api.scrollToItem('Item 150', {align: 'center'})}
+            />,
+        );
+        await user.click(screen.getByRole('option', {name: 'Item 1'}));
+        await user.keyboard('{End}');
+
+        mountWindow();
+
+        expect(screen.getByRole('listbox').scrollTop).toBe(endOf(200));
+        expect(screen.getByRole('option', {name: 'Item 200'})).toHaveFocus();
+    });
+
+    test('a focus() of a row among the first rows supersedes a scroll asked for elsewhere', () => {
+        render(
+            <Column
+                Wrapper={LateWindow}
+                onMount={(api) => {
+                    api.scrollToItem('Item 150', {align: 'center'});
+                    api.focus();
+                }}
+            />,
+        );
+        expect(screen.getByRole('option', {name: 'Item 1'})).toHaveFocus();
+
+        mountWindow();
+
+        expect(screen.getByRole('listbox').scrollTop).toBe(0);
+        expect(screen.getByRole('option', {name: 'Item 1'})).toHaveFocus();
+    });
+
     test('a focus() asked for a row past the first rows lands in the window', () => {
         render(
             <Column

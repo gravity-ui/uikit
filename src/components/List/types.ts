@@ -137,7 +137,10 @@ export interface ListScrollToItemOptions {
      *  Clamped to the scroll range
      */
     align?: 'nearest' | 'start' | 'center' | 'end';
-    /** `instant` (the default) or `smooth`; `smooth` is instant with `prefers-reduced-motion: reduce` */
+    /**
+     * `instant` (the default) or `smooth`; `smooth` is instant with
+     *  `prefers-reduced-motion: reduce`
+     */
     behavior?: 'instant' | 'smooth';
 }
 
@@ -153,9 +156,9 @@ export interface ListFocusOptions {
 export interface ListApi {
     /**
      * Moves DOM focus to the row `Tab` enters the list at — the active row, or the first selected
-     *  one, or the first enabled one — and makes it active, as focus on a row does. Nothing happens with a
-     *  `focusOwner` (the rows are not focusable then), while the focus is in the list already, or
-     *  when the list has no row to focus
+     *  one, or the first enabled one — and makes it active, as focus on a row does. Nothing happens
+     *  with a `focusOwner` (the rows are not focusable then), while the focus is in the list
+     *  already, or when the list has no row to focus or is hidden
      */
     focus(options?: ListFocusOptions): void;
     /**

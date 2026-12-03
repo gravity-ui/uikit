@@ -380,20 +380,40 @@ for (const virtualized of [false, true]) {
                 await expectPlaced(page, 'Item 150', 'toCenter');
                 expect((await readRow(page, 'Item 150')).focused).toBe(true);
 
-                // ...and `nearest` once the row is in view leave it to land
+                // ...and `nearest` while the row is in view on the way leave it to land
                 await page.getByRole('listbox').evaluate((root) => {
                     (document.activeElement as HTMLElement | null)?.blur();
                     root.scrollTo({top: 0, behavior: 'instant'});
                 });
-                await scrollToItem(page, 'Item 150', {align: 'center', behavior: 'smooth'});
-                await expect
-                    .poll(async () => {
-                        const {toTop, toBottom} = await readRow(page, 'Item 150');
-                        return toTop !== null && toTop >= 0 && toBottom !== null && toBottom >= 0;
-                    })
-                    .toBe(true);
-                await focusList(page);
+                const atFocus = await page.getByRole('listbox').evaluate(
+                    (root) =>
+                        new Promise<number>((resolve) => {
+                            window.scrollTestControls.scrollToItem('Item 150', {
+                                align: 'center',
+                                behavior: 'smooth',
+                            });
+                            const tick = () => {
+                                const row =
+                                    root.querySelector<HTMLElement>('[aria-selected="true"]');
+                                const rect = row?.getBoundingClientRect();
+                                const top = root.getBoundingClientRect().top + root.clientTop;
+                                if (
+                                    rect &&
+                                    rect.top >= top &&
+                                    rect.bottom <= top + root.clientHeight
+                                ) {
+                                    window.scrollTestControls.focus();
+                                    resolve(root.scrollTop);
+                                } else {
+                                    requestAnimationFrame(tick);
+                                }
+                            };
+                            tick();
+                        }),
+                );
                 await expectPlaced(page, 'Item 150', 'toCenter');
+                // focus() came while the scroll was still on its way
+                expect((await readRow(page, 'Item 150')).scrollTop - atFocus).toBeGreaterThan(5);
             });
 
             test('`scroll: none` leaves the scroll as it is', async ({mount, page}) => {

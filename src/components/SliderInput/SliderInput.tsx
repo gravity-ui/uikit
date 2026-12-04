@@ -77,7 +77,8 @@ export type SliderInputControlProps = Omit<
 >;
 
 export interface SliderInputProps
-    extends SliderInputSliderProps,
+    extends
+        SliderInputSliderProps,
         DOMProps,
         QAProps,
         AriaLabelingProps,
@@ -227,10 +228,11 @@ export const SliderInput = React.forwardRef<HTMLDivElement, SliderInputProps>(
                 setStoredValue(committedValue);
                 suppressOnUpdateRef.current = false;
             }
-            if (
-                (cancelled || valueChanged) &&
-                parseSliderInputDraft(draftValue) !== committedValue
-            ) {
+            const parsedDraft = parseSliderInputDraft(draftValue);
+            // Reconcile after the parent renders so an accepted edit keeps its text and caret.
+            const publishedDraft =
+                isControlled && interaction !== null && parsedDraft === interaction.lastValue;
+            if ((cancelled || valueChanged || publishedDraft) && parsedDraft !== committedValue) {
                 updateDraftValue(String(committedValue));
             }
             previousStateRef.current = {value: committedValue, domain};
@@ -273,13 +275,11 @@ export const SliderInput = React.forwardRef<HTMLDivElement, SliderInputProps>(
         );
 
         const updateValue = React.useCallback(
-            (nextValue: number, source: SliderInputInteraction['source']) => {
-                const canonicalValue = alignSliderInputValue(nextValue, domain);
+            (canonicalValue: number, source: SliderInputInteraction['source']) => {
                 beginInteraction(source).lastValue = canonicalValue;
                 setStoredValue(canonicalValue);
-                return canonicalValue;
             },
-            [beginInteraction, domain, setStoredValue],
+            [beginInteraction, setStoredValue],
         );
 
         const finishInteraction = React.useCallback((source: SliderInputInteraction['source']) => {
@@ -300,19 +300,12 @@ export const SliderInput = React.forwardRef<HTMLDivElement, SliderInputProps>(
                 parsedValue === undefined
                     ? committedValue
                     : alignSliderInputValue(parsedValue, domain);
+            updateDraftValue(String(nextValue));
             if (!Object.is(nextValue, interactionRef.current.lastValue)) {
                 updateValue(nextValue, 'input');
             }
-            updateDraftValue(String(isControlled ? committedValue : nextValue));
             finishInteraction('input');
-        }, [
-            committedValue,
-            domain,
-            finishInteraction,
-            isControlled,
-            updateDraftValue,
-            updateValue,
-        ]);
+        }, [committedValue, domain, finishInteraction, updateDraftValue, updateValue]);
 
         const handleInputChange = React.useCallback(
             (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -329,19 +322,8 @@ export const SliderInput = React.forwardRef<HTMLDivElement, SliderInputProps>(
                     updateValue(parsedValue, 'input');
                 }
                 controlProps?.onChange?.(event);
-                if (isCanonicalDraft && isControlled && !Object.is(parsedValue, committedValue)) {
-                    updateDraftValue(String(committedValue));
-                }
             },
-            [
-                beginInteraction,
-                committedValue,
-                controlProps,
-                domain,
-                isControlled,
-                updateDraftValue,
-                updateValue,
-            ],
+            [beginInteraction, controlProps, domain, updateDraftValue, updateValue],
         );
 
         const handleInputBlur = React.useCallback(
@@ -375,19 +357,8 @@ export const SliderInput = React.forwardRef<HTMLDivElement, SliderInputProps>(
                     updateValue(nextValue, 'input');
                 }
                 controlProps?.onKeyDown?.(event);
-                if (isUpdateKey && isControlled) {
-                    updateDraftValue(String(committedValue));
-                }
             },
-            [
-                commitDraft,
-                committedValue,
-                controlProps,
-                domain,
-                isControlled,
-                updateDraftValue,
-                updateValue,
-            ],
+            [commitDraft, committedValue, controlProps, domain, updateDraftValue, updateValue],
         );
 
         const handleInputKeyUp = React.useCallback(
@@ -402,10 +373,11 @@ export const SliderInput = React.forwardRef<HTMLDivElement, SliderInputProps>(
 
         const handleSliderUpdate = React.useCallback(
             (nextValue: number) => {
-                const canonicalValue = updateValue(nextValue, 'slider');
-                updateDraftValue(String(isControlled ? committedValue : canonicalValue));
+                const canonicalValue = alignSliderInputValue(nextValue, domain);
+                updateDraftValue(String(canonicalValue));
+                updateValue(canonicalValue, 'slider');
             },
-            [committedValue, isControlled, updateDraftValue, updateValue],
+            [domain, updateDraftValue, updateValue],
         );
         const handleSliderUpdateComplete = React.useCallback(() => {
             finishInteraction('slider');
@@ -428,8 +400,8 @@ export const SliderInput = React.forwardRef<HTMLDivElement, SliderInputProps>(
                 interactionRef.current = null;
                 setCompletion(null);
                 const nextValue = alignSliderInputValue(initialValue, domain);
-                setStoredValue(nextValue);
                 updateDraftValue(String(isControlled ? committedValue : nextValue));
+                setStoredValue(nextValue);
             },
             [committedValue, domain, isControlled, setStoredValue, updateDraftValue],
         );
@@ -522,7 +494,6 @@ export const SliderInput = React.forwardRef<HTMLDivElement, SliderInputProps>(
                     onBlur={handleInputBlur}
                     onKeyDown={handleInputKeyDown}
                     onKeyUp={handleInputKeyUp}
-                    onKeyPress={controlProps?.onKeyPress}
                 />
                 <Slider<number>
                     {...sliderFocusWithinProps}

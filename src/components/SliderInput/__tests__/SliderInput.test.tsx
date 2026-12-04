@@ -249,29 +249,30 @@ describe('SliderInput', () => {
         expect(getSlider()).toHaveAttribute('aria-valuenow', '0');
     });
 
-    it('keeps small decimal steps canonical across both controls and form data', () => {
+    it.each([
+        {min: 0, max: 0.00001, step: 0.000001},
+        {min: 0, max: 1, step: 5e-7},
+        {min: 2e15, max: 2e15 + 10, step: 1},
+    ])('advances one step of $step from $min with either control', ({min, max, step}) => {
         render(
             <form aria-label="Example form">
-                <SliderInput
-                    name="amount"
-                    min={0}
-                    max={0.00001}
-                    step={0.000001}
-                    marks={0}
-                    defaultValue={0}
-                />
+                <SliderInput name="amount" min={min} max={max} step={step} marks={0} />
             </form>,
         );
+        const form = screen.getByRole<HTMLFormElement>('form', {name: 'Example form'});
+        const expectValue = (value: number) => {
+            const expected = String(value);
+            expect(getInput()).toHaveValue(expected);
+            expect(getSlider()).toHaveAttribute('aria-valuenow', expected);
+            expect(new FormData(form).get('amount')).toBe(expected);
+        };
 
         fireEvent.keyDown(getInput(), {key: 'ArrowUp', code: 'ArrowUp', keyCode: 38});
+        fireEvent.keyUp(getInput(), {key: 'ArrowUp', code: 'ArrowUp', keyCode: 38});
+        expectValue(min + step);
 
-        expect(getInput()).toHaveValue('0.000001');
-        expect(getSlider()).toHaveAttribute('aria-valuenow', '0.000001');
-        expect(
-            new FormData(screen.getByRole<HTMLFormElement>('form', {name: 'Example form'})).get(
-                'amount',
-            ),
-        ).toBe('0.000001');
+        pressArrowRight();
+        expectValue(min + 2 * step);
     });
 
     it('normalizes scientific-notation steps consistently with Slider', () => {

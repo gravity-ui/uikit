@@ -17,7 +17,7 @@ export function SliderInputWithEmptyMarks(props: SliderInputProps) {
     return <SliderInput {...props} markFormat={() => ''} />;
 }
 
-export function ControlledSliderInputWithSynchronousBlur(props: SliderInputProps) {
+export function ControlledSliderInput(props: SliderInputProps) {
     const [value, setValue] = React.useState(props.defaultValue ?? props.min ?? 0);
 
     return (
@@ -28,6 +28,14 @@ export function ControlledSliderInputWithSynchronousBlur(props: SliderInputProps
                 setValue(nextValue);
                 props.onUpdate?.(nextValue);
             }}
+        />
+    );
+}
+
+export function ControlledSliderInputWithSynchronousBlur(props: SliderInputProps) {
+    return (
+        <ControlledSliderInput
+            {...props}
             controlProps={{
                 onKeyDown: (event) => {
                     if (event.key === 'ArrowUp') {

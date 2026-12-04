@@ -1,5 +1,5 @@
 import type {SliderProps} from '../Slider';
-import {calculateMarksArray, getSliderPrecisionScale} from '../Slider/utils';
+import {calculateMarksArray, getSliderStepValue} from '../Slider/utils';
 
 export interface SliderInputDomain {
     min: number;
@@ -48,26 +48,6 @@ function clamp(value: number, min: number, max: number) {
     return Math.min(Math.max(value, min), max);
 }
 
-function getDecimalPlaces(value: number) {
-    // Keep canonicalization in sync with Slider's step precision.
-    return String(value).split('.')[1]?.length ?? 0;
-}
-
-function roundToDomainPrecision(value: number, domain: SliderInputDomain) {
-    const step = domain.step ?? 0;
-    const scale = getSliderPrecisionScale(domain.min, domain.max, step);
-    const precision = Math.min(
-        100,
-        Math.max(
-            getDecimalPlaces(domain.min * scale),
-            getDecimalPlaces(domain.max * scale),
-            getDecimalPlaces(step * scale),
-        ),
-    );
-
-    return Number((value * scale).toFixed(precision)) / scale;
-}
-
 function getCandidates(value: number, domain: SliderInputDomain, stepOffset = 0) {
     const candidates = [...domain.markPoints];
 
@@ -75,7 +55,12 @@ function getCandidates(value: number, domain: SliderInputDomain, stepOffset = 0)
         const index = Math.round((value - domain.min) / domain.step);
         const indices = stepOffset === 0 ? [index] : [index, index + stepOffset];
         for (const stepIndex of indices) {
-            const stepValue = roundToDomainPrecision(domain.min + stepIndex * domain.step, domain);
+            const stepValue = getSliderStepValue(
+                stepIndex * domain.step,
+                domain.min,
+                domain.max,
+                domain.step,
+            );
             if (stepValue >= domain.min && stepValue <= domain.max) {
                 candidates.push(stepValue);
             }

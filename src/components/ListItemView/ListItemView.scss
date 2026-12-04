@@ -20,55 +20,32 @@ $block: '.#{variables.$ns}list-item-view';
     --g-list-item-view-description-color
 */
 #{$block} {
-    /* Sizes */
-    --_--min-height: var(--g-list-item-view-min-height, #{variables.$height-m});
-    --_--border-radius: var(--g-list-item-view-border-radius, var(--g-border-radius-m));
-    --_--padding-inline: var(--g-list-item-view-padding-inline, var(--g-spacing-3));
+    /* Private defaults: modifiers change them, the public variables above always take priority
+       where a value is used */
+    --_--min-height: #{variables.$height-m};
+    --_--border-radius: var(--g-border-radius-m);
+    --_--padding-inline: var(--g-spacing-3);
+    --_--line-height: 18px;
     // As in the controls: a single line fills min-height exactly, more lines grow the row by lines
-    --_--padding-block: var(
-        --g-list-item-view-padding-block,
-        calc((var(--_--min-height) - var(--_--line-height)) / 2)
+    --_--padding-block: calc(
+        (
+                var(--g-list-item-view-min-height, var(--_--min-height)) - var(
+                        --g-list-item-view-line-height,
+                        var(--_--line-height)
+                    )
+            ) /
+            2
     );
-    --_--line-height: var(--g-list-item-view-line-height, 18px);
 
-    --_--controls-gap: var(--g-list-item-view-controls-gap, var(--g-spacing-1));
-    --_--controls-size: var(--g-list-item-view-controls-size, 20px);
-    --_--controls-border-radius: var(
-        --g-list-item-view-controls-border-radius,
-        var(--g-border-radius-s)
-    );
-    --_--controls-icon-size: var(--g-list-item-view-controls-icon-size, 16px);
+    --_--controls-gap: var(--g-spacing-1);
+    --_--controls-size: 20px;
+    --_--controls-border-radius: var(--g-border-radius-s);
+    --_--controls-icon-size: 16px;
 
-    --_--spacer-size: var(--g-list-item-view-spacer-size, var(--_--controls-size));
-
-    /* Colors */
-    --_--background-color: var(--g-list-item-view-background-color, var(--g-color-base-fill));
-    --_--background-color-hover: var(
-        --g-list-item-view-background-color-hover,
-        var(--g-color-base-simple-hover)
-    );
-    --_--background-color-disabled: var(
-        --g-list-item-view-background-color,
-        var(--g-color-base-fill)
-    );
-    --_--background-color-active: var(
-        --g-list-item-view-background-color,
-        var(--g-color-base-generic-medium)
-    );
-    --_--background-color-selected: var(
-        --g-list-item-view-background-color,
-        var(--g-color-base-selection)
-    );
-    --_--background-color-selected-hover: var(
-        --g-list-item-view-background-color-hover,
-        var(--g-color-base-selection-hover)
-    );
-    --_--text-color: var(--g-list-item-view-text-color, var(--g-color-text-primary));
-    --_--text-color-disabled: var(--g-list-item-view-text-color, var(--g-color-text-hint));
-    --_--description-color: var(
-        --g-list-item-view-description-color,
-        var(--g-color-text-secondary)
-    );
+    --_--background-color: transparent;
+    --_--background-color-hover: var(--g-color-base-simple-hover);
+    --_--text-color: var(--g-color-text-primary);
+    --_--description-color: var(--g-color-text-secondary);
     --_--nested-level: 0;
 }
 
@@ -83,52 +60,67 @@ $block: '.#{variables.$ns}list-item-view';
         'drag-handle spacer collapsed-toggle checked start-content description end-content' auto
         / auto auto auto auto auto 1fr auto;
     align-items: center;
-    min-height: calc(var(--_--min-height) + var(--_--description-min-height, 0px));
-    border-radius: var(--_--border-radius);
-    background: var(--_--background-color);
-    color: var(--_--text-color);
+    min-height: calc(
+        var(--g-list-item-view-min-height, var(--_--min-height)) +
+            var(--_--description-min-height, 0px)
+    );
+    border-radius: var(--g-list-item-view-border-radius, var(--_--border-radius));
+    background: var(--g-list-item-view-background-color, var(--_--background-color));
+    color: var(--g-list-item-view-text-color, var(--_--text-color));
 
     width: 100%;
-    padding-inline: var(--_--padding-inline);
-    padding-block: var(--_--padding-block);
+    padding-inline: var(--g-list-item-view-padding-inline, var(--_--padding-inline));
+    padding-block: var(--g-list-item-view-padding-block, var(--_--padding-block));
     outline: none;
 
     @include mixins.text-body-1;
 
     &_has-description {
-        --_--description-min-height: var(--_--line-height);
+        --_--description-min-height: var(--g-list-item-view-line-height, var(--_--line-height));
     }
 
     &__slot {
         &:not(&_name_spacer) + &:not(&_name_description, &_name_spacer),
         &:not(&_name_spacer) + & + &_name_description {
-            margin-inline-start: var(--_--controls-gap);
+            margin-inline-start: var(--g-list-item-view-controls-gap, var(--_--controls-gap));
         }
 
         display: flex;
         justify-content: center;
         align-items: center;
-        gap: var(--_--controls-gap);
-        margin-block: calc(-1 * var(--_--padding-block));
+        gap: var(--g-list-item-view-controls-gap, var(--_--controls-gap));
+        margin-block: calc(-1 * var(--g-list-item-view-padding-block, var(--_--padding-block)));
 
         &_name {
             &_drag-handle {
                 grid-area: drag-handle;
-                --g-button-height: var(--_--controls-size);
-                --g-button-border-radius: var(--_--controls-border-radius);
+                --g-button-height: var(--g-list-item-view-controls-size, var(--_--controls-size));
+                --g-button-border-radius: var(
+                    --g-list-item-view-controls-border-radius,
+                    var(--_--controls-border-radius)
+                );
                 --g-button-background-color-hover: transparent;
             }
 
             &_spacer {
                 grid-area: spacer;
-                width: calc(var(--_--spacer-size) * var(--_--nested-level));
-                height: var(--_--controls-size);
+                width: calc(
+                    var(
+                            --g-list-item-view-spacer-size,
+                            var(--g-list-item-view-controls-size, var(--_--controls-size))
+                        ) *
+                        var(--_--nested-level)
+                );
+                height: var(--g-list-item-view-controls-size, var(--_--controls-size));
             }
 
             &_collapsed-toggle {
                 grid-area: collapsed-toggle;
-                --g-button-height: var(--_--controls-size);
-                --g-button-border-radius: var(--_--controls-border-radius);
+                --g-button-height: var(--g-list-item-view-controls-size, var(--_--controls-size));
+                --g-button-border-radius: var(
+                    --g-list-item-view-controls-border-radius,
+                    var(--_--controls-border-radius)
+                );
                 --g-button-background-color-hover: transparent;
             }
 
@@ -146,7 +138,7 @@ $block: '.#{variables.$ns}list-item-view';
                 justify-content: flex-start;
                 overflow: hidden;
                 min-width: 3ch;
-                line-height: var(--_--line-height);
+                line-height: var(--g-list-item-view-line-height, var(--_--line-height));
                 margin-block: 0;
             }
 
@@ -155,8 +147,8 @@ $block: '.#{variables.$ns}list-item-view';
                 justify-content: flex-start;
                 overflow: hidden;
                 min-width: 3ch;
-                color: var(--_--description-color);
-                line-height: var(--_--line-height);
+                color: var(--g-list-item-view-description-color, var(--_--description-color));
+                line-height: var(--g-list-item-view-line-height, var(--_--line-height));
                 margin-block: 0;
             }
 
@@ -174,59 +166,48 @@ $block: '.#{variables.$ns}list-item-view';
 
     &_size {
         &_s {
-            --_--min-height: var(--g-list-item-view-min-height, #{variables.$height-s});
-            --_--border-radius: var(--g-list-item-view-border-radius, var(--g-border-radius-s));
-            --_--padding-inline: var(--g-list-item-view-padding-inline, var(--g-spacing-2));
+            --_--min-height: #{variables.$height-s};
+            --_--border-radius: var(--g-border-radius-s);
+            --_--padding-inline: var(--g-spacing-2);
 
-            --_--controls-gap: var(--g-list-item-view-controls-gap, var(--g-spacing-2));
-            --_--controls-size: var(--g-list-item-view-controls-size, 20px);
-            --_--controls-border-radius: var(
-                --g-list-item-view-controls-border-radius,
-                var(--g-border-radius-xs)
-            );
-            --_--controls-icon-size: var(--g-list-item-view-controls-icon-size, 12px);
+            --_--controls-gap: var(--g-spacing-2);
+            --_--controls-size: 20px;
+            --_--controls-border-radius: var(--g-border-radius-xs);
+            --_--controls-icon-size: 12px;
         }
 
         &_m {
-            --_--min-height: var(--g-list-item-view-min-height, #{variables.$height-m});
-            --_--border-radius: var(--g-list-item-view-border-radius, var(--g-border-radius-m));
-            --_--padding-inline: var(--g-list-item-view-padding-inline, var(--g-spacing-3));
+            --_--min-height: #{variables.$height-m};
+            --_--border-radius: var(--g-border-radius-m);
+            --_--padding-inline: var(--g-spacing-3);
 
-            --_--controls-gap: var(--g-list-item-view-controls-gap, var(--g-spacing-2));
-            --_--controls-size: var(--g-list-item-view-controls-size, 24px);
-            --_--controls-border-radius: var(
-                --g-list-item-view-controls-border-radius,
-                var(--g-border-radius-s)
-            );
-            --_--controls-icon-size: var(--g-list-item-view-controls-icon-size, 16px);
+            --_--controls-gap: var(--g-spacing-2);
+            --_--controls-size: 24px;
+            --_--controls-border-radius: var(--g-border-radius-s);
+            --_--controls-icon-size: 16px;
         }
 
         &_l {
-            --_--min-height: var(--g-list-item-view-min-height, #{variables.$height-l});
-            --_--border-radius: var(--g-list-item-view-border-radius, var(--g-border-radius-l));
-            --_--padding-inline: var(--g-list-item-view-padding-inline, var(--g-spacing-4));
-            --_--controls-gap: var(--g-list-item-view-controls-gap, var(--g-spacing-2));
-            --_--controls-size: var(--g-list-item-view-controls-size, 24px);
-            --_--controls-border-radius: var(
-                --g-list-item-view-controls-border-radius,
-                var(--g-border-radius-m)
-            );
-            --_--controls-icon-size: var(--g-list-item-view-controls-icon-size, 16px);
+            --_--min-height: #{variables.$height-l};
+            --_--border-radius: var(--g-border-radius-l);
+            --_--padding-inline: var(--g-spacing-4);
+
+            --_--controls-gap: var(--g-spacing-2);
+            --_--controls-size: 24px;
+            --_--controls-border-radius: var(--g-border-radius-m);
+            --_--controls-icon-size: 16px;
         }
 
         &_xl {
-            --_--min-height: var(--g-list-item-view-min-height, #{variables.$height-xl});
-            --_--border-radius: var(--g-list-item-view-border-radius, var(--g-border-radius-xl));
-            --_--padding-inline: var(--g-list-item-view-padding-inline, var(--g-spacing-4));
+            --_--min-height: #{variables.$height-xl};
+            --_--border-radius: var(--g-border-radius-xl);
+            --_--padding-inline: var(--g-spacing-4);
 
-            --_--controls-gap: var(--g-list-item-view-controls-gap, var(--g-spacing-2));
-            --_--controls-size: var(--g-list-item-view-controls-size, 24px);
-            --_--controls-border-radius: var(
-                --g-list-item-view-controls-border-radius,
-                var(--g-border-radius-l)
-            );
-            --_--controls-icon-size: var(--g-list-item-view-controls-icon-size, 16px);
-            --_--line-height: var(--g-list-item-view-line-height, 20px);
+            --_--controls-gap: var(--g-spacing-2);
+            --_--controls-size: 24px;
+            --_--controls-border-radius: var(--g-border-radius-l);
+            --_--controls-icon-size: 16px;
+            --_--line-height: 20px;
 
             @include mixins.text-body-2;
         }
@@ -240,22 +221,28 @@ $block: '.#{variables.$ns}list-item-view';
 
     @media (hover: hover) {
         &:not(&_hovered_no):hover {
-            --_--background-color: var(--_--background-color-hover);
+            background: var(
+                --g-list-item-view-background-color-hover,
+                var(--_--background-color-hover)
+            );
         }
     }
 
     &_hovered_yes {
-        --_--background-color: var(--_--background-color-hover);
+        background: var(
+            --g-list-item-view-background-color-hover,
+            var(--_--background-color-hover)
+        );
     }
 
     &_active {
-        --_--background-color: var(--_--background-color-hover);
-        --_--background-color-hover: var(--_--background-color-active);
+        --_--background-color: var(--g-color-base-generic-medium);
+        --_--background-color-hover: var(--g-color-base-generic-medium);
     }
 
     &_selected {
-        --_--background-color: var(--_--background-color-selected);
-        --_--background-color-hover: var(--_--background-color-selected-hover);
+        --_--background-color: var(--g-color-base-selection);
+        --_--background-color-hover: var(--g-color-base-selection-hover);
     }
 
     // The "cursor" on a selected row is the selection/selection-hover pair: the
@@ -267,35 +254,20 @@ $block: '.#{variables.$ns}list-item-view';
     // fallback is gone, the indication is owned by the active/hovered/selected
     // states
     &_selected#{$block}_active {
-        --_--background-color: var(--_--background-color-hover);
+        --_--background-color: var(--g-color-base-selection-hover);
     }
 
     &_disabled {
         pointer-events: none;
+        --_--text-color: var(--g-color-text-hint);
+        --_--description-color: var(--g-list-item-view-text-color, var(--_--text-color));
 
-        &,
-        &:focus {
-            --_--background-color: var(--_--background-color-disabled);
-            --_--text-color: var(--_--text-color-disabled);
-            --_--description-color: var(--_--text-color-disabled);
-            outline: none;
+        // A disabled row can still be the active one (a controlled activeItemId of
+        // the List pointing at it): the active indication must not be suppressed
+        &:not(#{$block}_active) {
+            --_--background-color: transparent;
+            --_--background-color-hover: transparent;
         }
-
-        @media (hover: hover) {
-            &:hover {
-                --_--background-color: var(--_--background-color-disabled);
-                --_--text-color: var(--_--text-color-disabled);
-                --_--description-color: var(--_--text-color-disabled);
-                outline: none;
-            }
-        }
-    }
-
-    // A disabled row can still be the active one (a controlled activeItemId of
-    // the List pointing at it): the active indication must not be suppressed by
-    // the disabled background
-    &_disabled#{$block}_active {
-        --_--background-color: var(--_--background-color-hover);
     }
 
     &__arrow {
@@ -314,13 +286,13 @@ $block: '.#{variables.$ns}list-item-view';
         justify-content: center;
         align-items: center;
 
-        width: var(--_--controls-size);
-        height: var(--_--controls-size);
+        width: var(--g-list-item-view-controls-size, var(--_--controls-size));
+        height: var(--g-list-item-view-controls-size, var(--_--controls-size));
         color: var(--g-color-text-brand);
     }
 
     &__icon {
-        width: var(--_--controls-icon-size);
-        height: var(--_--controls-icon-size);
+        width: var(--g-list-item-view-controls-icon-size, var(--_--controls-icon-size));
+        height: var(--g-list-item-view-controls-icon-size, var(--_--controls-icon-size));
     }
 }

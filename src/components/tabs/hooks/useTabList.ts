@@ -14,6 +14,10 @@ const getAllTabElements = (tabElement: HTMLElement): HTMLElement[] => {
     ];
 };
 
+const isTab = (element: HTMLElement) => {
+    return getAllTabElements(element).includes(element);
+};
+
 const isTabDisabled = (tabElement: HTMLElement) => {
     return tabElement.getAttribute('aria-disabled') === 'true';
 };
@@ -52,19 +56,13 @@ const focusFurthestTab = (event: React.KeyboardEvent, isInverse: boolean): HTMLE
     const tabElement = event.target as HTMLElement;
     const allTabElements = getAllTabElements(tabElement);
 
-    // The focused element may not be a tab (e.g. the "More" button of collapsed tabs).
-    // It is rendered after all the tabs, so it counts as the last one.
-    const currentIndex = allTabElements.indexOf(tabElement);
-    const startIndex = currentIndex === -1 ? allTabElements.length : currentIndex;
-    const step = isInverse ? -1 : 1;
+    const stopIndex = isInverse ? 0 : allTabElements.length - 1;
+    let index = allTabElements.indexOf(tabElement);
     let lastFocusableTabElement = tabElement;
 
-    for (
-        let index = startIndex + step;
-        index >= 0 && index < allTabElements.length;
-        index += step
-    ) {
-        const nextTabElement = allTabElements[index];
+    while (index !== stopIndex) {
+        index += isInverse ? -1 : 1;
+        const nextTabElement = allTabElements.at(index);
 
         if (nextTabElement && !isTabDisabled(nextTabElement)) {
             lastFocusableTabElement = nextTabElement;
@@ -92,6 +90,13 @@ export function useTabList(
     };
 
     const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+        // Only tabs take part in the arrow/Home/End navigation.
+        // Other elements inside the list (e.g. the "More" button) are reached with Tab.
+        if (!(event.target instanceof HTMLElement) || !isTab(event.target)) {
+            tabListProps.onKeyDown?.(event);
+            return;
+        }
+
         switch (event.code) {
             case KeyCode.ARROW_LEFT: {
                 event.preventDefault();

@@ -11,6 +11,8 @@ $b: '.#{variables.$ns}menu-item';
     &.#{variables.$ns}list-item-view {
         display: flex;
         align-items: center;
+        // A button centers its text, a wrapped title starts at the edge
+        text-align: start;
     }
 
     &::before,
@@ -43,24 +45,25 @@ $b: '.#{variables.$ns}menu-item';
         content: '';
     }
 
+    // A disabled item has the colour of a disabled row, whatever its theme
     &_theme {
-        &_info {
+        &_info:not([aria-disabled='true']) {
             --g-list-item-view-text-color: var(--g-color-text-info);
         }
 
-        &_success {
+        &_success:not([aria-disabled='true']) {
             --g-list-item-view-text-color: var(--g-color-text-positive);
         }
 
-        &_warning {
+        &_warning:not([aria-disabled='true']) {
             --g-list-item-view-text-color: var(--g-color-text-warning);
         }
 
-        &_danger {
+        &_danger:not([aria-disabled='true']) {
             --g-list-item-view-text-color: var(--g-color-text-danger);
         }
 
-        &_utility {
+        &_utility:not([aria-disabled='true']) {
             --g-list-item-view-text-color: var(--g-color-text-utility);
         }
     }

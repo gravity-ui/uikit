@@ -44,6 +44,7 @@ $block: '.#{variables.$ns}definition-list';
 
     &__definition {
         flex: 0 1 auto;
+        min-width: 0;
         margin: 0;
     }
 
@@ -74,9 +75,11 @@ $block: '.#{variables.$ns}definition-list';
         display: inline-flex;
         align-items: center;
 
-        &:hover {
-            #{$block}__copy-button {
-                opacity: 1;
+        @media (hover: hover) {
+            &:hover {
+                #{$block}__copy-button {
+                    opacity: 1;
+                }
             }
         }
     }
@@ -86,6 +89,11 @@ $block: '.#{variables.$ns}definition-list';
         display: inline-block;
         inset-inline-end: calc(-1 * var(--_--copy-button));
         opacity: 0;
+
+        @media (hover: none) {
+            opacity: 1;
+        }
+
         &:focus-visible {
             opacity: 1;
         }

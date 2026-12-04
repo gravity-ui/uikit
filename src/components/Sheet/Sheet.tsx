@@ -2,23 +2,66 @@
 
 import * as React from 'react';
 
-import {FloatingOverlay} from '@floating-ui/react';
+import {
+    FloatingFocusManager,
+    FloatingNode,
+    FloatingOverlay,
+    FloatingTree,
+    useDismiss,
+    useFloating,
+    useFloatingNodeId,
+    useFloatingParentNodeId,
+    useInteractions,
+    useRole,
+} from '@floating-ui/react';
+import type {FloatingFocusManagerProps} from '@floating-ui/react';
 
+import {useFloatingTransition} from '../../hooks/private/useFloatingTransition';
 import {Portal} from '../Portal/Portal';
 import type {PortalProps} from '../Portal/Portal';
 import {useDefaultProps} from '../theme/useDefaultProps';
-import type {QAProps} from '../types';
+import type {AriaLabelingProps, QAProps} from '../types';
+import {filterDOMProps} from '../utils/filterDOMProps';
+import {useLayer} from '../utils/layer-manager';
 
 import {SheetContentContainer} from './SheetContent';
-import {sheetBlock} from './constants';
+import {SHEET_TRANSITION_DURATION_MS, sheetBlock} from './constants';
+import {useSheetDismiss} from './hooks/useSheetDismiss';
+import i18n from './i18n';
 
 import './Sheet.scss';
 
-export interface SheetProps extends Pick<PortalProps, 'container' | 'disablePortal'>, QAProps {
+export type SheetOpenChangeReason = 'escape-key' | 'outside-press' | 'swipe' | 'navigation';
+
+export interface SheetProps
+    extends Pick<PortalProps, 'container' | 'disablePortal'>, AriaLabelingProps, QAProps {
     children?: React.ReactNode;
-    onClose?: () => void;
-    /** Show/hide sheet */
-    visible: boolean;
+    /** Controlled open state; without it the sheet closes itself on dismissal */
+    open?: boolean;
+    /** Initial open state of an uncontrolled sheet */
+    defaultOpen?: boolean;
+    /** Callback for open state changes, when dismiss happens for example */
+    onOpenChange?: (open: boolean, event?: Event, reason?: SheetOpenChangeReason) => void;
+    /** `Sheet` will not be removed from the DOM upon hiding */
+    keepMounted?: boolean;
+    /** Called when the opening transition starts */
+    onTransitionIn?: () => void;
+    /** Called when the opening transition completes */
+    onTransitionInComplete?: () => void;
+    /** Called when the closing transition starts */
+    onTransitionOut?: () => void;
+    /** Called when the closing transition completes */
+    onTransitionOutComplete?: () => void;
+    /** Disables closing the sheet on Escape */
+    disableEscapeKeyDown?: boolean;
+    /** Disables closing the sheet by clicking the veil */
+    disableOutsideClick?: boolean;
+    /** Index of the tabbable element or ref to focus on open. The sheet itself by default */
+    initialFocus?: FloatingFocusManagerProps['initialFocus'];
+    /** Element to return focus to, or `false` to disable it */
+    returnFocus?: FloatingFocusManagerProps['returnFocus'];
+    /** Do not add a11y dismiss buttons when managing focus */
+    disableVisuallyHiddenDismiss?: boolean;
     /** ID of the sheet, used as hash in URL. It's important to specify different `id` values if there can be more than one sheet on the page */
     id?: string;
     /** Title of the sheet window */
@@ -39,11 +82,22 @@ export interface SheetProps extends Pick<PortalProps, 'container' | 'disablePort
     alwaysFullHeight?: boolean;
 }
 
-export const Sheet = (rawProps: SheetProps) => {
+function SheetComponent(rawProps: SheetProps) {
     const {
         children,
-        onClose,
-        visible,
+        open,
+        defaultOpen,
+        onOpenChange,
+        keepMounted = false,
+        onTransitionIn,
+        onTransitionInComplete,
+        onTransitionOut,
+        onTransitionOutComplete,
+        disableEscapeKeyDown,
+        disableOutsideClick,
+        initialFocus,
+        returnFocus,
+        disableVisuallyHiddenDismiss,
         id,
         title,
         className,
@@ -56,51 +110,131 @@ export const Sheet = (rawProps: SheetProps) => {
         container,
         disablePortal,
         qa,
+        ...restProps
     } = useDefaultProps('Sheet', rawProps);
-    const [open, setOpen] = React.useState(visible);
-    const [prevVisible, setPrevVisible] = React.useState(visible);
+    const {t} = i18n.useTranslation();
+    const {
+        open: isOpen,
+        immediate,
+        requestDismiss,
+    } = useSheetDismiss({
+        open,
+        defaultOpen,
+        onOpenChange,
+        disableEscapeKeyDown,
+        disableOutsideClick,
+    });
 
-    if (!prevVisible && visible) {
-        setOpen(true);
-    }
+    const handleEscapeKeyDown = React.useCallback(
+        (event: KeyboardEvent) => {
+            requestDismiss({reason: 'escape-key', event});
+        },
+        [requestDismiss],
+    );
 
-    if (visible !== prevVisible) {
-        setPrevVisible(visible);
-    }
+    const floatingNodeId = useFloatingNodeId();
 
-    const hideSheet = () => {
-        if (onClose) {
-            onClose();
-        }
-        setOpen(false);
-    };
+    // Floating UI parents (Modal, Popup, Drawer) stop Escape before LayerManager sees it,
+    // so a nested sheet closes on Escape through useDismiss, as Modal does
+    const isNested = useFloatingParentNodeId() !== null;
 
-    if (!open) {
-        return null;
-    }
+    const {refs, context} = useFloating({
+        nodeId: floatingNodeId,
+        open: isOpen,
+        onOpenChange: (nextOpen, event, reason) => {
+            if (!nextOpen) {
+                requestDismiss({event, reason: reason === 'escape-key' ? reason : undefined});
+            }
+        },
+    });
+    const {isMounted, status} = useFloatingTransition({
+        context,
+        duration: SHEET_TRANSITION_DURATION_MS,
+        skipTransitionOut: immediate,
+        onTransitionIn,
+        onTransitionInComplete,
+        onTransitionOut,
+        onTransitionOutComplete,
+    });
+
+    // LayerManager routes Escape to the topmost layer across independent FloatingTrees;
+    // useDismiss only coordinates within one tree. Release the layer when closing starts.
+    useLayer({
+        open: isOpen,
+        type: 'sheet',
+        disableOutsideClick: true,
+        onEscapeKeyDown: isNested ? undefined : handleEscapeKeyDown,
+    });
+
+    const dismiss = useDismiss(context, {enabled: isNested, outsidePress: false});
+    const role = useRole(context, {role: 'dialog'});
+    const {getFloatingProps} = useInteractions([dismiss, role]);
 
     return (
-        <Portal container={container} disablePortal={disablePortal}>
-            <FloatingOverlay
-                data-qa={qa}
-                className={sheetBlock({'without-top-bar': hideTopBar}, className)}
-                lockScroll={open}
-                style={{overflow: undefined}}
-            >
-                <SheetContentContainer
-                    id={id}
-                    content={children}
-                    contentClassName={contentClassName}
-                    swipeAreaClassName={swipeAreaClassName}
-                    title={title}
-                    visible={visible}
-                    allowHideOnContentScroll={allowHideOnContentScroll}
-                    hideTopBar={hideTopBar}
-                    hideSheet={hideSheet}
-                    maxContentHeightCoefficient={maxContentHeightCoefficient}
-                    alwaysFullHeight={alwaysFullHeight}
-                />
-            </FloatingOverlay>
-        </Portal>
+        <FloatingNode id={floatingNodeId}>
+            {isMounted || keepMounted ? (
+                <Portal container={container} disablePortal={disablePortal}>
+                    <FloatingOverlay
+                        data-qa={qa}
+                        data-floating-ui-status={status}
+                        className={sheetBlock({'without-top-bar': hideTopBar}, className)}
+                        lockScroll={isMounted}
+                        style={
+                            {
+                                overflow: undefined,
+                                '--_--transition-duration': `${SHEET_TRANSITION_DURATION_MS}ms`,
+                            } as React.CSSProperties
+                        }
+                    >
+                        <FloatingFocusManager
+                            context={context}
+                            // The sheet is hidden while unmounted: kept mounted after closing, or about to open
+                            disabled={status === 'unmounted'}
+                            // Focusing a text field on open would show the on-screen keyboard
+                            initialFocus={initialFocus ?? refs.floating}
+                            returnFocus={returnFocus}
+                            visuallyHiddenDismiss={
+                                disableVisuallyHiddenDismiss ? false : t('close')
+                            }
+                            restoreFocus
+                        >
+                            <SheetContentContainer
+                                id={id}
+                                content={children}
+                                contentClassName={contentClassName}
+                                swipeAreaClassName={swipeAreaClassName}
+                                title={title}
+                                labelingProps={{
+                                    ...filterDOMProps(restProps, {labelable: true}),
+                                    'aria-label': restProps['aria-label'] ?? title,
+                                }}
+                                presenceStatus={status}
+                                allowHideOnContentScroll={allowHideOnContentScroll}
+                                hideTopBar={hideTopBar}
+                                requestDismiss={requestDismiss}
+                                floatingRef={refs.setFloating}
+                                getFloatingProps={getFloatingProps}
+                                maxContentHeightCoefficient={maxContentHeightCoefficient}
+                                alwaysFullHeight={alwaysFullHeight}
+                            />
+                        </FloatingFocusManager>
+                    </FloatingOverlay>
+                </Portal>
+            ) : null}
+        </FloatingNode>
     );
-};
+}
+
+export function Sheet(props: SheetProps) {
+    const parentId = useFloatingParentNodeId();
+
+    if (parentId === null) {
+        return (
+            <FloatingTree>
+                <SheetComponent {...props} />
+            </FloatingTree>
+        );
+    }
+
+    return <SheetComponent {...props} />;
+}

@@ -12,7 +12,9 @@ const TextInputWithButtonAndSheet = () => {
     const startContent = (
         <React.Fragment>
             <Button onClick={() => setOpen(true)}>Open</Button>
-            <Sheet visible={open}>Sheet content</Sheet>
+            <Sheet open={open} onOpenChange={setOpen}>
+                Sheet content
+            </Sheet>
         </React.Fragment>
     );
     return <TextInput startContent={startContent} />;
@@ -22,11 +24,11 @@ describe('TextInput additional content', () => {
     test('TextInput should not be focused', async () => {
         render(<TextInputWithButtonAndSheet />);
         const user = userEvent.setup();
+        const input = screen.getByRole('textbox');
         const button = await screen.findByText('Open');
         await user.click(button);
         const sheetContent = await screen.findByText('Sheet content');
         await user.click(sheetContent);
-        const input = screen.getByRole('textbox');
         expect(input).not.toHaveFocus();
     });
 });

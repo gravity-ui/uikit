@@ -3,15 +3,8 @@
 import * as React from 'react';
 
 import {useLayoutEffect} from '../../hooks';
-import {PrivateLayoutProvider} from '../layout/LayoutProvider/LayoutProvider';
-import type {PrivateLayoutProviderProps} from '../layout/LayoutProvider/LayoutProvider';
 import {block} from '../utils/cn';
 
-import type {ComponentDefaultPropsMap} from './PrivateDefaultPropsProvider';
-import {
-    PrivateDefaultPropsContext,
-    PrivateDefaultPropsProvider,
-} from './PrivateDefaultPropsProvider';
 import {ThemeContext} from './ThemeContext';
 import {ThemeSettingsContext} from './ThemeSettingsContext';
 import type {ThemeSettings} from './ThemeSettingsContext';
@@ -24,21 +17,17 @@ import {
 } from './constants';
 import {updateBodyClassName, updateBodyDirection} from './dom-helpers';
 import type {Direction, RealTheme, Theme, ThemeContextProps} from './types';
-import type {LangOptions} from './useLang';
-import {LangContext, defaultLangOptions} from './useLang';
 import {useSystemTheme} from './useSystemTheme';
 
 const b = block(ROOT_CLASSNAME);
 
-export interface ThemeProviderProps extends React.PropsWithChildren<{}>, Partial<LangOptions> {
+export interface ThemeProviderProps extends React.PropsWithChildren<{}> {
     theme?: Theme;
     systemLightTheme?: RealTheme;
     systemDarkTheme?: RealTheme;
     direction?: Direction;
     scoped?: boolean;
     rootClassName?: string;
-    layout?: Omit<PrivateLayoutProviderProps, 'children'>;
-    defaultProps?: ComponentDefaultPropsMap;
 }
 
 export function ThemeProvider({
@@ -49,15 +38,9 @@ export function ThemeProvider({
     scoped: scopedProp = false,
     rootClassName = '',
     children,
-    layout,
-    lang,
-    fallbackLang,
-    defaultProps,
 }: ThemeProviderProps) {
     const parentThemeState = React.useContext(ThemeContext);
     const systemThemeState = React.useContext(ThemeSettingsContext);
-    const langOptionsState = React.useContext(LangContext);
-    const parentDefaultProps = React.useContext(PrivateDefaultPropsContext);
 
     const hasParentProvider = parentThemeState !== undefined;
     const scoped = hasParentProvider || scopedProp;
@@ -103,50 +86,20 @@ export function ThemeProvider({
         [systemLightTheme, systemDarkTheme],
     );
 
-    const mergedDefaultProps = React.useMemo(() => {
-        if (!defaultProps) {
-            return parentDefaultProps;
-        }
+    const content = scoped ? (
+        <div className={b({theme: themeValue}, rootClassName)} dir={direction}>
+            {children}
+        </div>
+    ) : (
+        children
+    );
 
-        return [parentDefaultProps, defaultProps].reduce((acc: ComponentDefaultPropsMap, props) => {
-            for (const [key, value] of Object.entries(props)) {
-                acc[key as keyof ComponentDefaultPropsMap] = value;
-            }
-
-            return acc;
-        }, {});
-    }, [parentDefaultProps, defaultProps]);
-
-    const langOptionsFinal =
-        lang || fallbackLang
-            ? {
-                  ...defaultLangOptions,
-                  ...langOptionsState,
-                  ...(lang ? {lang} : undefined),
-                  ...(fallbackLang ? {fallbackLang} : undefined),
-              }
-            : langOptionsState;
     return (
-        <PrivateLayoutProvider {...layout}>
-            <PrivateDefaultPropsProvider value={mergedDefaultProps}>
-                <ThemeContext.Provider value={contextValue}>
-                    <ThemeSettingsContext.Provider value={themeSettingsContext}>
-                        <LangContext.Provider value={langOptionsFinal}>
-                            {scoped ? (
-                                <div
-                                    className={b({theme: themeValue}, rootClassName)}
-                                    dir={direction}
-                                >
-                                    {children}
-                                </div>
-                            ) : (
-                                children
-                            )}
-                        </LangContext.Provider>
-                    </ThemeSettingsContext.Provider>
-                </ThemeContext.Provider>
-            </PrivateDefaultPropsProvider>
-        </PrivateLayoutProvider>
+        <ThemeContext.Provider value={contextValue}>
+            <ThemeSettingsContext.Provider value={themeSettingsContext}>
+                {content}
+            </ThemeSettingsContext.Provider>
+        </ThemeContext.Provider>
     );
 }
 

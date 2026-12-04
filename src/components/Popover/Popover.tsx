@@ -3,10 +3,12 @@
 import * as React from 'react';
 
 import {
+    FloatingTree,
     safePolygon,
     useClick,
     useDismiss,
     useFloatingRootContext,
+    useFloatingTree,
     useHover,
     useInteractions,
     useRole,
@@ -21,7 +23,8 @@ import {block} from '../utils/cn';
 import {getElementRef} from '../utils/getElementRef';
 
 export interface PopoverProps
-    extends AriaLabelingProps,
+    extends
+        AriaLabelingProps,
         QAProps,
         DOMProps,
         Pick<
@@ -59,7 +62,7 @@ const DEFAULT_OPEN_DELAY = 500;
 const DEFAULT_CLOSE_DELAY = 250;
 const DEFAULT_REST = 0;
 
-export function Popover(rawProps: PopoverProps) {
+function PopoverComponent(rawProps: PopoverProps) {
     const {
         children,
         open,
@@ -115,10 +118,10 @@ export function Popover(rawProps: PopoverProps) {
         React.isValidElement(children) ? getElementRef(children) : undefined,
     );
     const anchorProps = React.isValidElement<any>(children)
-        ? getReferenceProps(children.props)
+        ? getReferenceProps(children.props as React.HTMLProps<HTMLElement>)
         : getReferenceProps();
     const anchorNode = React.isValidElement<any>(children)
-        ? React.cloneElement(children, {
+        ? React.cloneElement(children as React.ReactElement<React.HTMLProps<HTMLElement>>, {
               ...anchorProps,
               ref: anchorRef,
           })
@@ -139,4 +142,18 @@ export function Popover(rawProps: PopoverProps) {
             </Popup>
         </React.Fragment>
     );
+}
+
+export function Popover(props: PopoverProps) {
+    const tree = useFloatingTree();
+
+    if (tree === null) {
+        return (
+            <FloatingTree>
+                <PopoverComponent {...props} />
+            </FloatingTree>
+        );
+    }
+
+    return <PopoverComponent {...props} />;
 }

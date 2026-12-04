@@ -1,5 +1,196 @@
 # Changelog
 
+## [8.3.0](https://github.com/gravity-ui/uikit/compare/v8.2.0...v8.3.0) (2026-11-26)
+
+
+### Features
+
+* **Sheet:** manage focus and accessible dismissal ([#2822](https://github.com/gravity-ui/uikit/issues/2822)) ([a9efee3](https://github.com/gravity-ui/uikit/commit/a9efee34069e563bb8ca0455f7b132b6d7072066))
+
+
+### Bug Fixes
+
+* **DropdownMenu:** exclude separators from accessible actions ([#2936](https://github.com/gravity-ui/uikit/issues/2936)) ([f8abcd8](https://github.com/gravity-ui/uikit/commit/f8abcd806e51fc614eacd3175b35513ac3e238ed))
+
+## [8.2.0](https://github.com/gravity-ui/uikit/compare/v8.1.0...v8.2.0) (2026-11-23)
+
+
+### Features
+
+* **Suggest:** add renderControl for custom controls ([#2949](https://github.com/gravity-ui/uikit/issues/2949)) ([38760eb](https://github.com/gravity-ui/uikit/commit/38760ebf41c0032b7c430421124b2b6254e28676))
+
+
+### Bug Fixes
+
+* **CopyToClipboard:** remove fallback textarea when copy fails ([#2929](https://github.com/gravity-ui/uikit/issues/2929)) ([e44fe0a](https://github.com/gravity-ui/uikit/commit/e44fe0a87c0931f98141aaf7f216993044814f93))
+* **DefinitionList:** allow definitions to shrink ([#2950](https://github.com/gravity-ui/uikit/issues/2950)) ([44c961b](https://github.com/gravity-ui/uikit/commit/44c961bcba275d5792c5ed2b03ba97979c8ce5f3))
+* **Progress:** hide duplicate accessible text ([#2935](https://github.com/gravity-ui/uikit/issues/2935)) ([45a43ae](https://github.com/gravity-ui/uikit/commit/45a43ae5a14d7936709691c70cf3ca364fe2fb49))
+* **Slider:** ssr import for rc-slider component ([#2946](https://github.com/gravity-ui/uikit/issues/2946)) ([d47d435](https://github.com/gravity-ui/uikit/commit/d47d435a986642828663b8323f9ee9d1480c9726))
+
+## [8.1.0](https://github.com/gravity-ui/uikit/compare/v8.0.0...v8.1.0) (2026-11-17)
+
+
+### Features
+
+* bump all dependencies ([#2926](https://github.com/gravity-ui/uikit/issues/2926)) ([32621e5](https://github.com/gravity-ui/uikit/commit/32621e544acb02f206522211a217e9a6426913b1))
+* **Sheet:** add keepMounted prop ([#2943](https://github.com/gravity-ui/uikit/issues/2943)) ([ec73128](https://github.com/gravity-ui/uikit/commit/ec731283afef1bd72b443cdcd82fead94c7fdf2b))
+* **Suggest:** add Suggest component ([#2942](https://github.com/gravity-ui/uikit/issues/2942)) ([f1d4a67](https://github.com/gravity-ui/uikit/commit/f1d4a6737a478e110ea0770a4ac70b07eaad552f))
+
+
+### Bug Fixes
+
+* **FileDropZone:** reject non-file drags, use design tokens and stabilize memoization ([#2928](https://github.com/gravity-ui/uikit/issues/2928)) ([12c51f2](https://github.com/gravity-ui/uikit/commit/12c51f2d6fa45b5c57e817edc90dc4a047403872))
+* **FileDropZone:** validate accept extensions on drop and files from the dialog ([#2921](https://github.com/gravity-ui/uikit/issues/2921)) ([fd8a20e](https://github.com/gravity-ui/uikit/commit/fd8a20e1f972a8bc9f175d65dcf07b24daf243a4))
+* **ListItemView:** set correct inline paddings due to desing system ([#2927](https://github.com/gravity-ui/uikit/issues/2927)) ([6a79127](https://github.com/gravity-ui/uikit/commit/6a7912799155c5bee7c3499a0a5dae18584d77c6))
+* **useListNavigation:** select the first enabled item on Home ([#2925](https://github.com/gravity-ui/uikit/issues/2925)) ([1fefe85](https://github.com/gravity-ui/uikit/commit/1fefe85798abfb852adcefa320b26c577181847c))
+
+## [8.0.0](https://github.com/gravity-ui/uikit/compare/v8.0.0-beta.2...v8.0.0) (2026-10-23)
+
+
+UIKit v8 introduces composable providers, a new list foundation, responsive layout APIs, and updated themes. This major release also removes deprecated APIs and moves older components to the legacy entry point.
+
+### Highlights
+
+- **Composable providers:** `Provider` combines theme, language, layout, component defaults, and mobile settings. Feature providers let you configure each independently.
+- **New List and stable Menu:** selection, virtualization, and drag-and-drop are separate list layers. `Menu` supports composable items and submenus.
+- **Responsive layouts:** new `Grid` and responsive style props for `Box`, `Flex`, `Container`, `Row`, and `Col`.
+- **Stable APIs:** `ColorPicker`, `FileDropZone`, and `useDropZone` move to the root entry point.
+- **More flexible Select:** non-string option values, custom selection indicators, mobile sheet titles, and rendering the whole selection with `renderSelectedOptions`.
+- **Contrast palettes:** `Button` gains `contrast`, `contrast-inverted`, `contrast-light`, and `contrast-dark` views, backed by Themer v2 semantic tokens.
+
+See full migration guide here: https://github.com/gravity-ui/uikit/blob/main/docs/migration-to-v8.md
+
+## [7.51.1](https://github.com/gravity-ui/uikit/compare/v7.51.0...v7.51.1) (2026-10-15)
+
+
+### Bug Fixes
+
+* **Sheet:** follow viewport resizes without jumps ([#2878](https://github.com/gravity-ui/uikit/issues/2878)) ([248000b](https://github.com/gravity-ui/uikit/commit/248000b333632e2ef95764a2ff92acf34b5f4ee9))
+
+## [7.51.0](https://github.com/gravity-ui/uikit/compare/v7.50.1...v7.51.0) (2026-10-06)
+
+
+### Features
+
+* **Dialog:** add disableTransition prop ([#2855](https://github.com/gravity-ui/uikit/issues/2855)) ([c1ae095](https://github.com/gravity-ui/uikit/commit/c1ae095bd2f2d14890ed05de5849b1a8fb3eb6d0))
+* **HelpMark:** use Sheet on mobile ([#2850](https://github.com/gravity-ui/uikit/issues/2850)) ([9af7139](https://github.com/gravity-ui/uikit/commit/9af71390e6cb96e3d9775ab6df507ecbdefccba2))
+* **theme:** support external default props ([#2841](https://github.com/gravity-ui/uikit/issues/2841)) ([a36619a](https://github.com/gravity-ui/uikit/commit/a36619aaf378b8f6e91ce8ad952a85ab81f03525))
+
+
+### Bug Fixes
+
+* **useForkRef:** do not use cleanup functions for React versions earlier than 19 ([#2868](https://github.com/gravity-ui/uikit/issues/2868)) ([16b2257](https://github.com/gravity-ui/uikit/commit/16b22579129993c48c67687c4ed0a3520656cb96))
+
+## [7.50.1](https://github.com/gravity-ui/uikit/compare/v7.50.0...v7.50.1) (2026-09-23)
+
+
+### Bug Fixes
+
+* **ActionsPanel:** collapse actions before truncating the note ([#2848](https://github.com/gravity-ui/uikit/issues/2848)) ([bf767ee](https://github.com/gravity-ui/uikit/commit/bf767ee28944805ceb60b532b60c62be53b0ceda))
+* **Popover:** handle nested popup interactions ([#2844](https://github.com/gravity-ui/uikit/issues/2844)) ([947560f](https://github.com/gravity-ui/uikit/commit/947560f22e16fb032b3001407d06031424a29b13))
+
+## [7.50.0](https://github.com/gravity-ui/uikit/compare/v7.49.0...v7.50.0) (2026-09-22)
+
+
+### Features
+
+* add new List ([#2769](https://github.com/gravity-ui/uikit/issues/2769)) ([4baf952](https://github.com/gravity-ui/uikit/commit/4baf9526424169d7224e9868d8f62bf14865e641))
+* **Drawer:** add layer registration ([#2819](https://github.com/gravity-ui/uikit/issues/2819)) ([0b8925c](https://github.com/gravity-ui/uikit/commit/0b8925cf7e280e17f8f971cede466e960d879e9b))
+* **Sheet:** migrate to useFloating ([#2791](https://github.com/gravity-ui/uikit/issues/2791)) ([9cd658f](https://github.com/gravity-ui/uikit/commit/9cd658f64dd360622da693fc085442a3b67e6c80))
+* **unstable_Menu:** set icon size automatically ([#2831](https://github.com/gravity-ui/uikit/issues/2831)) ([b96bc47](https://github.com/gravity-ui/uikit/commit/b96bc474593dc8ed27d721b424eab8d823405979))
+* **unstable_Menu:** support default props ([#2838](https://github.com/gravity-ui/uikit/issues/2838)) ([a898e7d](https://github.com/gravity-ui/uikit/commit/a898e7d9b51113771a6ecc60d1963c30975393a4))
+
+
+### Bug Fixes
+
+* **Alert:** prevent content from shrinking ([#2847](https://github.com/gravity-ui/uikit/issues/2847)) ([fcdd8ab](https://github.com/gravity-ui/uikit/commit/fcdd8ab674404cb21c0b2686f58e0b79e469dd8a))
+* **Breadcrumbs:** remove negative margins ([#2818](https://github.com/gravity-ui/uikit/issues/2818)) ([ee6535d](https://github.com/gravity-ui/uikit/commit/ee6535dcb33e8a3a14d3669977a05530d187fd14))
+* **Select:** stop forwarding opening arrow key events to the closing list ([#2845](https://github.com/gravity-ui/uikit/issues/2845)) ([dc4253f](https://github.com/gravity-ui/uikit/commit/dc4253f93266f77bb364b3fc850fefdd0ded4952))
+* **TextArea:** skip empty auto-resize measurements ([#2812](https://github.com/gravity-ui/uikit/issues/2812)) ([bfc4e67](https://github.com/gravity-ui/uikit/commit/bfc4e6778f727c955f55fb8a34e58a1b45ad9e28))
+
+## [7.49.0](https://github.com/gravity-ui/uikit/compare/v7.48.3...v7.49.0) (2026-09-02)
+
+
+### Features
+
+* **Button:** add icon size context ([#2802](https://github.com/gravity-ui/uikit/issues/2802)) ([cf62374](https://github.com/gravity-ui/uikit/commit/cf6237474611ca199f490d66471684fe8ab86cc0))
+* expose default props provider ([#2799](https://github.com/gravity-ui/uikit/issues/2799)) ([53ce6be](https://github.com/gravity-ui/uikit/commit/53ce6be20241bf556b5adfebd1dee5b4fdf5f25c))
+* **HelpMark:** add CSS API for size ([#2803](https://github.com/gravity-ui/uikit/issues/2803)) ([3b85e05](https://github.com/gravity-ui/uikit/commit/3b85e05fdab8aeb451787aca25094324feaadaad))
+* **useForkRef:** support React 19 cleanup function in ref callback ([#2804](https://github.com/gravity-ui/uikit/issues/2804)) ([4c35599](https://github.com/gravity-ui/uikit/commit/4c35599ab2ab8a2520955cde0081a9c2e3b06732))
+
+
+### Bug Fixes
+
+* **Drawer:** capture pointer while resizing ([#2793](https://github.com/gravity-ui/uikit/issues/2793)) ([a2ab4ad](https://github.com/gravity-ui/uikit/commit/a2ab4ad0c996bed0786d3b068c78fa990df5db43))
+* **Modal:** fix mobile styles ([#2800](https://github.com/gravity-ui/uikit/issues/2800)) ([2966952](https://github.com/gravity-ui/uikit/commit/2966952328836672ab5131d480908de80d232919))
+* **Modal:** use responsive viewport units ([#2798](https://github.com/gravity-ui/uikit/issues/2798)) ([7a67551](https://github.com/gravity-ui/uikit/commit/7a675516b1a72d11f625b6027b8296368754d7c6))
+
+## [7.48.3](https://github.com/gravity-ui/uikit/compare/v7.48.2...v7.48.3) (2026-08-26)
+
+
+### Bug Fixes
+
+* **SegmentedRadioGroup:** revert "changed option-text display type" ([#2795](https://github.com/gravity-ui/uikit/issues/2795)) ([576ace6](https://github.com/gravity-ui/uikit/commit/576ace6306a6bff5d0f4111d9bab0e04cf094573))
+
+## [7.48.2](https://github.com/gravity-ui/uikit/compare/v7.48.1...v7.48.2) (2026-08-26)
+
+
+### Bug Fixes
+
+* **ActionTooltip:** same height with and without hotkey ([#2410](https://github.com/gravity-ui/uikit/issues/2410)) ([48b4762](https://github.com/gravity-ui/uikit/commit/48b4762503debd5fc01d7739ffcfc02054068705))
+* **Select:** use separate classname for Sheet ([#2794](https://github.com/gravity-ui/uikit/issues/2794)) ([aaa1406](https://github.com/gravity-ui/uikit/commit/aaa14064659ba79a2dacfc8d4f1b100e42693b94))
+
+## [7.48.1](https://github.com/gravity-ui/uikit/compare/v7.48.0...v7.48.1) (2026-08-21)
+
+
+### Bug Fixes
+
+* **Drawer:** support outside clicks without veil ([#2787](https://github.com/gravity-ui/uikit/issues/2787)) ([2e01da5](https://github.com/gravity-ui/uikit/commit/2e01da592246c1a6d2d274d68adb1631cbb6459e))
+* **Modal:** constrain scrollable content to overlay ([#2789](https://github.com/gravity-ui/uikit/issues/2789)) ([ff06988](https://github.com/gravity-ui/uikit/commit/ff069886ec73490999d8e124b414cf61aecbe8da))
+
+## [7.48.0](https://github.com/gravity-ui/uikit/compare/v7.47.2...v7.48.0) (2026-08-11)
+
+
+### Features
+
+* **Drawer:** add `disableModal` property ([#2775](https://github.com/gravity-ui/uikit/issues/2775)) ([6963bc7](https://github.com/gravity-ui/uikit/commit/6963bc7085d8f5721eb13056b714d6f5cb2c4e40))
+
+
+### Bug Fixes
+
+* **SegmentedRadioGroup:** changed option-text display type ([#2765](https://github.com/gravity-ui/uikit/issues/2765)) ([a6bb0f4](https://github.com/gravity-ui/uikit/commit/a6bb0f429db390d507c7744840a3901b4b8903b6))
+* **ColorPicker:** fix typings for onOpenChange ([#2772](https://github.com/gravity-ui/uikit/issues/2772)) ([a788085](https://github.com/gravity-ui/uikit/commit/a788085e4d8feb7cfa2bfc129405f8efa3083f91))
+
+## [7.47.2](https://github.com/gravity-ui/uikit/compare/v7.47.1...v7.47.2) (2026-08-02)
+
+
+### Bug Fixes
+
+* **Button:** export icon size map ([#2766](https://github.com/gravity-ui/uikit/issues/2766)) ([9d4fc42](https://github.com/gravity-ui/uikit/commit/9d4fc4287cf1f63da1bd90aa07e8dd289487c108))
+* **useFocusWithin:** call a current version of the blur handler ([#2768](https://github.com/gravity-ui/uikit/issues/2768)) ([bd0f62c](https://github.com/gravity-ui/uikit/commit/bd0f62cc3039c6fc4a3cff8200a351d815dea301))
+
+## [7.47.1](https://github.com/gravity-ui/uikit/compare/v7.47.0...v7.47.1) (2026-07-24)
+
+
+### Bug Fixes
+
+* **Tabs:** optimize styles and internal markup ([#2761](https://github.com/gravity-ui/uikit/issues/2761)) ([ab25744](https://github.com/gravity-ui/uikit/commit/ab257448dc1703187737d62ca259ea41a3a106da))
+
+## [7.47.0](https://github.com/gravity-ui/uikit/compare/v7.46.0...v7.47.0) (2026-07-22)
+
+
+### Features
+
+* readme refactoring ([#2705](https://github.com/gravity-ui/uikit/issues/2705)) ([09069a5](https://github.com/gravity-ui/uikit/commit/09069a5f12dd07ae1eacde80c2c2b61a5ccce719))
+
+
+### Bug Fixes
+
+* add `@types/react` to `peerDependencies` ([#2753](https://github.com/gravity-ui/uikit/issues/2753)) ([e5e5911](https://github.com/gravity-ui/uikit/commit/e5e59116fd1ac34ae4987a850065db5a6960884a))
+* **Select:** fix availability of error popover with placement inside ([#2760](https://github.com/gravity-ui/uikit/issues/2760)) ([573bbe6](https://github.com/gravity-ui/uikit/commit/573bbe6e909300b32335efa4de6ff6afeff5e5c8))
+* **Tabs:** correctly render custom components + migration guide ([#2757](https://github.com/gravity-ui/uikit/issues/2757)) ([4b2bc7d](https://github.com/gravity-ui/uikit/commit/4b2bc7d67bcc64601c82d54aa3e494bb819b8c5d))
+* **Tabs:** localize overflow label ([#2751](https://github.com/gravity-ui/uikit/issues/2751)) ([643b600](https://github.com/gravity-ui/uikit/commit/643b6006bb9c56a7ec740062d61d01467fe9738a))
+
 ## [7.46.0](https://github.com/gravity-ui/uikit/compare/v7.45.1...v7.46.0) (2026-07-15)
 
 

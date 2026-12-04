@@ -3,6 +3,19 @@ import type {SliderProps as RcSliderProps} from 'rc-slider';
 import {CLEAR_MARK_STYLE} from './constants';
 import type {SliderInnerState, SliderProps} from './types';
 
+export function getSliderPrecisionScale(min: number, max: number, step: number) {
+    // rc-slider derives precision from String(step), which uses exponents below 1e-6.
+    // Preserve its existing alignment at and below the documented 1e-7 limit.
+    if (step <= 1e-7 || step >= 1e-6) {
+        return 1;
+    }
+
+    // A power of two moves the numbers into decimal notation without rounding the conversion.
+    const smallest = Math.min(step, Math.abs(min) || step, Math.abs(max) || step);
+    const scale = 2 ** Math.ceil(Math.log2(1e-6 / smallest));
+    return Number.isFinite(Math.max(Math.abs(min), Math.abs(max), step) * scale) ? scale : 1;
+}
+
 function prepareSingleValue({value, min, max}: {value?: number; min: number; max: number}) {
     if (typeof value === 'undefined' || value < min) {
         return min;

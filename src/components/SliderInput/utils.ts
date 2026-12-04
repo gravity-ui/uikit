@@ -1,5 +1,5 @@
 import type {SliderProps} from '../Slider';
-import {calculateMarksArray} from '../Slider/utils';
+import {calculateMarksArray, getSliderPrecisionScale} from '../Slider/utils';
 
 export interface SliderInputDomain {
     min: number;
@@ -12,7 +12,6 @@ const DEFAULT_MIN = 0;
 const DEFAULT_MAX = 100;
 const DEFAULT_STEP = 1;
 const DEFAULT_MARKS = 2;
-const FLOATING_POINT_TOLERANCE = 4;
 
 export function prepareSliderInputDomain({
     min: minProp = DEFAULT_MIN,
@@ -55,38 +54,31 @@ function getDecimalPlaces(value: number) {
 }
 
 function roundToDomainPrecision(value: number, domain: SliderInputDomain) {
+    const step = domain.step ?? 0;
+    const scale = getSliderPrecisionScale(domain.min, domain.max, step);
     const precision = Math.min(
         100,
         Math.max(
-            getDecimalPlaces(domain.min),
-            getDecimalPlaces(domain.max),
-            getDecimalPlaces(domain.step ?? 0),
+            getDecimalPlaces(domain.min * scale),
+            getDecimalPlaces(domain.max * scale),
+            getDecimalPlaces(step * scale),
         ),
     );
 
-    return Number(value.toFixed(precision));
+    return Number((value * scale).toFixed(precision)) / scale;
 }
 
-function areClose(left: number, right: number) {
-    if (Object.is(left, right)) {
-        return true;
-    }
-
-    const scale = Math.max(Math.abs(left), Math.abs(right), Number.MIN_VALUE);
-    return Math.abs(left - right) <= Number.EPSILON * scale * FLOATING_POINT_TOLERANCE;
-}
-
-function getCandidates(value: number, domain: SliderInputDomain) {
+function getCandidates(value: number, domain: SliderInputDomain, stepOffset = 0) {
     const candidates = [...domain.markPoints];
 
     if (domain.step !== null) {
-        const stepIndex = (value - domain.min) / domain.step;
-        const stepValue = roundToDomainPrecision(
-            domain.min + Math.round(stepIndex) * domain.step,
-            domain,
-        );
-        if (stepValue >= domain.min && stepValue <= domain.max) {
-            candidates.push(stepValue);
+        const index = Math.round((value - domain.min) / domain.step);
+        const indices = stepOffset === 0 ? [index] : [index, index + stepOffset];
+        for (const stepIndex of indices) {
+            const stepValue = roundToDomainPrecision(domain.min + stepIndex * domain.step, domain);
+            if (stepValue >= domain.min && stepValue <= domain.max) {
+                candidates.push(stepValue);
+            }
         }
     }
 
@@ -111,48 +103,22 @@ export function getAdjacentSliderInputValue(
     direction: 'up' | 'down',
     domain: SliderInputDomain,
 ) {
-    const candidates = new Set([domain.min, domain.max, ...domain.markPoints]);
-
-    if (domain.step !== null) {
-        const stepIndex = (value - domain.min) / domain.step;
-        const nearestStepIndex = Math.round(stepIndex);
-        const normalizedStepIndex = areClose(stepIndex, nearestStepIndex)
-            ? nearestStepIndex
-            : stepIndex;
-        const adjacentIndex =
-            direction === 'up'
-                ? Math.floor(normalizedStepIndex) + 1
-                : Math.ceil(normalizedStepIndex) - 1;
-        candidates.add(
-            clamp(
-                roundToDomainPrecision(domain.min + adjacentIndex * domain.step, domain),
-                domain.min,
-                domain.max,
-            ),
-        );
-    }
-
-    const orderedCandidates = Array.from(candidates).sort((left, right) => left - right);
+    const candidates = getCandidates(value, domain, direction === 'up' ? 1 : -1);
     if (direction === 'up') {
-        return (
-            orderedCandidates.find(
-                (candidate) => candidate > value && !areClose(candidate, value),
-            ) ?? domain.max
+        return candidates.reduce(
+            (next, candidate) => (candidate > value ? Math.min(next, candidate) : next),
+            domain.max,
         );
     }
-
-    for (let index = orderedCandidates.length - 1; index >= 0; index -= 1) {
-        if (orderedCandidates[index] < value && !areClose(orderedCandidates[index], value)) {
-            return orderedCandidates[index];
-        }
-    }
-
-    return domain.min;
+    return candidates.reduce(
+        (next, candidate) => (candidate < value ? Math.max(next, candidate) : next),
+        domain.min,
+    );
 }
 
 export function parseSliderInputDraft(value: string) {
     const normalized = value.trim().replace(',', '.');
-    if (!/^[+-]?(?:\d+|\d*\.\d+)$/.test(normalized)) {
+    if (!/^[+-]?(?:\d+|\d*\.\d+)(?:e[+-]?\d+)?$/i.test(normalized)) {
         return undefined;
     }
 

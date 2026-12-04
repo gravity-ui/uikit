@@ -10,7 +10,11 @@ import type {SliderInputProps, SliderInputSize} from '../SliderInput';
 
 // CT imports browser fixtures separately from Node-side case data.
 import * as cases from './cases';
-import {ControlledSliderInputWithSynchronousBlur, SliderInputWithEmptyMarks} from './cases';
+import {
+    ControlledSliderInput,
+    ControlledSliderInputWithSynchronousBlur,
+    SliderInputWithEmptyMarks,
+} from './cases';
 
 const geometryCases: Array<{
     size: SliderInputSize;
@@ -675,6 +679,21 @@ test.describe('SliderInput', {tag: '@SliderInput'}, () => {
             String(completions[0]),
         );
         expect(completions[0]).toBe(updates.at(-1));
+    });
+
+    test('keeps the caret when editing the middle of a controlled value', async ({mount}) => {
+        const component = await mount(
+            <ControlledSliderInput defaultValue={1234} max={1_000_000} aria-label="Amount" />,
+        );
+        const input = component.getByRole('spinbutton');
+        await input.focus();
+        await input.evaluate((element: HTMLInputElement) => element.setSelectionRange(1, 1));
+
+        await input.press('9');
+        await expect(input).toHaveJSProperty('selectionStart', 2);
+        await input.press('8');
+        await expect(input).toHaveValue('198234');
+        await expect(component.getByRole('slider')).toHaveAttribute('aria-valuenow', '198234');
     });
 
     test('completes the controlled value when onKeyDown synchronously blurs the input', async ({

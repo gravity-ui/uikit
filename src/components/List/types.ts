@@ -1,6 +1,7 @@
 import type * as React from 'react';
 
 import type {QAProps} from '../types';
+import type {ScrollIntoContainerAlign} from '../utils/scrollIntoContainer';
 
 import type {LIST_FOCUS_OWNER_CHANNEL, ListFocusOwnerChannel} from './focusOwnerChannel';
 
@@ -130,6 +131,61 @@ export interface ListFocusOwner {
     readonly [LIST_FOCUS_OWNER_CHANNEL]: ListFocusOwnerChannel;
 }
 
+/**
+ * Where a scroll puts a row in the scrollport of the root, the values of `scrollIntoView`:
+ *  `nearest` scrolls only a row out of view, to the edge it is beyond
+ */
+export type ListScrollAlign = ScrollIntoContainerAlign;
+
+/** Where a scroll of the list puts a row and how it gets there: the options of `scrollToItem` */
+export interface ListScrollOptions {
+    /**
+     * `nearest` (the default) scrolls only when the row is out of view, to the edge it is beyond,
+     *  like the list does on its own; `start`, `center` and `end` place the row there in any case.
+     *  Clamped to the scroll range
+     */
+    align?: ListScrollAlign;
+    /**
+     * `instant` (the default) or `smooth`; `smooth` is instant with
+     *  `prefers-reduced-motion: reduce`
+     */
+    behavior?: 'instant' | 'smooth';
+}
+
+/** How `focus()` brings the row into view and shows it: the options of `focus` */
+export interface ListFocusOptions {
+    /**
+     * Whether the row shows the keyboard cursor, as `focusVisible` of `HTMLElement.focus()`.
+     *  `false` focuses it without one — the cursor comes with the first key in the list, as after
+     *  a click: for a focus moved on by a pointer gesture elsewhere. default: `true`
+     */
+    focusVisible?: boolean;
+    /**
+     * Where the row is put before it is focused, as `align` of `scrollToItem` (an instant scroll,
+     *  which replaces one going on); `nearest` is the default, `none` leaves the scroll as it is.
+     *  A root that does not scroll has the page show the row
+     */
+    scroll?: 'none' | ListScrollAlign;
+}
+
+/** The imperative API of the list: the object of `apiRef` */
+export interface ListApi {
+    /**
+     * Moves DOM focus to the tab stop, the row `Tab` enters the list at — the active row, or the
+     *  first selected one, or the first one; disabled rows are skipped — and makes it active, as
+     *  focus on a row does. Nothing happens with a `focusOwner` (the rows are not focusable then),
+     *  while the focus is in the list already, or when the list has no row to focus or is hidden.
+     *  Under `ListVirtualizer` a call made before the tab stop is rendered waits for it
+     */
+    focus(options?: ListFocusOptions): void;
+    /**
+     * Scrolls the root of the list — never the page — to the row (an option or a section header);
+     *  the active item and the focus stay where they are. Under `ListVirtualizer` the row does not
+     *  have to be rendered. An unknown id is ignored
+     */
+    scrollToItem(id: string, options?: ListScrollOptions): void;
+}
+
 /** The event of the applying gesture: a click or the keydown of Enter/Space (`'key' in event`) */
 export type ListItemActionEvent = React.MouseEvent<HTMLElement> | React.KeyboardEvent<HTMLElement>;
 
@@ -182,6 +238,8 @@ export interface ListCoreProps<T> extends ListItemGetters<T>, QAProps {
      *  the `ref` of the component
      */
     containerProps?: Omit<ListPropsOverrides, 'ref'>;
+    /** The imperative API: scrolling to a row and moving focus into the list from your code */
+    apiRef?: React.Ref<ListApi>;
 }
 
 /** The selection layer; absent until `selectionMode` is passed (no aria-selected, no Space) */

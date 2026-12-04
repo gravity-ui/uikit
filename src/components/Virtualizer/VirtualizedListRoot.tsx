@@ -39,7 +39,12 @@ export function VirtualizedListRoot({
 
     const apiRef = React.useCallback(
         (api: VirtualizerApi | null) => {
-            setScrollToIndex(api ? (index) => api.scrollToIndex(index) : null);
+            setScrollToIndex(
+                api
+                    ? (index, {align = 'nearest', behavior} = {}) =>
+                          api.scrollToIndex(index, align === 'nearest' ? 'auto' : align, behavior)
+                    : null,
+            );
         },
         [setScrollToIndex],
     );

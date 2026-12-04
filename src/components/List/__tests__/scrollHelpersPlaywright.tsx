@@ -1,7 +1,9 @@
 import * as React from 'react';
 
+import {useLayoutEffect} from '../../../hooks';
 import {ListVirtualizer} from '../../Virtualizer/ListVirtualizer';
 import {List} from '../List';
+import type {ListApi, ListFocusOptions, ListScrollOptions} from '../types';
 
 interface Row {
     id: string;
@@ -12,8 +14,10 @@ interface Row {
 /** A test drives the list from the page: a button to press would take the pointer away */
 export interface ScrollTestControls {
     activate(id: string): void;
+    focus(options?: ListFocusOptions): void;
     insertAbove(): void;
     remove(id: string): void;
+    scrollToItem(id: string, options?: ListScrollOptions): void;
 }
 
 declare global {
@@ -35,6 +39,10 @@ export interface ScrollTestListProps {
     top?: number;
     /** Every fourth row wraps, so the rows are of different height */
     wrap?: boolean;
+    /** Turns single selection on with this row selected */
+    selectedId?: string;
+    /** Asked for from a layout effect on mount, the way a consumer showing its value would */
+    scrollOnMount?: {id: string} & ListScrollOptions;
 }
 
 const WRAPPED = ' — a title long enough to take more than one line of a list this narrow';
@@ -67,17 +75,29 @@ export function ScrollTestList({
     activateOnHover,
     top = 0,
     wrap = false,
+    selectedId,
+    scrollOnMount,
 }: ScrollTestListProps) {
     const [rows, setRows] = React.useState(() => makeRows('Item', 200, wrap));
     const [active, setActive] = React.useState<string | null>(activeItemId ?? null);
+    const apiRef = React.useRef<ListApi>(null);
 
     React.useEffect(() => {
         window.scrollTestControls = {
             activate: setActive,
+            focus: (options) => apiRef.current?.focus(options),
             insertAbove: () =>
                 setRows((current) => [...makeRows('Earlier', 30, false), ...current]),
             remove: (id) => setRows((current) => current.filter((row) => row.id !== id)),
+            scrollToItem: (id, options) => apiRef.current?.scrollToItem(id, options),
         };
+    }, []);
+
+    useLayoutEffect(() => {
+        if (scrollOnMount) {
+            apiRef.current?.scrollToItem(scrollOnMount.id, scrollOnMount);
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
     const items = React.useMemo(() => (sections ? makeSections(rows) : rows), [rows, sections]);
@@ -90,6 +110,9 @@ export function ScrollTestList({
             activeItemId={active}
             onActiveItemUpdate={setActive}
             activateOnHover={activateOnHover}
+            apiRef={apiRef}
+            selectionMode={selectedId === undefined ? undefined : 'single'}
+            defaultSelectedIds={selectedId === undefined ? undefined : [selectedId]}
             style={{
                 boxSizing: 'border-box',
                 // The scrollport is smaller than the box of the root

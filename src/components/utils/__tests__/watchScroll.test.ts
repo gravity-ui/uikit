@@ -1,0 +1,135 @@
+import {SMOOTH_SCROLL_DURATION, watchScroll} from '../watchScroll';
+
+// The fake timers run the animation frames too: a frame is 16ms of the fake clock
+const FRAME = 16;
+
+function createContainer() {
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    return container;
+}
+
+/** A target of the alignment helpers: the offset to go to, `undefined` once it is reached */
+const towards = (container: HTMLElement, getOffset: () => number) => () =>
+    Math.abs(getOffset() - container.scrollTop) <= 1 ? undefined : getOffset();
+
+beforeEach(() => {
+    jest.useFakeTimers();
+});
+
+afterEach(() => {
+    jest.useRealTimers();
+    document.body.innerHTML = '';
+});
+
+describe('watchScroll', () => {
+    test('an instant watch lands at once, follows a target that moves and ends once it stays put', () => {
+        const container = createContainer();
+        let offset = 500;
+
+        watchScroll(
+            container,
+            towards(container, () => offset),
+        );
+        expect(container.scrollTop).toBe(500);
+
+        // The rows on the way were measured taller than estimated
+        offset = 540;
+        jest.advanceTimersByTime(FRAME);
+        expect(container.scrollTop).toBe(540);
+        jest.advanceTimersByTime(FRAME * 3);
+        expect(jest.getTimerCount()).toBe(0);
+    });
+
+    test('a smooth watch eases toward the target, follows it and lands on it', () => {
+        const container = createContainer();
+        let offset = 1000;
+
+        watchScroll(
+            container,
+            towards(container, () => offset),
+            {behavior: 'smooth'},
+        );
+        expect(container.scrollTop).toBe(0);
+
+        jest.advanceTimersByTime(SMOOTH_SCROLL_DURATION / 2);
+        // Ease-out: past the linear middle, short of the target
+        expect(container.scrollTop).toBeGreaterThan(500);
+        expect(container.scrollTop).toBeLessThan(1000);
+
+        offset = 1200;
+        jest.advanceTimersByTime(SMOOTH_SCROLL_DURATION);
+        expect(container.scrollTop).toBe(1200);
+    });
+
+    test('a watch that never settles ends by a deadline', () => {
+        const container = createContainer();
+        let offset = 1000;
+
+        watchScroll(
+            container,
+            () => {
+                offset += 10;
+                return offset;
+            },
+            {behavior: 'smooth'},
+        );
+        jest.advanceTimersByTime(5000);
+
+        expect(jest.getTimerCount()).toBe(0);
+    });
+
+    test.each<[string, (container: HTMLElement, stop: () => void) => void]>([
+        ['a wheel', (container) => container.dispatchEvent(new Event('wheel'))],
+        ['a touch', (container) => container.dispatchEvent(new Event('touchstart'))],
+        ['a moving touch', (container) => container.dispatchEvent(new Event('touchmove'))],
+        ['a press', (container) => container.dispatchEvent(new Event('pointerdown'))],
+        [
+            'a navigation key',
+            (container) => container.dispatchEvent(new KeyboardEvent('keydown', {key: 'End'})),
+        ],
+        ['a detached container', (container) => container.remove()],
+        ['the returned function', (_, stop) => stop()],
+    ])('%s ends the watch', (_, action) => {
+        const container = createContainer();
+        const getTarget = jest.fn(towards(container, () => 1000));
+
+        const stop = watchScroll(container, getTarget, {behavior: 'smooth'});
+        jest.advanceTimersByTime(FRAME * 2);
+        action(container, stop);
+        getTarget.mockClear();
+        jest.advanceTimersByTime(SMOOTH_SCROLL_DURATION);
+
+        expect(getTarget).not.toHaveBeenCalled();
+        expect(container.scrollTop).toBeLessThan(1000);
+    });
+
+    test('a character key does not end the watch', () => {
+        const container = createContainer();
+
+        watchScroll(
+            container,
+            towards(container, () => 1000),
+            {behavior: 'smooth'},
+        );
+        container.dispatchEvent(new KeyboardEvent('keydown', {key: 'a'}));
+        jest.advanceTimersByTime(SMOOTH_SCROLL_DURATION * 2);
+
+        expect(container.scrollTop).toBe(1000);
+    });
+
+    test('writes are instant whatever the CSS scroll-behavior of the container is', () => {
+        const container = createContainer();
+        const scrollToSpy = jest.fn(({top}: ScrollToOptions) => {
+            container.scrollTop = top ?? 0;
+        });
+        container.scrollTo = scrollToSpy as unknown as HTMLElement['scrollTo'];
+
+        watchScroll(
+            container,
+            towards(container, () => 500),
+        );
+
+        expect(scrollToSpy).toHaveBeenCalledWith({top: 500, behavior: 'instant'});
+    });
+});

@@ -152,6 +152,8 @@ SANDBOX-->
 
 Pass `name` to use the component inside a form. Its hidden input is the only named field; it submits the last canonical value, even if `requestSubmit()` happens before blur. Pressing `Enter` commits the draft before native form submission. A disabled component is omitted from form data, while a component with `min === max` still submits its fixed value.
 
+A synchronous submission from `onUpdate` or `controlProps.onChange` includes the value published by the current edit. An off-grid or invalid draft keeps the previous form value. After React processes the event, a controlled field follows its `value` prop.
+
 On native reset, the mount-time committed snapshot is normalized to the current domain and restored. If it differs from the current value, `onUpdate` fires, but `onUpdateComplete` does not. Reset cancellation via `event.preventDefault()` is not supported by the shared reset hook.
 
 ```tsx

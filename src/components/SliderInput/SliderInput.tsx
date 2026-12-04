@@ -2,7 +2,13 @@
 
 import * as React from 'react';
 
-import {useControlledState, useFocusWithin, useLayoutEffect, useUniqId} from '../../hooks';
+import {
+    useControlledState,
+    useFocusWithin,
+    useForkRef,
+    useLayoutEffect,
+    useUniqId,
+} from '../../hooks';
 import {useFormResetHandler} from '../../hooks/private';
 import {Slider} from '../Slider';
 import type {SliderProps, SliderSize} from '../Slider';
@@ -172,10 +178,15 @@ export const SliderInput = React.forwardRef<HTMLDivElement, SliderInputProps>(
             () => alignSliderInputValue(defaultValueProp ?? domain.min, domain),
             [defaultValueProp, domain],
         );
+        const formInputRef = React.useRef<HTMLInputElement>(null);
         const suppressOnUpdateRef = React.useRef(false);
         const handleStateUpdate = React.useCallback(
             (nextValue: number) => {
                 if (!suppressOnUpdateRef.current) {
+                    // A change handler can submit the form before React commits this update.
+                    if (formInputRef.current) {
+                        formInputRef.current.value = String(nextValue);
+                    }
                     onUpdate?.(nextValue);
                 }
             },
@@ -406,6 +417,7 @@ export const SliderInput = React.forwardRef<HTMLDivElement, SliderInputProps>(
             [committedValue, domain, isControlled, setStoredValue, updateDraftValue],
         );
         const resetRef = useFormResetHandler({initialValue: committedValue, onReset: handleReset});
+        const handleFormInputRef = useForkRef(formInputRef, resetRef);
 
         const formatMark = React.useCallback(
             (value: number) => {
@@ -521,7 +533,7 @@ export const SliderInput = React.forwardRef<HTMLDivElement, SliderInputProps>(
                 <input
                     // Remount only this hidden input to rebind reset when its form owner changes.
                     key={form}
-                    ref={resetRef}
+                    ref={handleFormInputRef}
                     type="hidden"
                     name={name}
                     form={form}

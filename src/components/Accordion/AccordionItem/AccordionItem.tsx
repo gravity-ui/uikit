@@ -3,6 +3,7 @@
 import * as React from 'react';
 
 import {useUniqId} from '../../../hooks';
+import {useLayoutEffect} from '../../../hooks/useLayoutEffect';
 import {Disclosure} from '../../Disclosure';
 import {DefaultDisclosureSummary} from '../../Disclosure/DisclosureSummary/DisclosureSummary';
 import type {QAProps} from '../../types';
@@ -105,14 +106,12 @@ function useAccordionItemState({
 
     // Seed defaultExpanded=true into shared accordion state so the item stays
     // in sync with exclusive open/close (Disclosure alone cannot do that).
-    React.useLayoutEffect(() => {
+    useLayoutEffect(() => {
         if (seededDefaultExpanded.current || isControlledItem || defaultExpanded !== true) {
             return;
         }
         seededDefaultExpanded.current = true;
-        const alreadyOpen = Array.isArray(items)
-            ? items.includes(itemValue)
-            : items === itemValue;
+        const alreadyOpen = Array.isArray(items) ? items.includes(itemValue) : items === itemValue;
         if (!alreadyOpen) {
             updateItems(itemValue);
         }

@@ -3,17 +3,29 @@ import type {SliderProps as RcSliderProps} from 'rc-slider';
 import {CLEAR_MARK_STYLE} from './constants';
 import type {SliderInnerState, SliderProps} from './types';
 
-export function getSliderPrecisionScale(min: number, max: number, step: number) {
-    // rc-slider derives precision from String(step), which uses exponents below 1e-6.
-    // Preserve its existing alignment at and below the documented 1e-7 limit.
-    if (step <= 1e-7 || step >= 1e-6) {
-        return 1;
+const MIN_SUPPORTED_STEP = 1e-7;
+
+export function needsSliderStepNormalization(min: number, step: number) {
+    return step > MIN_SUPPORTED_STEP && (step < 1e-6 || (min !== 0 && Math.abs(min) < 1e-6));
+}
+
+export function getSliderStepValue(offset: number, min: number, max: number, step: number) {
+    if (!needsSliderStepNormalization(min, step)) {
+        // Match rc-slider's own rounding whenever the underlying domain is passed through.
+        const digits = [min, max, step].map((point) => String(point).split('.')[1]?.length ?? 0);
+        return Number((min + offset).toFixed(Math.min(100, Math.max(...digits))));
     }
 
-    // A power of two moves the numbers into decimal notation without rounding the conversion.
-    const smallest = Math.min(step, Math.abs(min) || step, Math.abs(max) || step);
-    const scale = 2 ** Math.ceil(Math.log2(1e-6 / smallest));
-    return Number.isFinite(Math.max(Math.abs(min), Math.abs(max), step) * scale) ? scale : 1;
+    const decimalPlaces = (point: number) => {
+        const [mantissa, exponent = '0'] = String(point).split('e');
+        const digits = (mantissa.split('.')[1]?.length ?? 0) - Number(exponent);
+        return Math.min(100, Math.max(0, digits));
+    };
+    const stepPrecision = decimalPlaces(step);
+    const precision = Math.max(stepPrecision, decimalPlaces(min));
+    // Round the multiple of step before adding min: 3 * 0.1 must still mean 0.3 on an offset grid.
+    const stepOffset = Number(offset.toFixed(stepPrecision));
+    return Number((min + stepOffset).toFixed(precision));
 }
 
 function prepareSingleValue({value, min, max}: {value?: number; min: number; max: number}) {

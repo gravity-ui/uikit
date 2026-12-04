@@ -250,29 +250,66 @@ describe('SliderInput', () => {
     });
 
     it.each([
-        {min: 0, max: 0.00001, step: 0.000001},
-        {min: 0, max: 1, step: 5e-7},
-        {min: 2e15, max: 2e15 + 10, step: 1},
-    ])('advances one step of $step from $min with either control', ({min, max, step}) => {
+        {min: 0, max: 0.00001, step: 0.000001, first: 1e-6, second: 2e-6},
+        {min: 0, max: 1, step: 5e-7, first: 5e-7, second: 1e-6},
+        {min: 2e15, max: 2e15 + 10, step: 1, first: 2e15 + 1, second: 2e15 + 2},
+        {min: 5e-7, max: 1, step: 1e-6, first: 1.5e-6, second: 2.5e-6},
+        {min: 1e-7, max: 10, step: 1, first: 1.0000001, second: 2.0000001},
+        {min: 1e-13, max: 1, step: 0.1, first: 0.1000000000001, second: 0.2000000000001},
+        {min: 1e-7, max: 1e308, step: 1, first: 1.0000001, second: 2.0000001},
+        {min: 5e-7, max: 1e308, step: 5e-7, first: 1e-6, second: 1.5e-6},
+    ])(
+        'advances one step of $step from $min with either control',
+        ({min, max, step, first, second}) => {
+            render(
+                <form aria-label="Example form">
+                    <SliderInput name="amount" min={min} max={max} step={step} marks={0} />
+                </form>,
+            );
+            const form = screen.getByRole<HTMLFormElement>('form', {name: 'Example form'});
+            const expectValue = (value: number) => {
+                const expected = String(value);
+                expect(getInput()).toHaveValue(expected);
+                expect(getSlider()).toHaveAttribute('aria-valuenow', expected);
+                expect(new FormData(form).get('amount')).toBe(expected);
+            };
+
+            fireEvent.keyDown(getInput(), {key: 'ArrowUp', code: 'ArrowUp', keyCode: 38});
+            fireEvent.keyUp(getInput(), {key: 'ArrowUp', code: 'ArrowUp', keyCode: 38});
+            expectValue(first);
+
+            pressArrowRight();
+            expectValue(second);
+        },
+    );
+
+    it('publishes a decimal step when the minimum is smaller than its floating-point precision', () => {
+        const handleUpdate = jest.fn();
+        render(<SliderInput min={1e-18} max={1} step={0.1} onUpdate={handleUpdate} />);
+        fireEvent.change(getInput(), {target: {value: '0.3'}});
+
+        expect(handleUpdate).toHaveBeenCalledWith(0.3);
+        expect(getSlider()).toHaveAttribute('aria-valuenow', '0.3');
+    });
+
+    it('matches Slider rounding when a regular grid has a high-precision maximum', () => {
         render(
             <form aria-label="Example form">
-                <SliderInput name="amount" min={min} max={max} step={step} marks={0} />
+                <SliderInput
+                    name="amount"
+                    defaultValue={0.2}
+                    step={0.1}
+                    max={0.36712345678901237}
+                />
             </form>,
         );
+        fireEvent.keyDown(getInput(), {key: 'ArrowUp'});
+
+        const handleValue = getSlider().getAttribute('aria-valuenow');
+        expect(Number(handleValue)).toBeCloseTo(0.3, 15);
+        expect(getInput()).toHaveValue(handleValue);
         const form = screen.getByRole<HTMLFormElement>('form', {name: 'Example form'});
-        const expectValue = (value: number) => {
-            const expected = String(value);
-            expect(getInput()).toHaveValue(expected);
-            expect(getSlider()).toHaveAttribute('aria-valuenow', expected);
-            expect(new FormData(form).get('amount')).toBe(expected);
-        };
-
-        fireEvent.keyDown(getInput(), {key: 'ArrowUp', code: 'ArrowUp', keyCode: 38});
-        fireEvent.keyUp(getInput(), {key: 'ArrowUp', code: 'ArrowUp', keyCode: 38});
-        expectValue(min + step);
-
-        pressArrowRight();
-        expectValue(min + 2 * step);
+        expect(new FormData(form).get('amount')).toBe(handleValue);
     });
 
     it('normalizes scientific-notation steps consistently with Slider', () => {
@@ -456,6 +493,60 @@ describe('SliderInput', () => {
         await userEvent.click(screen.getByRole('button', {name: 'Submit'}));
 
         expect(submittedEntries).toEqual([['amount', '35']]);
+    });
+
+    it.each(['controlled', 'uncontrolled'])(
+        'submits the current value from %s change handlers',
+        (mode) => {
+            const submitted: Array<FormDataEntryValue | null> = [];
+            const formRef = React.createRef<HTMLFormElement>();
+            function Example() {
+                const [value, setValue] = React.useState(35);
+                return (
+                    <form
+                        ref={formRef}
+                        onSubmit={(event) => {
+                            event.preventDefault();
+                            submitted.push(new FormData(event.currentTarget).get('amount'));
+                        }}
+                    >
+                        <SliderInput
+                            name="amount"
+                            defaultValue={35}
+                            value={mode === 'controlled' ? value : undefined}
+                            step={5}
+                            onUpdate={(nextValue) => {
+                                if (mode === 'controlled') {
+                                    setValue(nextValue);
+                                }
+                                formRef.current?.requestSubmit();
+                            }}
+                            controlProps={{
+                                onChange: (event) => event.currentTarget.form?.requestSubmit(),
+                            }}
+                        />
+                    </form>
+                );
+            }
+            render(<Example />);
+
+            fireEvent.change(getInput(), {target: {value: '40'}});
+            expect(submitted).toEqual(['40', '40']);
+
+            fireEvent.change(getInput(), {target: {value: '43'}});
+            expect(submitted).toEqual(['40', '40', '40']);
+        },
+    );
+
+    it('restores the form value when a controlled update is rejected', () => {
+        render(
+            <form aria-label="Example form">
+                <SliderInput name="amount" value={35} step={5} />
+            </form>,
+        );
+        fireEvent.change(getInput(), {target: {value: '40'}});
+        const form = screen.getByRole<HTMLFormElement>('form', {name: 'Example form'});
+        expect(new FormData(form).get('amount')).toBe('35');
     });
 
     it('restores the visible draft on native form reset', async () => {

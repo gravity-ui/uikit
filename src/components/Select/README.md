@@ -686,24 +686,40 @@ On mobile the options open in a [`Sheet`](../Sheet/README.md) titled with `label
 
 ## Opening and closing
 
-The popup opens and closes by itself; `defaultOpen` opens it on mount. To control it, pass `open` and change it from `onOpenChange`.
+Like the value, the open state of the popup is either uncontrolled or [controlled](https://react.dev/learn/sharing-state-between-components#controlled-and-uncontrolled-components).
 
-`onOpenChange(open, event?, reason?)` has the signature of [`Popup`](../Popup/README.md#properties). The reason, typed `SelectOpenChangeReason`, tells what opened or closed the popup:
+Without `open` the state is uncontrolled: the `Select` keeps it and opens and closes the popup by itself. `defaultOpen` sets the initial state, and `onOpenChange` reports every change.
 
-| Reason            | When                                                                                                                        |
-| :---------------- | :-------------------------------------------------------------------------------------------------------------------------- |
-| `click`           | A click on the control, or `Enter` or `Space` on it                                                                         |
-| `list-navigation` | `ArrowDown` or `ArrowUp` on the closed control                                                                              |
-| `option-action`   | An option of a single `Select` is clicked or applied with `Enter`, the selected one as well; a multiple `Select` stays open |
-| `escape-key`      | `Escape`                                                                                                                    |
-| `outside-press`   | A press outside the popup or on the backdrop of the mobile sheet                                                            |
-| `focus-out`       | The focus leaves the `Select`; not on mobile                                                                                |
-| `swipe`           | The mobile sheet is swiped down                                                                                             |
-| `navigation`      | The page location changes while the mobile sheet is open, for example on Back                                               |
+```tsx
+<Select defaultOpen options={options} onOpenChange={(open) => console.log(open)} />
+```
+
+With `open` the state is controlled: the popup shows what `open` says. The actions of the user do not change it: they call `onOpenChange` with the requested state, and the popup follows once you update `open`. Pass `open` for the whole life of the component, not only sometimes.
+
+```tsx
+function ControlledSelect({options}: {options: SelectOptions}) {
+  const [open, setOpen] = React.useState(false);
+
+  return <Select open={open} onOpenChange={setOpen} options={options} />;
+}
+```
+
+`onOpenChange(open, event?, reason?)` has the signature of [`Popup`](../Popup/README.md#properties): besides the state it gets the event and the reason of the change, typed `SelectOpenChangeReason`:
+
+| Reason            | When                                                                                                              |
+| :---------------- | :---------------------------------------------------------------------------------------------------------------- |
+| `click`           | A click on the control, or `Enter` or `Space` on it                                                               |
+| `list-navigation` | `ArrowDown` or `ArrowUp` on the closed control                                                                    |
+| `option-action`   | An option is clicked or applied with `Enter`, the selected one too; only a single `Select` requests closing on it |
+| `escape-key`      | `Escape`                                                                                                          |
+| `outside-press`   | A press outside the popup or on the backdrop of the mobile sheet                                                  |
+| `focus-out`       | The focus leaves the `Select`; not on mobile                                                                      |
+| `swipe`           | The mobile sheet is swiped down                                                                                   |
+| `navigation`      | The page location changes while the mobile sheet is open, for example on Back                                     |
 
 The visually hidden dismiss controls of the mobile sheet request closing without a reason.
 
-With a controlled `open` every change is a request: the popup follows `open`, and the parent may decline it. For example, a single `Select` that stays open after an option is picked:
+A controlled `Select` can decide on each request by its reason. For example, the popup below stays open after an option is picked and closes on everything else:
 
 ```tsx
 function KeepOpenSelect({options}: {options: SelectOptions}) {
@@ -723,9 +739,7 @@ function KeepOpenSelect({options}: {options: SelectOptions}) {
 }
 ```
 
-To close a multiple `Select` after a pick, set `open` to `false` in `onUpdate`.
-
-`onClose` is deprecated: handle `onOpenChange` with `open` set to `false` instead.
+The parent may also open or close a controlled popup at any moment by changing `open` itself, for example from `onUpdate`.
 
 ## Advanced usage
 

@@ -5,7 +5,7 @@ import {Box, Flex} from '../../layout';
 import {getTabsMock} from '../__stories__/getTabsMock';
 import type {TabListProps} from '../types';
 
-import {panel1qa, panel2qa, tab1, tab2} from './constants';
+import {panel1qa, panel2qa, tab1, tab2, tab3, textAfterTabs, textBeforeTabs} from './constants';
 
 export const ControlledTabs = ({value}: {value?: string}) => {
     const [stateValue, setStateValue] = React.useState(value);
@@ -112,5 +112,24 @@ export const TestTabListContentOverflow = ({
                 <TestTabList {...props} contentOverflow="collapse" qa={listToOpenQa} />
             </Box>
         </Flex>
+    );
+};
+
+export const TestTabListWithSurroundingText = () => {
+    const [value, setValue] = React.useState(tab1.value);
+
+    return (
+        <div>
+            <p>{textBeforeTabs}</p>
+            <TabList value={value} onUpdate={setValue}>
+                <Tab value={tab1.value}>{tab1.title}</Tab>
+                <Tab value={tab2.value}>{tab2.title}</Tab>
+                <Tab value={tab3.value} disabled>
+                    {tab3.title}
+                </Tab>
+            </TabList>
+            <p>{textAfterTabs}</p>
+            <textarea aria-label="Paste target" />
+        </div>
     );
 };

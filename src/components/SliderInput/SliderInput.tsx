@@ -15,6 +15,7 @@ import type {SliderProps, SliderSize} from '../Slider';
 import type {TextInputProps} from '../controls/TextInput';
 import {TextInput} from '../controls/TextInput';
 import {OuterAdditionalContent} from '../controls/common/OuterAdditionalContent/OuterAdditionalContent';
+import {DefaultPropsContext, DefaultPropsProvider} from '../theme/DefaultPropsProvider';
 import {useDefaultProps} from '../theme/useDefaultProps';
 import type {AriaLabelingProps, DOMProps, FocusEventHandlers, QAProps} from '../types';
 import {block} from '../utils/cn';
@@ -30,12 +31,14 @@ import {
 import './SliderInput.scss';
 
 const b = block('slider-input');
+const controlDefaults = {TextInput: undefined, Slider: undefined};
 const inputUpdateKeys = ['ArrowUp', 'ArrowDown', 'Home', 'End'];
 
 interface SliderInputInteraction {
     source: 'input' | 'slider';
     startValue: number;
     lastValue: number;
+    pendingValues?: number[];
 }
 
 export type SliderInputSize = SliderSize;
@@ -227,8 +230,19 @@ export const SliderInput = React.forwardRef<HTMLDivElement, SliderInputProps>(
                 );
             const valueChanged = !Object.is(previous.value, committedValue);
             const interaction = interactionRef.current ?? completion;
+            // A delayed parent may accept a prefix while the user is typing the next digit.
+            const pendingValues = interactionRef.current?.pendingValues;
+            const acceptedIndex = valueChanged
+                ? (pendingValues?.indexOf(committedValue) ?? -1)
+                : -1;
+            if (acceptedIndex >= 0) {
+                pendingValues?.splice(0, acceptedIndex + 1);
+            }
             const externalUpdate =
-                isControlled && valueChanged && !Object.is(committedValue, interaction?.lastValue);
+                isControlled &&
+                valueChanged &&
+                acceptedIndex < 0 &&
+                !Object.is(committedValue, interaction?.lastValue);
             const cancelled = disabled || domainChanged || externalUpdate;
 
             if (cancelled) {
@@ -243,7 +257,9 @@ export const SliderInput = React.forwardRef<HTMLDivElement, SliderInputProps>(
             // Reconcile after the parent renders so an accepted edit keeps its text and caret.
             const publishedDraft =
                 isControlled && interaction !== null && parsedDraft === interaction.lastValue;
-            if ((cancelled || valueChanged || publishedDraft) && parsedDraft !== committedValue) {
+            const reconcileDraft =
+                cancelled || (!pendingValues && (valueChanged || publishedDraft));
+            if (reconcileDraft && parsedDraft !== committedValue) {
                 updateDraftValue(String(committedValue));
             }
             previousStateRef.current = {value: committedValue, domain};
@@ -287,10 +303,20 @@ export const SliderInput = React.forwardRef<HTMLDivElement, SliderInputProps>(
 
         const updateValue = React.useCallback(
             (canonicalValue: number, source: SliderInputInteraction['source']) => {
-                beginInteraction(source).lastValue = canonicalValue;
-                setStoredValue(canonicalValue);
+                const interaction = beginInteraction(source);
+                if (interaction.pendingValues && interaction.lastValue === canonicalValue) {
+                    return;
+                }
+                interaction.lastValue = canonicalValue;
+                if (interaction.pendingValues) {
+                    // Returning to the current prop must supersede any pending request.
+                    interaction.pendingValues.push(canonicalValue);
+                    handleStateUpdate(canonicalValue);
+                } else {
+                    setStoredValue(canonicalValue);
+                }
             },
-            [beginInteraction, setStoredValue],
+            [beginInteraction, handleStateUpdate, setStoredValue],
         );
 
         const finishInteraction = React.useCallback((source: SliderInputInteraction['source']) => {
@@ -321,7 +347,10 @@ export const SliderInput = React.forwardRef<HTMLDivElement, SliderInputProps>(
         const handleInputChange = React.useCallback(
             (event: React.ChangeEvent<HTMLInputElement>) => {
                 const nextDraft = event.target.value;
-                beginInteraction('input');
+                const interaction = beginInteraction('input');
+                if (isControlled && event.currentTarget.matches(':focus')) {
+                    interaction.pendingValues ??= [];
+                }
                 updateDraftValue(nextDraft);
 
                 const parsedValue = parseSliderInputDraft(nextDraft);
@@ -334,7 +363,7 @@ export const SliderInput = React.forwardRef<HTMLDivElement, SliderInputProps>(
                 }
                 controlProps?.onChange?.(event);
             },
-            [beginInteraction, controlProps, domain, updateDraftValue, updateValue],
+            [beginInteraction, controlProps, domain, isControlled, updateDraftValue, updateValue],
         );
 
         const handleInputBlur = React.useCallback(
@@ -413,6 +442,10 @@ export const SliderInput = React.forwardRef<HTMLDivElement, SliderInputProps>(
                 const nextValue = alignSliderInputValue(initialValue, domain);
                 updateDraftValue(String(isControlled ? committedValue : nextValue));
                 setStoredValue(nextValue);
+                // A rejected reset can leave both React state and props unchanged.
+                if (isControlled && formInputRef.current) {
+                    formInputRef.current.value = String(previousStateRef.current.value);
+                }
             },
             [committedValue, domain, isControlled, setStoredValue, updateDraftValue],
         );
@@ -445,25 +478,16 @@ export const SliderInput = React.forwardRef<HTMLDivElement, SliderInputProps>(
         const ariaProps = filterDOMProps(restProps, {labelable: true});
         const sharedLabel = props['aria-label'] ?? label;
 
-        return (
-            <div
-                {...ariaProps}
-                {...focusWithinProps}
-                ref={ref}
-                className={b(
-                    {size, disabled, invalid, fixed: domain.min === domain.max},
-                    className,
-                )}
-                style={style}
-                data-qa={qa}
-                role="group"
-                aria-label={props['aria-label']}
-                aria-labelledby={props['aria-labelledby']}
-                // Both controls describe the value; the group does not repeat their description.
-                aria-describedby={undefined}
-                aria-disabled={disabled || undefined}
-                onPointerDownCapture={handlePointerDownCapture}
-            >
+        const outerDefaults = React.useContext(DefaultPropsContext);
+        const withOuterDefaults = (content: React.ReactNode) =>
+            content && (
+                <DefaultPropsContext.Provider value={outerDefaults}>
+                    {content}
+                </DefaultPropsContext.Provider>
+            );
+
+        const controls = (
+            <DefaultPropsProvider defaultProps={controlDefaults}>
                 <TextInput
                     className={b('input')}
                     name=""
@@ -476,8 +500,8 @@ export const SliderInput = React.forwardRef<HTMLDivElement, SliderInputProps>(
                     id={id}
                     label={label}
                     placeholder={placeholder}
-                    startContent={startContent}
-                    endContent={endContent}
+                    startContent={withOuterDefaults(startContent)}
+                    endContent={withOuterDefaults(endContent)}
                     validationState={invalid ? 'invalid' : undefined}
                     controlRef={controlRef}
                     controlProps={{
@@ -530,6 +554,29 @@ export const SliderInput = React.forwardRef<HTMLDivElement, SliderInputProps>(
                     onUpdate={handleSliderUpdate}
                     onUpdateComplete={handleSliderUpdateComplete}
                 />
+            </DefaultPropsProvider>
+        );
+
+        return (
+            <div
+                {...ariaProps}
+                {...focusWithinProps}
+                ref={ref}
+                className={b(
+                    {size, disabled, invalid, fixed: domain.min === domain.max},
+                    className,
+                )}
+                style={style}
+                data-qa={qa}
+                role="group"
+                aria-label={props['aria-label']}
+                aria-labelledby={props['aria-labelledby']}
+                // Both controls describe the value; the group does not repeat their description.
+                aria-describedby={undefined}
+                aria-disabled={disabled || undefined}
+                onPointerDownCapture={handlePointerDownCapture}
+            >
+                {controls}
                 <input
                     // Remount only this hidden input to rebind reset when its form owner changes.
                     key={form}

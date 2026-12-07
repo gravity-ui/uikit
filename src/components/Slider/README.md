@@ -437,5 +437,5 @@ You are able to change display format of tooltip value by using `tooltipFormat` 
 | `--g-slider-handle-focus-error-color`         | Handle focus ring color in the invalid state                                                                    |
 | `--g-slider-dot-size`                         | Mark dot diameter                                                                                               |
 | `--g-slider-dot-color`                        | Mark dot color                                                                                                  |
-| `--g-slider-edge-offset`                      | Horizontal inset keeping the handle inside the control at the edge positions (defaults to half the handle size) |
+| `--g-slider-edge-offset`                      | Distance the rail and fill extend past the handle center at each end (defaults to half the custom handle size). |
 | `--g-slider-mark-space`                       | Vertical space reserved under the rail for the marks                                                            |

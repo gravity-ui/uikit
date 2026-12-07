@@ -33,6 +33,15 @@ $rail-xl-size: 6px;
 
 $track-border-radius: 4px;
 
+@function edge-offset($handle-size) {
+    // Preserve the original whole-pixel insets for odd-sized default handles.
+    $fallback-diameter: math.floor(calc($handle-size / 2)) * 2;
+    @return var(
+        --g-slider-edge-offset,
+        calc(var(--g-slider-handle-size, #{$fallback-diameter}) / 2)
+    );
+}
+
 @mixin input-control($size) {
     position: absolute;
     content: '';
@@ -42,23 +51,23 @@ $track-border-radius: 4px;
     border-end-start-radius: $track-border-radius;
 
     @if $size == 's' {
-        $width: var(--g-slider-edge-offset, #{math.floor(calc($handle-s-size / 2))});
+        $width: edge-offset($handle-s-size);
         height: var(--g-slider-rail-size, #{$rail-s-size});
     }
     @if $size == 'm' {
-        $width: var(--g-slider-edge-offset, #{math.floor(calc($handle-m-size / 2))});
+        $width: edge-offset($handle-m-size);
         height: var(--g-slider-rail-size, #{$rail-m-size});
     }
     @if $size == 'l' {
-        $width: var(--g-slider-edge-offset, #{math.floor(calc($handle-l-size / 2))});
+        $width: edge-offset($handle-l-size);
         height: var(--g-slider-rail-size, #{$rail-l-size});
     }
     @if $size == 'xl' {
-        $width: var(--g-slider-edge-offset, #{math.floor(calc($handle-xl-size / 2))});
+        $width: edge-offset($handle-xl-size);
         height: var(--g-slider-rail-size, #{$rail-xl-size});
     }
 
-    width: $width;
+    width: var(--_--slider-track-paint-width, #{$width});
     inset-inline: calc($width * -1);
 }
 
@@ -109,101 +118,29 @@ $track-border-radius: 4px;
     }
 }
 
-@mixin dot-style($size) {
-    @if $size == 's' {
-        inset-block-start: calc(
-            (
-                    (
-                            var(--g-slider-handle-size, #{$handle-s-size}) - var(
-                                    --g-slider-rail-size,
-                                    #{$rail-s-size}
-                                )
-                        ) /
-                        2
-                ) +
-                1px
-        );
-        $dot-size: var(--g-slider-dot-size, calc(#{$rail-s-size} - 2px));
-        height: $dot-size;
-        width: $dot-size;
-    }
-    @if $size == 'm' {
-        inset-block-start: calc(
-            (
-                    (
-                            var(--g-slider-handle-size, #{$handle-m-size}) - var(
-                                    --g-slider-rail-size,
-                                    #{$rail-m-size}
-                                )
-                        ) /
-                        2
-                ) +
-                1px
-        );
-        $dot-size: var(--g-slider-dot-size, calc(#{$rail-m-size} - 2px));
-        height: $dot-size;
-        width: $dot-size;
-    }
-    @if $size == 'l' {
-        inset-block-start: calc(
-            (
-                    (
-                            var(--g-slider-handle-size, #{$handle-l-size}) - var(
-                                    --g-slider-rail-size,
-                                    #{$rail-l-size}
-                                )
-                        ) /
-                        2
-                ) +
-                1px
-        );
-        $dot-size: var(--g-slider-dot-size, calc(#{$rail-l-size} - 2px));
-        height: $dot-size;
-        width: $dot-size;
-    }
-    @if $size == 'xl' {
-        inset-block-start: calc(
-            (
-                    (
-                            var(--g-slider-handle-size, #{$handle-xl-size}) - var(
-                                    --g-slider-rail-size,
-                                    #{$rail-xl-size}
-                                )
-                        ) /
-                        2
-                ) +
-                1px
-        );
-        $dot-size: var(--g-slider-dot-size, calc(#{$rail-xl-size} - 2px));
-        height: $dot-size;
-        width: $dot-size;
-    }
+@mixin dot-style($handle-size, $rail-size) {
+    $diameter: var(--g-slider-dot-size, calc(#{$rail-size} - 2px));
+    inset-block-start: calc((var(--g-slider-handle-size, #{$handle-size}) - $diameter) / 2);
+    height: $diameter;
+    width: $diameter;
 }
 
 @mixin rail-size-style($size) {
     @if $size == 's' {
         height: var(--g-slider-rail-size, #{$rail-s-size});
-        inset-inline: calc(
-            var(--g-slider-edge-offset, #{math.floor(calc($handle-s-size / 2))}) * -1
-        );
+        inset-inline: calc(edge-offset($handle-s-size) * -1);
     }
     @if $size == 'm' {
         height: var(--g-slider-rail-size, #{$rail-m-size});
-        inset-inline: calc(
-            var(--g-slider-edge-offset, #{math.floor(calc($handle-m-size / 2))}) * -1
-        );
+        inset-inline: calc(edge-offset($handle-m-size) * -1);
     }
     @if $size == 'l' {
         height: var(--g-slider-rail-size, #{$rail-l-size});
-        inset-inline: calc(
-            var(--g-slider-edge-offset, #{math.floor(calc($handle-l-size / 2))}) * -1
-        );
+        inset-inline: calc(edge-offset($handle-l-size) * -1);
     }
     @if $size == 'xl' {
         height: var(--g-slider-rail-size, #{$rail-xl-size});
-        inset-inline: calc(
-            var(--g-slider-edge-offset, #{math.floor(calc($handle-xl-size / 2))}) * -1
-        );
+        inset-inline: calc(edge-offset($handle-xl-size) * -1);
     }
 }
 
@@ -240,7 +177,7 @@ $track-border-radius: 4px;
             }
 
             #{$dot} {
-                @include dot-style(s);
+                @include dot-style($handle-s-size, $rail-s-size);
             }
         }
 
@@ -262,7 +199,7 @@ $track-border-radius: 4px;
             }
 
             #{$dot} {
-                @include dot-style(m);
+                @include dot-style($handle-m-size, $rail-m-size);
             }
         }
 
@@ -284,7 +221,7 @@ $track-border-radius: 4px;
             }
 
             #{$dot} {
-                @include dot-style(l);
+                @include dot-style($handle-l-size, $rail-l-size);
             }
         }
 
@@ -306,13 +243,21 @@ $track-border-radius: 4px;
             }
 
             #{$dot} {
-                @include dot-style(xl);
+                @include dot-style($handle-xl-size, $rail-xl-size);
             }
         }
     }
 
     &_no-marks {
         margin-block-end: 0;
+    }
+
+    &__rail,
+    &__track,
+    &__handle,
+    #{$mark-text},
+    #{$dot} {
+        pointer-events: var(--_--slider-part-pointer-events, inherit);
     }
 
     &__rail {
@@ -352,7 +297,10 @@ $track-border-radius: 4px;
 
     &__track {
         position: absolute;
-        background-color: var(--g-slider-track-color, #{slider-variables.$slider-color});
+        background-color: var(
+            --_--slider-track-body-color,
+            var(--g-slider-track-color, #{slider-variables.$slider-color})
+        );
 
         &_size {
             &_s {
@@ -399,7 +347,10 @@ $track-border-radius: 4px;
                 display: none;
             }
         }
-        &_disabled,
+        &_disabled {
+            visibility: var(--_--slider-disabled-track-visibility, hidden);
+        }
+
         &_error {
             visibility: hidden;
         }
@@ -418,6 +369,7 @@ $track-border-radius: 4px;
         border-style: solid;
         border-color: var(--g-slider-handle-border-color, #{slider-variables.$slider-color});
         inset-block-start: 0;
+        inset-inline-start: var(--_--slider-handle-inset, auto);
 
         &_size {
             &_s {
@@ -456,7 +408,10 @@ $track-border-radius: 4px;
 
         &_disabled {
             cursor: not-allowed;
-            border-color: #{slider-variables.$slider-disabled-color};
+            border-color: var(
+                --g-slider-handle-border-color,
+                #{slider-variables.$slider-disabled-color}
+            );
             background-color: var(
                 --g-slider-handle-disabled-background-color,
                 #{slider-variables.$handle-center-color}
@@ -470,7 +425,10 @@ $track-border-radius: 4px;
         }
 
         &_error {
-            border-color: #{slider-variables.$slider-error-color};
+            border-color: var(
+                --g-slider-handle-border-color,
+                #{slider-variables.$slider-error-color}
+            );
             background-color: var(
                 --g-slider-handle-error-background-color,
                 #{slider-variables.$handle-center-color}
@@ -513,12 +471,13 @@ $track-border-radius: 4px;
         inset-inline-start: 0;
         width: 100%;
         color: var(--g-color-text-secondary);
-        inset-block-end: 0;
+        inset-block-end: var(--_--slider-mark-offset, 0);
     }
 
     #{$mark-text} {
         position: absolute;
         display: inline-block;
+        line-height: var(--_--slider-mark-line-height, inherit);
         text-align: center;
         vertical-align: middle;
         cursor: pointer;

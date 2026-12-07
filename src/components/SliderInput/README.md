@@ -44,7 +44,7 @@ const [value, setValue] = React.useState(50);
 <SliderInput value={value} onUpdate={setValue} aria-label="Value" />;
 ```
 
-In a controlled component, `value` remains authoritative. If the parent does not accept a requested value, the component restores the supplied `value` and does not call `onUpdateComplete`. An asynchronous acceptance that arrives after an interaction has completed does not cause a retroactive completion; a different external value cancels the active interaction.
+In a controlled component, `value` drives the slider and the form. While you type, the focused field keeps the draft even if the parent accepts earlier digits with a delay. On `Enter` or blur, the field restores the supplied `value` if the parent rejected the edit. A late acceptance after editing ends does not trigger `onUpdateComplete`. An unrelated external value cancels the active edit.
 
 `onUpdate` fires for each valid numeric value while the user interacts: on slider movement and on typing an allowed value. `onUpdateComplete` fires once when an accepted interaction ends with a changed value: on slider release, `Enter`, field blur, or keyup after a numeric keyboard step. It does not fire for a no-op, a value returned to its starting value, or the blur that follows `Enter`.
 

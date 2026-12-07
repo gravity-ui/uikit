@@ -3,6 +3,8 @@ import * as React from 'react';
 import userEvent from '@testing-library/user-event';
 
 import {fireEvent, render, screen} from '../../../../test-utils/utils';
+import {TextInput} from '../../controls/TextInput';
+import {DefaultPropsProvider} from '../../theme';
 import {SliderInput} from '../SliderInput';
 
 describe('SliderInput', () => {
@@ -24,6 +26,27 @@ describe('SliderInput', () => {
         expect(getSlider()).toHaveAttribute('aria-valuenow', '10');
     });
 
+    it('uses SliderInput defaults for both controls and preserves defaults in user content', () => {
+        render(
+            <DefaultPropsProvider
+                defaultProps={{
+                    SliderInput: {defaultValue: 35},
+                    Slider: {validationState: 'invalid', errorMessage: 'Slider error'},
+                    TextInput: {readOnly: true, validationState: 'invalid'},
+                }}
+            >
+                <SliderInput startContent={<TextInput controlProps={{'aria-label': 'Nested'}} />} />
+            </DefaultPropsProvider>,
+        );
+
+        expect(getInput()).toHaveValue('35');
+        expect(getInput()).not.toHaveAttribute('readonly');
+        expect(getInput()).not.toHaveAttribute('aria-invalid');
+        expect(getSlider()).not.toHaveAttribute('aria-invalid');
+        expect(screen.queryByText('Slider error')).not.toBeInTheDocument();
+        expect(screen.getByRole('textbox', {name: 'Nested'})).toHaveAttribute('readonly');
+    });
+
     it('does not change a controlled value until the value prop changes', () => {
         const handleUpdate = jest.fn();
         const {rerender} = render(<SliderInput value={20} onUpdate={handleUpdate} />);
@@ -38,6 +61,74 @@ describe('SliderInput', () => {
 
         expect(getInput()).toHaveValue('35');
         expect(getSlider()).toHaveAttribute('aria-valuenow', '35');
+    });
+
+    it('keeps typing while the controlled parent accepts earlier digits', async () => {
+        const user = userEvent.setup();
+        const onUpdate = jest.fn();
+        const onUpdateComplete = jest.fn();
+        const props = {onUpdate, onUpdateComplete, max: 999};
+        const {rerender} = render(<SliderInput {...props} value={0} />);
+        const input = getInput();
+
+        await user.clear(input);
+        await user.keyboard('12');
+        expect(input).toHaveValue('12');
+        expect(getSlider()).toHaveAttribute('aria-valuenow', '0');
+
+        rerender(<SliderInput {...props} value={1} />);
+        expect(input).toHaveValue('12');
+        await user.keyboard('3');
+        expect(onUpdate.mock.calls).toEqual([[1], [12], [123]]);
+        rerender(<SliderInput {...props} value={123} />);
+        await user.tab();
+        expect(input).toHaveValue('123');
+        expect(onUpdateComplete.mock.calls).toEqual([[123]]);
+    });
+
+    it('restores a rejected draft on blur and accepts a late value without completion', async () => {
+        const user = userEvent.setup();
+        const onUpdateComplete = jest.fn();
+        const {rerender} = render(<SliderInput value={0} onUpdateComplete={onUpdateComplete} />);
+
+        await user.clear(getInput());
+        await user.keyboard('12');
+        expect(getInput()).toHaveValue('12');
+        await user.tab();
+        expect(getInput()).toHaveValue('0');
+        rerender(<SliderInput value={12} onUpdateComplete={onUpdateComplete} />);
+        expect(getInput()).toHaveValue('12');
+        expect(onUpdateComplete).not.toHaveBeenCalled();
+    });
+
+    it('cancels pending digits when the controlled value changes externally', async () => {
+        const user = userEvent.setup();
+        const onUpdateComplete = jest.fn();
+        const form = (value: number) => (
+            <form aria-label="Amount">
+                <SliderInput name="amount" value={value} onUpdateComplete={onUpdateComplete} />
+            </form>
+        );
+        const {rerender} = render(form(0));
+        await user.clear(getInput());
+        await user.keyboard('12');
+        expect(new FormData(screen.getByRole<HTMLFormElement>('form')).get('amount')).toBe('0');
+
+        rerender(form(75));
+        expect(getInput()).toHaveValue('75');
+        await user.tab();
+        expect(onUpdateComplete).not.toHaveBeenCalled();
+    });
+
+    it('publishes a return to the controlled value while an earlier edit is pending', async () => {
+        const user = userEvent.setup();
+        const onUpdate = jest.fn();
+        render(<SliderInput value={10} onUpdate={onUpdate} />);
+
+        await user.clear(getInput());
+        await user.keyboard('10');
+
+        expect(onUpdate.mock.calls).toEqual([[1], [10]]);
     });
 
     it('keeps the slider synchronized with uncontrolled input changes', () => {
@@ -547,6 +638,25 @@ describe('SliderInput', () => {
         fireEvent.change(getInput(), {target: {value: '40'}});
         const form = screen.getByRole<HTMLFormElement>('form', {name: 'Example form'});
         expect(new FormData(form).get('amount')).toBe('35');
+    });
+
+    it('submits the controlled value when the parent rejects a native reset', async () => {
+        const onUpdate = jest.fn();
+        const form = (value: number) => (
+            <form aria-label="Amount">
+                <SliderInput name="amount" value={value} onUpdate={onUpdate} />
+                <button type="reset">Reset</button>
+            </form>
+        );
+        const {rerender} = render(form(35));
+        rerender(form(40));
+
+        await userEvent.click(screen.getByRole('button', {name: 'Reset'}));
+
+        expect(onUpdate.mock.calls).toEqual([[35]]);
+        expect(getInput()).toHaveValue('40');
+        expect(getSlider()).toHaveAttribute('aria-valuenow', '40');
+        expect(new FormData(screen.getByRole<HTMLFormElement>('form')).get('amount')).toBe('40');
     });
 
     it('restores the visible draft on native form reset', async () => {

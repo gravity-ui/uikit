@@ -1,10 +1,12 @@
+import type * as React from 'react';
+
 import {createSmokeScenarios} from '@gravity-ui/playwright-tools/component-tests';
 import {test as componentTest, expect} from '@playwright/experimental-ct-react';
 
 import {test} from '~playwright/core';
 
 import {Slider} from '../../Slider';
-import {ThemeProvider} from '../../theme';
+import {DefaultPropsProvider, ThemeProvider} from '../../theme';
 import {SliderInput} from '../SliderInput';
 import type {SliderInputProps, SliderInputSize} from '../SliderInput';
 
@@ -26,6 +28,7 @@ const geometryCases: Array<{
     trackSize: number;
     markTop: number;
     markBottom: number;
+    // Visible edge of Figma's round stroke, half a stroke before the path starts.
     trackStartInset: number;
 }> = [
     {
@@ -38,7 +41,7 @@ const geometryCases: Array<{
         trackSize: 2,
         markTop: 28,
         markBottom: 44,
-        trackStartInset: 3.5,
+        trackStartInset: 2.5,
     },
     {
         size: 'm',
@@ -50,7 +53,7 @@ const geometryCases: Array<{
         trackSize: 3,
         markTop: 32,
         markBottom: 48,
-        trackStartInset: 4,
+        trackStartInset: 2.5,
     },
     {
         size: 'l',
@@ -62,7 +65,7 @@ const geometryCases: Array<{
         trackSize: 4,
         markTop: 40,
         markBottom: 56,
-        trackStartInset: 6,
+        trackStartInset: 4,
     },
     {
         size: 'xl',
@@ -74,7 +77,7 @@ const geometryCases: Array<{
         trackSize: 4,
         markTop: 50,
         markBottom: 70,
-        trackStartInset: 7,
+        trackStartInset: 5,
     },
 ];
 
@@ -164,6 +167,29 @@ test.describe('SliderInput', {tag: '@SliderInput'}, () => {
         await expectScreenshot({
             themes: ['light'],
         });
+    });
+
+    test('fills from the minimum regardless of global Slider defaults', async ({mount}) => {
+        const component = await mount(
+            <div>
+                <DefaultPropsProvider defaultProps={{Slider: {startPoint: 90}}}>
+                    <SliderInput defaultValue={35} />
+                </DefaultPropsProvider>
+                <DefaultPropsProvider defaultProps={{Slider: {inverted: true}}}>
+                    <SliderInput defaultValue={35} />
+                </DefaultPropsProvider>
+            </div>,
+        );
+        const tracks = component.locator('.g-base-slider__track');
+        await expect(tracks).toHaveCount(2);
+        for (const track of await tracks.all()) {
+            const fill = await track.evaluate((element: HTMLElement) => ({
+                start: element.style.left,
+                width: element.style.width,
+                display: getComputedStyle(element, '::before').display,
+            }));
+            expect(fill).toEqual({start: '0%', width: '35%', display: 'block'});
+        }
     });
 
     test('shows only the filled track and an outlined handle when disabled', async ({
@@ -520,6 +546,12 @@ test.describe('SliderInput', {tag: '@SliderInput'}, () => {
                 expect(handleBox.height).toBe(expected.handleSize);
                 await expect(handle).toHaveAttribute('aria-disabled', 'true');
                 await expect(handle).toHaveAttribute('aria-valuenow', '42');
+                await expect(handle).toHaveCSS('border', '2px solid rgba(0, 0, 0, 0.15)');
+                await expect(handle).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+                await expect(root.locator('.g-base-slider__rail')).toHaveCSS(
+                    'background-color',
+                    'rgba(0, 0, 0, 0)',
+                );
                 await expect(root.getByRole('spinbutton')).toBeEnabled();
             }
         }
@@ -654,6 +686,37 @@ test.describe('SliderInput', {tag: '@SliderInput'}, () => {
         await expect(handle).toHaveAttribute('aria-valuenow', '60');
     });
 
+    test('keeps clicks above the track in the field and marks clickable', async ({mount, page}) => {
+        const component = await mount(
+            <div style={{width: 340}}>
+                {geometryCases.map(({size}) => (
+                    <SliderInput
+                        key={size}
+                        qa={size}
+                        size={size}
+                        defaultValue={35}
+                        marks={[0, 50, 100]}
+                    />
+                ))}
+            </div>,
+        );
+
+        for (const {size} of geometryCases) {
+            const root = component.getByTestId(size);
+            const field = root.getByRole('spinbutton');
+            const box = await root.locator('.g-text-input__content').boundingBox();
+            if (!box) {
+                throw new Error(`Failed to measure the ${size} field`);
+            }
+            await page.mouse.click(box.x + box.width * 0.72, box.y + box.height - 4.5);
+            await expect(field).toBeFocused();
+            await expect(field).toHaveValue('35');
+
+            await root.getByText('50', {exact: true}).click();
+            await expect(field).toHaveValue('50');
+        }
+    });
+
     test('completes a rail drag once after starting with a focused handle', async ({
         mount,
         page,
@@ -747,6 +810,28 @@ test.describe('SliderInput', {tag: '@SliderInput'}, () => {
         await expect(content).toHaveCSS('border-color', 'rgba(0, 0, 0, 0.3)');
         await handle.focus();
         await expect(content).toHaveCSS('border-color', 'rgba(0, 0, 0, 0.3)');
+    });
+
+    test('uses the TextInput theme for hover and focus across both controls', async ({mount}) => {
+        const component = await mount(
+            <div
+                style={
+                    {
+                        '--g-text-input-border-color-hover': 'rgb(10, 20, 30)',
+                        '--g-text-input-border-color-active': 'rgb(40, 50, 60)',
+                    } as React.CSSProperties
+                }
+            >
+                <SliderInput defaultValue={50} />
+            </div>,
+        );
+        const content = component.locator('.g-text-input__content');
+        const handle = component.getByRole('slider');
+        await handle.hover();
+        await expect(content).toHaveCSS('border-color', 'rgb(10, 20, 30)');
+        await handle.focus();
+        await component.getByRole('spinbutton').hover();
+        await expect(content).toHaveCSS('border-color', 'rgb(40, 50, 60)');
     });
 
     test('keeps the danger border and focus outline in the invalid state', async ({mount}) => {

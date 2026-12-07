@@ -270,7 +270,6 @@ export const Select = React.forwardRef<HTMLButtonElement, InnerSelectProps>(func
     const isErrorIconVisible =
         isErrorStateVisible && Boolean(errorMessage) && errorPlacement === 'inside';
 
-    // A multiple Select stays open. A controlled one only requests closing: the parent may keep it
     const handleOptionAction = React.useCallback(
         (event: ListItemActionEvent) => {
             if (!multiple) {

@@ -20,7 +20,7 @@ const DEFAULT_PLACEMENT: PopupPlacement = ['bottom-start', 'bottom-end', 'top-st
 export const SelectPopup = React.forwardRef<HTMLDivElement, SelectPopupProps>(
     (
         {
-            handleClose,
+            onOpenChange,
             onAfterOpen,
             onAfterClose,
             width,
@@ -46,8 +46,10 @@ export const SelectPopup = React.forwardRef<HTMLDivElement, SelectPopupProps>(
             setAnchorElement(ref && typeof ref !== 'function' ? ref.current : null);
         }, [ref]);
 
-        const handleOpenChange = (isOpen: boolean) => {
-            if (!isOpen) handleClose();
+        const handleOpenChange: SelectPopupProps['onOpenChange'] = (isOpen, event, reason) => {
+            if (!isOpen) {
+                onOpenChange(false, event, reason);
+            }
         };
 
         return mobile ? (

@@ -3,7 +3,12 @@
 import * as React from 'react';
 
 import {List} from '../../../List';
-import type {ListFocusOwner, ListItemContext, ListItemHelpers} from '../../../List';
+import type {
+    ListFocusOwner,
+    ListItemActionEvent,
+    ListItemContext,
+    ListItemHelpers,
+} from '../../../List';
 import {
     ListVirtualizationContext,
     useListVirtualizationItemSize,
@@ -57,7 +62,7 @@ type SelectListProps = {
     onActiveItemUpdate: (id: string | null) => void;
     onLoadMore?: () => void;
     /** An option was applied: the selection has already changed by then */
-    onOptionAction: () => void;
+    onOptionAction: (event: ListItemActionEvent) => void;
     onSelectedUpdate: (keys: string[]) => void;
     renderOption?: AnySelectProps['renderOption'];
     renderOptionGroup?: AnySelectProps['renderOptionGroup'];
@@ -153,12 +158,12 @@ export const SelectList = React.forwardRef<HTMLDivElement, SelectListProps>(
         const virtualized = virtualization !== null;
 
         const handleItemAction = React.useCallback(
-            (_id: string, node: SelectListNode) => {
+            (_id: string, node: SelectListNode, event: ListItemActionEvent) => {
                 if (isSelectGroupNode(node) || isSelectLoadingNode(node)) {
                     return;
                 }
 
-                onOptionAction();
+                onOptionAction(event);
             },
             [onOptionAction],
         );

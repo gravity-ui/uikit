@@ -684,6 +684,49 @@ The trigger needs a name: `label`, `aria-label`, `aria-labelledby` or a `<label 
 
 On mobile the options open in a [`Sheet`](../Sheet/README.md) titled with `label` and named like the trigger. The sheet hides the trigger and takes the focus: without a filter it focuses the active option, so a screen reader announces it right away and a hardware keyboard can change the selection; with a filter it focuses itself rather than the input, so the on-screen keyboard stays closed until the user moves to the filter.
 
+## Opening and closing
+
+The popup opens and closes by itself; `defaultOpen` opens it on mount. To control it, pass `open` and change it from `onOpenChange`.
+
+`onOpenChange(open, event?, reason?)` has the signature of [`Popup`](../Popup/README.md#properties). The reason, typed `SelectOpenChangeReason`, tells what opened or closed the popup:
+
+| Reason            | When                                                                                                                        |
+| :---------------- | :-------------------------------------------------------------------------------------------------------------------------- |
+| `click`           | A click on the control, or `Enter` or `Space` on it                                                                         |
+| `list-navigation` | `ArrowDown` or `ArrowUp` on the closed control                                                                              |
+| `option-action`   | An option of a single `Select` is clicked or applied with `Enter`, the selected one as well; a multiple `Select` stays open |
+| `escape-key`      | `Escape`                                                                                                                    |
+| `outside-press`   | A press outside the popup or on the backdrop of the mobile sheet                                                            |
+| `focus-out`       | The focus leaves the `Select`; not on mobile                                                                                |
+| `swipe`           | The mobile sheet is swiped down                                                                                             |
+| `navigation`      | The page location changes while the mobile sheet is open, for example on Back                                               |
+
+The visually hidden dismiss controls of the mobile sheet request closing without a reason.
+
+With a controlled `open` every change is a request: the popup follows `open`, and the parent may decline it. For example, a single `Select` that stays open after an option is picked:
+
+```tsx
+function KeepOpenSelect({options}: {options: SelectOptions}) {
+  const [open, setOpen] = React.useState(false);
+
+  return (
+    <Select
+      open={open}
+      onOpenChange={(nextOpen, _event, reason) => {
+        if (reason !== 'option-action') {
+          setOpen(nextOpen);
+        }
+      }}
+      options={options}
+    />
+  );
+}
+```
+
+To close a multiple `Select` after a pick, set `open` to `false` in `onUpdate`.
+
+`onClose` is deprecated: handle `onOpenChange` with `open` set to `false` instead.
+
 ## Advanced usage
 
 There are many ways to customize your `Select`.
@@ -1194,6 +1237,7 @@ SANDBOX-->
 | Name                                                         | Description                                                                                                                      | Type                                     | Default                                                  |
 | :----------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------- | :------------------------------------------------------- |
 | className                                                    | Control className                                                                                                                | `string`                                 |                                                          |
+| defaultOpen                                                  | Initial open state of the popup in case of using an uncontrolled state                                                           | `boolean`                                | `false`                                                  |
 | defaultValue                                                 | Default values that represent selected options in case of using an uncontrolled state                                            | `V[]`                                    |                                                          |
 | disabled                                                     | Shows that the user cannot work with the control                                                                                 | `boolean`                                | `false`                                                  |
 | [filterable](#filtering-options)                             | Shows that select popup has a filter section                                                                                     | `boolean`                                | `false`                                                  |
@@ -1210,12 +1254,14 @@ SANDBOX-->
 | [multiple](#selecting-multiple-options)                      | Shows whether multiple options can be selected in the list                                                                       | `boolean`                                | `false`                                                  |
 | name                                                         | Name of the control                                                                                                              | `string`                                 |                                                          |
 | onBlur                                                       | Handler that is called when the element loses focus.                                                                             | `function`                               |                                                          |
+| onClose                                                      | Deprecated, use `onOpenChange`. Fires when the popup closes                                                                      | `function`                               |                                                          |
 | filter                                                       | Controlled filter value                                                                                                          | `string`                                 | `''`                                                     |
 | onFilterChange                                               | Fires every time after changing the filter                                                                                       | `function`                               |                                                          |
 | onFocus                                                      | Handler that is called when the element gets focus                                                                               | `function`                               |                                                          |
 | onLoadMore                                                   | Fires when the loading indicator gets visible                                                                                    | `function`                               |                                                          |
-| onOpenChange                                                 | Fires every time after changing popup visibility                                                                                 | `function`                               |                                                          |
+| [onOpenChange](#opening-and-closing)                         | Fires when the popup opens or closes, with the event and the reason                                                              | `function`                               |                                                          |
 | onUpdate                                                     | Fires when an alteration to the `Select` value is committed by the user                                                          | `function`                               |                                                          |
+| [open](#opening-and-closing)                                 | Controlled open state of the popup                                                                                               | `boolean`                                |                                                          |
 | [options](#options)                                          | Options to select                                                                                                                | `SelectOptions`                          |                                                          |
 | pin                                                          | Control border view                                                                                                              | `string`                                 | `'round-round'`                                          |
 | placeholder                                                  | Placeholder text                                                                                                                 | `string`                                 |                                                          |

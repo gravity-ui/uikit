@@ -372,6 +372,35 @@ describe('Menu', () => {
         });
     });
 
+    test('should have a single tab stop in an inline menu', async () => {
+        render(
+            <div>
+                <button>Before</button>
+                <Menu inline>
+                    <Menu.Item>One</Menu.Item>
+                    <Menu.Item>Two</Menu.Item>
+                    <Menu.Item>Three</Menu.Item>
+                </Menu>
+                <button>After</button>
+            </div>,
+        );
+        const user = userEvent.setup();
+        const items = screen.getAllByRole('menuitem');
+
+        expect(items.map((item) => item.tabIndex)).toEqual([0, -1, -1]);
+
+        await user.tab();
+        await user.tab();
+        expect(items[0]).toHaveFocus();
+
+        await user.keyboard('{ArrowDown}{ArrowDown}');
+        expect(items[2]).toHaveFocus();
+        expect(items.map((item) => item.tabIndex)).toEqual([-1, -1, 0]);
+
+        await user.tab({shift: true});
+        expect(screen.getByRole('button', {name: 'Before'})).toHaveFocus();
+    });
+
     test('should open/close submenu by keyboard', async () => {
         render(<ComplexMenu />);
         const user = userEvent.setup();

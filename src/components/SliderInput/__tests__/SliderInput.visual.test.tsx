@@ -166,74 +166,85 @@ test.describe('SliderInput', {tag: '@SliderInput'}, () => {
         });
     });
 
-    for (const state of ['disabled', 'invalid'] as const) {
-        test(`renders the ${state} slider like a standalone Slider`, async ({mount, page}) => {
-            const stateProps =
-                state === 'disabled'
-                    ? ({disabled: true} as const)
-                    : ({validationState: 'invalid'} as const);
-            const component = await mount(
-                <div style={{display: 'grid', gap: 32, width: 340}}>
-                    <div data-qa="slider-input">
-                        <SliderInput
-                            {...stateProps}
-                            defaultValue={50}
-                            marks={[0, 50, 100]}
-                            aria-label={`SliderInput ${state}`}
-                        />
-                    </div>
-                    <div data-qa="slider">
-                        <Slider
-                            {...stateProps}
-                            value={50}
-                            marks={[0, 50, 100]}
-                            aria-label={`Slider ${state}`}
-                        />
-                    </div>
-                </div>,
-            );
+    test('shows only the filled track and an outlined handle when disabled', async ({
+        mount,
+        page,
+    }) => {
+        const component = await mount(
+            <SliderInput disabled defaultValue={50} marks={[0, 50, 100]} aria-label="Amount" />,
+        );
+        const track = component.locator('.g-base-slider__track');
+        const handle = component.getByRole('slider');
 
-            const readSliderStyles = (rootQa: string) => {
-                const root = component.getByTestId(rootQa);
-                return Promise.all([
-                    root
-                        .locator('.g-base-slider__rail')
-                        .evaluate((element) => getComputedStyle(element).backgroundColor),
-                    root
-                        .locator('.g-base-slider__track')
-                        .evaluate((element) => getComputedStyle(element).visibility),
-                    root
-                        .locator('.rc-slider-dot')
-                        .nth(1)
-                        .evaluate((element) => getComputedStyle(element).display),
-                ]);
-            };
+        await expect(component.locator('.g-base-slider__rail')).toHaveCSS(
+            'background-color',
+            'rgba(0, 0, 0, 0)',
+        );
+        await expect(track).toBeVisible();
+        expect(
+            await track.evaluate(
+                (element) => getComputedStyle(element, '::before').backgroundColor,
+            ),
+        ).toBe('rgba(0, 0, 0, 0.15)');
+        await expect(component.locator('.rc-slider-dot').nth(1)).toBeHidden();
+        await expect(handle).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+        await expect(handle).toHaveCSS('border', '2px solid rgba(0, 0, 0, 0.15)');
 
-            const [sliderInputStyles, sliderStyles] = await Promise.all([
-                readSliderStyles('slider-input'),
-                readSliderStyles('slider'),
+        await handle.hover();
+        await page.mouse.down();
+        await expect(handle).toHaveCSS('box-shadow', 'none');
+        await page.mouse.up();
+    });
+
+    test('renders the invalid slider like a standalone Slider', async ({mount}) => {
+        const component = await mount(
+            <div style={{display: 'grid', gap: 32, width: 340}}>
+                <div data-qa="slider-input">
+                    <SliderInput
+                        validationState="invalid"
+                        defaultValue={50}
+                        marks={[0, 50, 100]}
+                        aria-label="SliderInput invalid"
+                    />
+                </div>
+                <div data-qa="slider">
+                    <Slider
+                        validationState="invalid"
+                        value={50}
+                        marks={[0, 50, 100]}
+                        aria-label="Slider invalid"
+                    />
+                </div>
+            </div>,
+        );
+
+        const readSliderStyles = (rootQa: string) => {
+            const root = component.getByTestId(rootQa);
+            return Promise.all([
+                root
+                    .locator('.g-base-slider__rail')
+                    .evaluate((element) => getComputedStyle(element).backgroundColor),
+                root
+                    .locator('.g-base-slider__track')
+                    .evaluate((element) => getComputedStyle(element).visibility),
+                root
+                    .locator('.rc-slider-dot')
+                    .nth(1)
+                    .evaluate((element) => getComputedStyle(element).display),
             ]);
+        };
 
-            expect(sliderInputStyles).toEqual(sliderStyles);
+        const [sliderInputStyles, sliderStyles] = await Promise.all([
+            readSliderStyles('slider-input'),
+            readSliderStyles('slider'),
+        ]);
 
-            const handleBackground = await component
-                .getByTestId('slider-input')
-                .locator('.g-base-slider__handle')
-                .evaluate((element) => getComputedStyle(element).backgroundColor);
-            expect(handleBackground).not.toBe('rgba(0, 0, 0, 0)');
-            if (state === 'disabled') {
-                const handle = component
-                    .getByTestId('slider-input')
-                    .locator('.g-base-slider__handle');
-                await handle.hover();
-                await page.mouse.down();
-                expect(
-                    await handle.evaluate((element) => getComputedStyle(element).boxShadow),
-                ).toBe('none');
-                await page.mouse.up();
-            }
-        });
-    }
+        expect(sliderInputStyles).toEqual(sliderStyles);
+        await expect(component.getByTestId('slider-input').getByRole('slider')).not.toHaveCSS(
+            'background-color',
+            'rgba(0, 0, 0, 0)',
+        );
+    });
 
     test('matches the Figma geometry in every size', async ({mount}) => {
         const component = await mount(
@@ -716,6 +727,26 @@ test.describe('SliderInput', {tag: '@SliderInput'}, () => {
         await expect(component.getByRole('slider')).toHaveAttribute('aria-valuenow', '36');
         await expect.poll(() => updates).toEqual([36]);
         await expect.poll(() => completions).toEqual([36]);
+    });
+
+    test('distinguishes hover from focus on both controls', async ({mount}) => {
+        const component = await mount(
+            <div style={{width: 340}}>
+                <SliderInput defaultValue={50} aria-label="Amount" />
+            </div>,
+        );
+        const content = component.locator('.g-text-input__content');
+        const input = component.getByRole('spinbutton');
+        const handle = component.getByRole('slider');
+
+        await input.hover();
+        await expect(content).toHaveCSS('border-color', 'rgba(0, 0, 0, 0.15)');
+        await handle.hover();
+        await expect(content).toHaveCSS('border-color', 'rgba(0, 0, 0, 0.15)');
+        await input.focus();
+        await expect(content).toHaveCSS('border-color', 'rgba(0, 0, 0, 0.3)');
+        await handle.focus();
+        await expect(content).toHaveCSS('border-color', 'rgba(0, 0, 0, 0.3)');
     });
 
     test('keeps the danger border and focus outline in the invalid state', async ({mount}) => {

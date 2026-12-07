@@ -62,9 +62,16 @@ $slider-dot: '.rc-slider-dot';
 
     // Do not touch the invalid state: TextInput must keep its danger border
     // and danger focus outline there (WCAG 1.4.11).
-    &:hover:not(#{$block}_disabled):not(#{$block}_invalid) #{$text-input}__content,
-    &:focus-within:not(#{$block}_disabled):not(#{$block}_invalid) #{$text-input}__content {
-        border-color: var(--g-color-line-generic-active);
+    &:not(#{$block}_disabled):not(#{$block}_invalid) {
+        @media (hover: hover) {
+            &:hover #{$text-input}__content {
+                border-color: var(--g-color-line-generic-hover);
+            }
+        }
+
+        &:focus-within #{$text-input}__content {
+            border-color: var(--g-color-line-generic-active);
+        }
     }
 
     &__input {
@@ -115,6 +122,21 @@ $slider-dot: '.rc-slider-dot';
             inset-block-start: calc(
                 (var(--_--slider-input-handle-size) - var(--g-slider-dot-size)) / 2
             );
+        }
+    }
+
+    &_disabled &__slider {
+        --g-slider-rail-disabled-color: transparent;
+        --g-slider-track-color: var(--g-color-line-generic-accent);
+        --g-slider-handle-disabled-background-color: var(--g-color-base-float);
+        --g-slider-handle-border-width: 2px;
+
+        #{$base-slider-track} {
+            visibility: inherit;
+        }
+
+        #{$base-slider}__handle {
+            border-color: var(--g-color-line-generic-accent);
         }
     }
 }

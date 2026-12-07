@@ -350,6 +350,35 @@ describe('Menu', () => {
         expect(items[0]).toHaveClass(/active/);
     });
 
+    test('should navigate from the focused item after the pointer leaves an inline menu', async () => {
+        render(
+            <Menu inline>
+                <Menu.Item>One</Menu.Item>
+                <Menu.Item>Two</Menu.Item>
+                <Menu.Item>Three</Menu.Item>
+                <Menu.Item>Four</Menu.Item>
+            </Menu>,
+        );
+        const user = userEvent.setup();
+        const items = screen.getAllByRole('menuitem');
+
+        await user.hover(items[2]);
+        expect(items[2]).toHaveFocus();
+
+        await user.unhover(items[2]);
+        expect(items[2]).toHaveFocus();
+        expect(items[2]).not.toHaveClass(/active/);
+
+        await user.keyboard('{ArrowDown}');
+        expect(items[3]).toHaveFocus();
+        expect(items[3]).toHaveClass(/active/);
+
+        await user.hover(items[3]);
+        await user.unhover(items[3]);
+        await user.keyboard('{ArrowDown}');
+        expect(items[3]).toHaveFocus();
+    });
+
     test('should open submenu by hover', async () => {
         render(<ComplexMenu />);
         const user = userEvent.setup();

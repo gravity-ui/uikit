@@ -120,6 +120,13 @@ export function Menu(rawProps: MenuProps) {
     const [floatingElement, setFloatingElement] = React.useState<HTMLDivElement | null>(null);
     const [isOpen, setIsOpen] = useControlledState(open, defaultOpen ?? false, onOpenChange);
     const [activeIndex, setActiveIndex] = React.useState<number | null>(null);
+    // Inline mode: the item that keyboard navigation starts from. Unlike `activeIndex`,
+    // it is not cleared when the pointer leaves an item, because focus stays on that item.
+    const [navigationIndex, setNavigationIndex] = React.useState(0);
+    const handleInlineNavigate = React.useCallback((index: number) => {
+        setActiveIndex(index);
+        setNavigationIndex(index);
+    }, []);
 
     const isRTL = useDirection() === 'rtl';
 
@@ -210,7 +217,7 @@ export function Menu(rawProps: MenuProps) {
                     index >= 0
                 ) {
                     element.focus();
-                    setActiveIndex(index);
+                    handleInlineNavigate(index);
                 } else {
                     setActiveIndex(null);
                 }
@@ -229,7 +236,7 @@ export function Menu(rawProps: MenuProps) {
                 onPointerLeave: handleItemPointerLeave,
             };
         },
-        [],
+        [handleInlineNavigate],
     );
 
     const contextValue = React.useMemo(
@@ -285,8 +292,8 @@ export function Menu(rawProps: MenuProps) {
                     orientation="vertical"
                     loop={false}
                     rtl={isRTL}
-                    activeIndex={activeIndex ?? undefined}
-                    onNavigate={setActiveIndex}
+                    activeIndex={navigationIndex}
+                    onNavigate={handleInlineNavigate}
                 >
                     {preparedChildren}
                 </Composite>

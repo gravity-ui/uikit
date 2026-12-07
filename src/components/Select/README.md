@@ -684,6 +684,8 @@ The trigger needs a name: `label`, `aria-label`, `aria-labelledby` or a `<label 
 
 On mobile the options open in a [`Sheet`](../Sheet/README.md) titled with `label` and named like the trigger. The sheet hides the trigger and takes the focus: without a filter it focuses the active option, so a screen reader announces it right away and a hardware keyboard can change the selection; with a filter it focuses itself rather than the input, so the on-screen keyboard stays closed until the user moves to the filter.
 
+The list scrolls on its own: the title, the filter and whatever [renderPopup](#rendering-options-list) puts around the list stay in place. If `renderPopup` wraps the filter and the list in an element of its own, the sheet scrolls that element as a whole; give the wrapper `display: flex; flex-direction: column; min-height: 0` to let the list scroll on its own again.
+
 ## Advanced usage
 
 There are many ways to customize your `Select`.

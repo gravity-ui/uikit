@@ -17,8 +17,8 @@ export interface UseContentScrollSwipeState {
 export interface UseContentScrollProps extends UseContentScrollSwipeState {
     /** Whether hiding the sheet on a content swipe is allowed. */
     allowHideOnContentScroll: boolean;
-    /** Returns the current scroll position of the content area. */
-    getSheetScrollTop: () => number;
+    /** Returns how far the content under the touched element is scrolled from its top. */
+    getSheetScrollTop: (target: EventTarget | null) => number;
     /** Applies transform/opacity styles to the sheet and veil during the gesture. */
     setStyles: (args: {status: Status; deltaHeight?: number}) => void;
     /** Returns whether an accepted exit animation is running. */
@@ -94,7 +94,7 @@ export function useContentScroll({
             velocityTrackerRef.current.clear();
 
             startYRef.current = event.nativeEvent.touches[0].clientY;
-            startScrollTopRef.current = getSheetScrollTop();
+            startScrollTopRef.current = getSheetScrollTop(event.target);
             setContentTouched(true);
         },
         [
@@ -120,10 +120,12 @@ export function useContentScroll({
                 return;
             }
 
+            const scrollTop = getSheetScrollTop(event.target);
+
             if (
                 swipeAreaTouchedRef.current ||
-                getSheetScrollTop() > 0 ||
-                (startScrollTopRef.current > 0 && startScrollTopRef.current !== getSheetScrollTop())
+                scrollTop > 0 ||
+                (startScrollTopRef.current > 0 && startScrollTopRef.current !== scrollTop)
             ) {
                 return;
             }

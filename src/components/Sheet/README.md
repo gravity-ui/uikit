@@ -32,6 +32,38 @@ const SheetExample = () => {
 };
 ```
 
+## Keep part of the content in place
+
+The sheet scrolls its content as a whole. To keep the title and the controls above a long list in
+place while the list scrolls, lay the content out as a flex column with `contentClassName` and let
+the list scroll on its own. Everything above the list stays visible, and the sheet can still be
+pulled down by it. A swipe down on a scrolled list scrolls it back to the top first, and only then
+moves the sheet.
+
+```tsx
+<Sheet open={open} onOpenChange={setOpen} title="Projects" contentClassName="projects-sheet">
+  <TextInput placeholder="Search" />
+  <div className="projects-sheet__list">{/* A long list */}</div>
+</Sheet>
+```
+
+```css
+.projects-sheet {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.projects-sheet__list {
+  min-height: 0;
+  overflow: auto;
+}
+```
+
+The height of the sheet still follows the content: a short list makes the sheet shorter. An element
+with `overflow` other than `visible` can shrink in this layout as the list does; give it
+`flex-shrink: 0` to keep its size.
+
 ## Focus and keyboard access
 
 By default, opening a sheet focuses the sheet itself, keeps keyboard focus inside the sheet, and
@@ -63,7 +95,7 @@ element handles Escape first, so the next Escape closes its parent.
 
 | Name                         | Description                                                                                                                                                                                                                                                                                                                                                                                                                    |                           Type                           |     Default     |
 | :--------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------: | :-------------: |
-| allowHideOnContentScroll     | Enables the behavior of closing the sheet window by swiping down if the content is scrolled to its top (`content Node.scrollTop === 0`) or has no scroll at all.                                                                                                                                                                                                                                                               |                        `boolean`                         |     `true`      |
+| allowHideOnContentScroll     | Enables the behavior of closing the sheet window by swiping down on the content if it has no scroll or is scrolled to its top: the sheet itself and every scrolling element between the sheet and the finger.                                                                                                                                                                                                                  |                        `boolean`                         |     `true`      |
 | alwaysFullHeight             | `Sheet` height will always have the maximum value                                                                                                                                                                                                                                                                                                                                                                              |                        `boolean`                         |   `undefined`   |
 | aria-describedby             | `aria-describedby` for the `Sheet` dialog                                                                                                                                                                                                                                                                                                                                                                                      |                         `string`                         |                 |
 | aria-details                 | `aria-details` for the `Sheet` dialog                                                                                                                                                                                                                                                                                                                                                                                          |                         `string`                         |                 |

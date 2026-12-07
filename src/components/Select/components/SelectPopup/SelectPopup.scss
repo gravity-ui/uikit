@@ -6,4 +6,12 @@ $block: '.#{variables.$ns}select-popup';
     display: flex;
     flex-direction: column;
     max-height: 90vh;
+
+    /* The sheet lays the content out as the popup: the list scrolls on its own, the title and the
+       filter stay above it */
+    &__sheet-content {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+    }
 }

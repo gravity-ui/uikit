@@ -3,13 +3,13 @@ import {createSmokeScenarios} from '@gravity-ui/playwright-tools/component-tests
 import {expect, test} from '~playwright/core';
 
 import type {SheetProps} from '../Sheet';
-import {DEFAULT_SHEET_QA} from '../__stories__/constants';
+import {DEFAULT_SHEET_QA, PINNED_HEADER_LIST_QA} from '../__stories__/constants';
 import {SheetQa} from '../constants';
 
 import {hideTopBarCases, titleCases} from './cases';
 import {QASheet} from './constants';
 import {TestSheet} from './helpers';
-import {SheetStories} from './helpersPlaywright';
+import {SheetPinnedHeaderStories, SheetStories} from './helpersPlaywright';
 
 // iPhone-like safe-area insets: sides wider than the 10px fallback, bottom > 0
 const NOTCH_DEVICE_SAFE_AREA_INSETS = {top: 50, left: 44, right: 44, bottom: 34};
@@ -118,6 +118,96 @@ test.describe('Sheet', {tag: '@Sheet'}, () => {
             );
 
             expect(await getEdges()).toEqual({top: 84, bottom: height});
+        });
+    });
+
+    test.describe('a part of the content scrolls on its own', () => {
+        const VIEWPORT = {width: 390, height: 600};
+        // 0.9 of the viewport without the top bar
+        const MAX_CONTENT_HEIGHT = 520;
+        const ROOT_STYLE = {padding: 0, width: '100%', minHeight: `${VIEWPORT.height}px`};
+
+        test('keeps the title and the search in place while the list scrolls', async ({
+            mount,
+            page,
+        }) => {
+            await page.setViewportSize(VIEWPORT);
+            await mount(<SheetPinnedHeaderStories.PinnedHeader />, {rootStyle: ROOT_STYLE});
+            await page.getByRole('button', {name: 'Show sheet'}).click();
+
+            const contentArea = page.getByTestId(SheetQa.CONTENT_AREA);
+            const title = page.getByTestId(SheetQa.TITLE);
+            const search = page.getByRole('textbox', {name: 'Search projects'});
+            const list = page.getByTestId(PINNED_HEADER_LIST_QA);
+
+            await expect
+                .poll(async () => (await contentArea.boundingBox())?.height)
+                .toBe(MAX_CONTENT_HEIGHT);
+            // The sheet has nothing to scroll: the list does
+            expect(await contentArea.evaluate((el) => el.scrollHeight - el.clientHeight)).toBe(0);
+            expect(await list.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
+
+            const titleBox = await title.boundingBox();
+            const searchBox = await search.boundingBox();
+
+            await list.hover();
+            await page.mouse.wheel(0, 300);
+            await expect.poll(() => list.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+
+            expect(await contentArea.evaluate((el) => el.scrollTop)).toBe(0);
+            expect(await title.boundingBox()).toEqual(titleBox);
+            expect(await search.boundingBox()).toEqual(searchBox);
+        });
+
+        test('grows and shrinks the sheet with the content, the title keeps its height', async ({
+            mount,
+            page,
+        }) => {
+            await page.setViewportSize(VIEWPORT);
+            await mount(<SheetPinnedHeaderStories.PinnedHeader />, {rootStyle: ROOT_STYLE});
+            await page.getByRole('button', {name: 'Show sheet'}).click();
+
+            const contentArea = page.getByTestId(SheetQa.CONTENT_AREA);
+            const title = page.getByTestId(SheetQa.TITLE);
+            const search = page.getByRole('textbox', {name: 'Search projects'});
+            const list = page.getByTestId(PINNED_HEADER_LIST_QA);
+            const getContentAreaHeight = async () => (await contentArea.boundingBox())?.height;
+
+            await expect.poll(getContentAreaHeight).toBe(MAX_CONTENT_HEIGHT);
+            const fullListTitleHeight = (await title.boundingBox())?.height;
+
+            // Two projects left: Project 5 and Project 50
+            await search.fill('Project 5');
+            await expect.poll(getContentAreaHeight).toBeLessThan(MAX_CONTENT_HEIGHT);
+            expect(await list.evaluate((el) => el.scrollHeight - el.clientHeight)).toBe(0);
+            expect((await title.boundingBox())?.height).toBe(fullListTitleHeight);
+
+            await search.fill('');
+            await expect.poll(getContentAreaHeight).toBe(MAX_CONTENT_HEIGHT);
+        });
+
+        test('leaves a block content to the scroll of the sheet, the padding at its end', async ({
+            mount,
+            page,
+        }) => {
+            await page.setViewportSize(VIEWPORT);
+            const root = await mount(
+                <TestSheet>
+                    <div style={{height: 2000}} />
+                </TestSheet>,
+                {rootStyle: ROOT_STYLE},
+            );
+            await page.evaluate(() =>
+                document.body.style.setProperty('--g-sheet-content-padding', '0 10px 30px'),
+            );
+            await root.locator('button').click();
+
+            const contentArea = page.getByTestId(SheetQa.CONTENT_AREA);
+
+            await expect
+                .poll(async () => (await contentArea.boundingBox())?.height)
+                .toBe(MAX_CONTENT_HEIGHT);
+            expect(await contentArea.evaluate((el) => el.scrollHeight)).toBe(2030);
         });
     });
 

@@ -4,8 +4,8 @@ import * as React from 'react';
 
 import {KeyCode} from '../../constants';
 import {useControlledState, useFocusWithin, useForkRef, useUniqId} from '../../hooks';
-import {useOpenState} from '../../hooks/useSelect/useOpenState';
 import {useListFocusOwner} from '../List';
+import type {ListItemActionEvent} from '../List';
 import {useListVirtualization} from '../List/VirtualizationContext';
 import {OuterAdditionalContent} from '../controls/common/OuterAdditionalContent/OuterAdditionalContent';
 import {useMobile} from '../mobile';
@@ -26,7 +26,7 @@ import {VIRTUALIZATION_HINT_OPTIONS_COUNT, selectBlock} from './constants';
 import {useActiveItemId} from './hooks';
 import {getSelectFilteredOptions, useSelectOptions} from './hooks-public';
 import {Option, OptionGroup} from './tech-components';
-import type {SelectProps, SelectRenderPopup} from './types';
+import type {SelectOpenChangeReason, SelectProps, SelectRenderPopup} from './types';
 import type {SelectFilterRef} from './types-misc';
 import type {FlattenOption} from './utils';
 import {
@@ -139,12 +139,21 @@ export const Select = React.forwardRef<HTMLButtonElement, InnerSelectProps>(func
         [getValueKey],
     );
     const selectedKeys = React.useMemo(() => value.map(getKey), [value, getKey]);
-    const {open, toggleOpen} = useOpenState({
-        defaultOpen,
-        onClose,
-        onOpenChange,
-        open: propsOpen,
-    });
+    const handleOpenChange = React.useCallback(
+        (nextOpen: boolean, event?: Event, reason?: SelectOpenChangeReason) => {
+            onOpenChange?.(nextOpen, event, reason);
+
+            if (!nextOpen) {
+                onClose?.();
+            }
+        },
+        [onOpenChange, onClose],
+    );
+    const [open, setOpen] = useControlledState<
+        boolean,
+        boolean,
+        [event?: Event, reason?: SelectOpenChangeReason]
+    >(propsOpen, defaultOpen ?? false, handleOpenChange);
 
     const setValue = React.useCallback(
         (nextValue: unknown[]) => {
@@ -261,11 +270,14 @@ export const Select = React.forwardRef<HTMLButtonElement, InnerSelectProps>(func
     const isErrorIconVisible =
         isErrorStateVisible && Boolean(errorMessage) && errorPlacement === 'inside';
 
-    const handleOptionAction = React.useCallback(() => {
-        if (!multiple) {
-            toggleOpen(false);
-        }
-    }, [multiple, toggleOpen]);
+    const handleOptionAction = React.useCallback(
+        (event: ListItemActionEvent) => {
+            if (!multiple) {
+                setOpen(false, event.nativeEvent, 'option-action');
+            }
+        },
+        [multiple, setOpen],
+    );
 
     const mods: CnMods = {
         ...(width === 'max' && {width}),
@@ -276,7 +288,6 @@ export const Select = React.forwardRef<HTMLButtonElement, InnerSelectProps>(func
         inlineStyles.width = width;
     }
 
-    const handleClose = React.useCallback(() => toggleOpen(false), [toggleOpen]);
     const {onFocus, onBlur} = props;
     const {focusWithinProps} = useFocusWithin({
         onFocusWithin: onFocus,
@@ -285,10 +296,10 @@ export const Select = React.forwardRef<HTMLButtonElement, InnerSelectProps>(func
                 onBlur?.(e);
 
                 if (!mobile) {
-                    handleClose();
+                    setOpen(false, e.nativeEvent, 'focus-out');
                 }
             },
-            [handleClose, mobile, onBlur],
+            [mobile, onBlur, setOpen],
         ),
     });
 
@@ -330,13 +341,16 @@ export const Select = React.forwardRef<HTMLButtonElement, InnerSelectProps>(func
             }
             if ([KeyCode.ARROW_DOWN, KeyCode.ARROW_UP].includes(e.key) && !open) {
                 e.preventDefault();
-                toggleOpen();
+                setOpen(true, e.nativeEvent, 'list-navigation');
             }
+            // The trigger closes on Escape itself: in a dialog the key does not reach the popup. It
+            // keeps the key from going further, as the popup does, so a press is reported once
             if (e.key === KeyCode.ESCAPE && open) {
-                toggleOpen(false);
+                e.stopPropagation();
+                setOpen(false, e.nativeEvent, 'escape-key');
             }
         },
-        [open, toggleOpen],
+        [open, setOpen],
     );
 
     const handleFilterKeyDown = React.useCallback((e: React.KeyboardEvent<HTMLElement>) => {
@@ -413,7 +427,7 @@ export const Select = React.forwardRef<HTMLButtonElement, InnerSelectProps>(func
             <div ref={anchorRef} className={selectBlock('anchor')}>
                 <SelectControl
                     {...filterDOMProps(props, {labelable: true})}
-                    toggleOpen={toggleOpen}
+                    onOpenChange={setOpen}
                     hasClear={hasClear}
                     clearValue={handleClearValue}
                     ref={handleControlRef}
@@ -451,7 +465,7 @@ export const Select = React.forwardRef<HTMLButtonElement, InnerSelectProps>(func
                 controlRef={controlRef}
                 width={popupWidth}
                 open={open}
-                handleClose={handleClose}
+                onOpenChange={setOpen}
                 disablePortal={disablePortal}
                 virtualized={virtualized}
                 mobile={mobile}

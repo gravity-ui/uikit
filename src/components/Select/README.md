@@ -739,8 +739,6 @@ function KeepOpenSelect({options}: {options: SelectOptions}) {
 }
 ```
 
-The parent may also open or close a controlled popup at any moment by changing `open` itself, for example from `onUpdate`.
-
 ## Advanced usage
 
 There are many ways to customize your `Select`.

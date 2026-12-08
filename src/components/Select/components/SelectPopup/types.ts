@@ -6,7 +6,8 @@ import type {SelectProps} from '../../types';
 
 export type SelectPopupProps = {
     mobile: boolean;
-    handleClose: () => void;
+    /** Called only to close: the popup and the sheet never open themselves */
+    onOpenChange: NonNullable<SelectProps['onOpenChange']>;
     width?: SelectProps['popupWidth'];
     open?: boolean;
     placement?: PopupPlacement;

@@ -7,6 +7,9 @@ $blockMenuItem: '.#{variables.$ns}tab-menu-item';
 #{$block} {
     @include mixins.button-reset();
 
+    // Keep the native button behavior: clicks never select the title,
+    // while selections made around the tab list still include it
+    user-select: auto;
     color: var(--g-color-text-secondary);
     text-decoration: none;
     display: flex;

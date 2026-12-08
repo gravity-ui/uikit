@@ -5,6 +5,7 @@ import {expect, test} from '~playwright/core';
 import type {TabListProps} from '../types';
 
 import {sizeCases, valueCases} from './cases';
+import {tab1, tab2, tab3, textAfterTabs, textBeforeTabs} from './constants';
 import {
     TestTabList,
     TestTabListCollapse,
@@ -12,6 +13,7 @@ import {
     TestTabListContentOverflow,
     TestTabListScroll,
     TestTabListWithCustomTabs,
+    TestTabListWithSurroundingText,
 } from './helpers';
 
 test.describe('TabList', {tag: '@TabList'}, () => {
@@ -207,5 +209,34 @@ test.describe('TabList', {tag: '@TabList'}, () => {
                 themes: ['light'],
             });
         });
+    });
+
+    test('tab titles are copied with the surrounding text', async ({mount, page}) => {
+        await mount(<TestTabListWithSurroundingText />);
+
+        const start = await page.getByText(textBeforeTabs).boundingBox();
+        const end = await page.getByText(textAfterTabs).boundingBox();
+
+        if (!start || !end) {
+            throw new Error('Surrounding text is not visible');
+        }
+
+        await page.mouse.move(start.x + 1, start.y + start.height / 2);
+        await page.mouse.down();
+        await page.mouse.move(end.x + end.width - 1, end.y + end.height / 2, {steps: 10});
+        await page.mouse.up();
+        await page.keyboard.press('ControlOrMeta+C');
+
+        const pasteTarget = page.getByRole('textbox', {name: 'Paste target'});
+        await pasteTarget.click();
+        await page.keyboard.press('ControlOrMeta+V');
+
+        await expect.poll(() => pasteTarget.inputValue()).toContain(textAfterTabs);
+
+        const pastedText = await pasteTarget.inputValue();
+
+        for (const tab of [tab1, tab2, tab3]) {
+            expect(pastedText).toContain(tab.title);
+        }
     });
 });

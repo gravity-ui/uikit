@@ -27,7 +27,7 @@ import {SelectCounter} from '../SelectCounter/SelectCounter';
 import './SelectControl.scss';
 
 type ControlProps = {
-    toggleOpen: () => void;
+    onOpenChange: NonNullable<SelectProps['onOpenChange']>;
     renderControl?: SelectRenderControl<HTMLElement, any>;
     renderCounter?: SelectRenderCounter;
     view: NonNullable<SelectProps['view']>;
@@ -65,7 +65,7 @@ type ControlProps = {
 
 export const SelectControl = React.forwardRef<HTMLButtonElement, ControlProps>((props, ref) => {
     const {
-        toggleOpen,
+        onOpenChange,
         clearValue,
         onKeyDown,
         renderControl,
@@ -129,9 +129,9 @@ export const SelectControl = React.forwardRef<HTMLButtonElement, ControlProps>((
                 e.currentTarget.focus();
             }
 
-            toggleOpen();
+            onOpenChange(!open, e?.nativeEvent, 'click');
         },
-        [toggleOpen],
+        [onOpenChange, open],
     );
 
     const disableButtonAnimation = React.useCallback(() => {

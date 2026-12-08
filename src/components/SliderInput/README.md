@@ -8,13 +8,13 @@
 import {SliderInput} from '@gravity-ui/uikit';
 ```
 
-`SliderInput` is a numeric control that combines a text field with a slider attached to its bottom edge: the user can either type an exact value or pick it by dragging the slider handle.
+`SliderInput` is a numeric control that combines a text field with a slider along its bottom edge. Users can type an exact value or select one by dragging the slider handle.
 
-The slider and form value use the canonical value. The field may temporarily show an off-grid or invalid draft; an allowed number is published immediately, while `Enter` or blur aligns a numeric draft to the nearest allowed value and restores invalid text to the canonical value.
+The field keeps what you type, including extra digits. The slider and form use the last accepted value. On `Enter` or blur, the field selects the nearest allowed number or restores the previous value for invalid text.
 
 ## Usage
 
-By default `SliderInput` is uncontrolled, use `defaultValue` to set the initial value:
+`SliderInput` is uncontrolled by default. Use `defaultValue` to set the initial value.
 
 <!--SANDBOX
 import {Box, SliderInput} from '@gravity-ui/uikit';
@@ -36,7 +36,7 @@ SANDBOX-->
 
 <!--/GITHUB_BLOCK-->
 
-To use it as a controlled component, pass `value` and update it in `onUpdate`:
+In controlled mode, pass `value` and update it in `onUpdate`.
 
 ```tsx
 const [value, setValue] = React.useState(50);
@@ -44,19 +44,21 @@ const [value, setValue] = React.useState(50);
 <SliderInput value={value} onUpdate={setValue} aria-label="Value" />;
 ```
 
-In a controlled component, `value` drives the slider and the form. While you type, the focused field keeps the draft even if the parent accepts earlier digits with a delay. On `Enter` or blur, the field restores the supplied `value` if the parent rejected the edit. A late acceptance after editing ends does not trigger `onUpdateComplete`. An unrelated external value cancels the active edit.
+`value` controls the slider and form value. While the field has focus, delayed updates from the parent preserve newer digits. If the parent rejects an edit, `Enter` or blur restores `value`. An unrelated change to `value` cancels the edit.
 
-`onUpdate` fires for each valid numeric value while the user interacts: on slider movement and on typing an allowed value. `onUpdateComplete` fires once when an accepted interaction ends with a changed value: on slider release, `Enter`, field blur, or keyup after a numeric keyboard step. It does not fire for a no-op, a value returned to its starting value, or the blur that follows `Enter`.
+`onUpdate` reports each allowed value as you type or move the slider.
 
-## Value domain
+`onUpdateComplete` fires once if the accepted value has changed since the edit began. Editing ends on `Enter`, blur, or release of the handle or a step key. Changes accepted later don't trigger the callback. Blur after `Enter` doesn't trigger it again.
 
-`min`, `max`, `step` and `marks` work the same way as in [Slider](https://github.com/gravity-ui/uikit/tree/main/src/components/Slider):
+## Allowed values
 
-- `step={null}` restricts the allowed values to the marks and the domain edges only;
-- `marks` accepts either the number of evenly distributed marks or an array of values;
-- values outside the domain (including `value` and `defaultValue`) are aligned to the nearest allowed value.
+`SliderInput` rounds `min`, `max`, `step` and values in the `marks` array to three decimal places. The smallest positive step is `0.001`.
 
-`markFormat` affects presentation only. Returning an empty string still keeps the corresponding mark selectable. Like the underlying `Slider` version, `SliderInput` does not guarantee support for steps of `1e-7` or smaller.
+- `SliderInput` rounds `value` and `defaultValue` to the nearest allowed value.
+- With `step={null}`, only marks and endpoints are selectable.
+- Set `marks` to a number to space that many marks evenly. As in `Slider`, marks use two decimal places unless a third is needed to preserve the bounds or keep adjacent marks distinct.
+
+`markFormat` changes only the label. Returning an empty string keeps the mark selectable.
 
 <!--SANDBOX
 import {Box, SliderInput} from '@gravity-ui/uikit';
@@ -80,19 +82,19 @@ SANDBOX-->
 
 ## Keyboard interaction
 
-The component renders two tab stops: the text field and the slider handle. If `min` equals `max`, only the text field is a tab stop.
+The text field and the slider handle are separate tab stops. If `min` equals `max`, only the text field is in the tab order.
 
-When the text field is focused:
+The following keys work when the text field has focus.
 
-- `ArrowUp`/`ArrowDown` move the value to the adjacent allowed value. When the field contains an unfinished draft that is a number, the step is taken from the typed number;
-- `Home`/`End` move it to `min`/`max`;
-- `Enter` commits the current draft, resolving it to the nearest allowed value.
+- `ArrowUp` and `ArrowDown` move to the next or previous allowed value. If the current draft is a number, the step starts from that number.
+- `Home` and `End` set the value to `min` and `max`, respectively.
+- `Enter` commits the current draft by selecting the nearest allowed value.
 
-The slider handle supports the regular `Slider` keyboard interaction.
+The slider handle supports the standard `Slider` keyboard controls.
 
 ## Size
 
-Use the `size` property to manage the `SliderInput` size. The default size is `m`.
+The `size` prop defaults to `m`.
 
 <!--SANDBOX
 import {Box, SliderInput} from '@gravity-ui/uikit';
@@ -122,9 +124,9 @@ SANDBOX-->
 
 ## States
 
-Use `disabled` to prevent any interaction and `validationState="invalid"` with an optional `errorMessage` to render the error state. Additional description can be provided with `note`.
+Set `disabled` to block interaction with both controls. Use `validationState="invalid"` for errors, `errorMessage` for optional error text, and `note` for a description.
 
-The external `aria-describedby`, `note`, and `errorMessage` descriptions are applied to both the field and slider handle; the wrapping group has no description. Use `controlProps` only for additional attributes and handlers of the visible text field.
+`aria-describedby`, `note`, and `errorMessage` describe both the field and the handle. The group has no description. `controlProps` adds attributes and handlers only to the visible field.
 
 <!--SANDBOX
 import {Box, SliderInput} from '@gravity-ui/uikit';
@@ -150,11 +152,13 @@ SANDBOX-->
 
 ## Usage in forms
 
-Pass `name` to use the component inside a form. Its hidden input is the only named field; it submits the last canonical value, even if `requestSubmit()` happens before blur. Pressing `Enter` commits the draft before native form submission. A disabled component is omitted from form data, while a component with `min === max` still submits its fixed value.
+Set `name` on `SliderInput` to submit its value. Only the hidden input receives the name. The form submits the fixed value when `min === max` and omits disabled controls.
 
-A synchronous submission from `onUpdate` or `controlProps.onChange` includes the value published by the current edit. An off-grid or invalid draft keeps the previous form value. After React processes the event, a controlled field follows its `value` prop.
+- Before blur, `requestSubmit()` sends the last accepted value. `Enter` confirms the edit before submission.
+- Submitting synchronously from `onUpdate` or `controlProps.onChange` sends the new allowed value. Invalid text or a number between allowed values leaves the form value unchanged.
+- After React handles the event, controlled inputs follow `value`.
 
-On native reset, the mount-time committed snapshot is normalized to the current domain and restored. If it differs from the current value, `onUpdate` fires, but `onUpdateComplete` does not. Reset cancellation via `event.preventDefault()` is not supported by the shared reset hook.
+A native reset restores the value from the first render, adjusted to the current allowed values. It triggers `onUpdate` only if the value changes and never triggers `onUpdateComplete`. The shared reset hook ignores `event.preventDefault()`.
 
 ```tsx
 <form>
@@ -164,40 +168,40 @@ On native reset, the mount-time committed snapshot is normalized to the current 
 
 ## Properties
 
-| Name             | Description                                                                                                   |             Type              | Default |
-| :--------------- | :------------------------------------------------------------------------------------------------------------ | :---------------------------: | :-----: |
-| autoComplete     | The control's `autocomplete` attribute                                                                        |      `boolean` `string`       |         |
-| autoFocus        | The control's `autofocus` attribute                                                                           |           `boolean`           |         |
-| className        | The control's wrapper class name                                                                              |           `string`            |         |
-| aria-describedby | IDs of elements that describe both the field and slider handle                                                |           `string`            |         |
-| aria-label       | Accessible label applied to both the field and slider handle                                                  |           `string`            |         |
-| aria-labelledby  | IDs of elements that label both the field and slider handle                                                   |           `string`            |         |
-| controlProps     | Additional HTML attributes and handlers of the visible field                                                  |   `SliderInputControlProps`   |         |
-| controlRef       | React ref provided to the visible input element                                                               | `React.Ref<HTMLInputElement>` |         |
-| defaultValue     | The control's default value, used when the component is not controlled                                        |           `number`            |  `min`  |
-| disabled         | Indicates that the user cannot interact with the control                                                      |           `boolean`           | `false` |
-| endContent       | The user's node rendered after the input node                                                                 |       `React.ReactNode`       |         |
-| errorMessage     | Error content shown under the control when `validationState` is `"invalid"`                                   |       `React.ReactNode`       |         |
-| form             | The associated form element                                                                                   |           `string`            |         |
-| id               | The control's `id` attribute                                                                                  |           `string`            |         |
-| label            | Help text rendered to the left of the input node                                                              |           `string`            |         |
-| marks            | Text marks under the slider: the amount of marks or an array of values. `0` or an empty array hides all marks |      `number` `number[]`      |   `2`   |
-| markFormat       | Formatter for the mark's displayed value                                                                      |  `(value: number) => string`  |         |
-| max              | The maximum value of the component                                                                            |           `number`            |  `100`  |
-| min              | The minimum value of the component                                                                            |           `number`            |   `0`   |
-| name             | The name of the form field, a single canonical value is submitted                                             |           `string`            |         |
-| note             | An optional element rendered under the control                                                                |       `React.ReactNode`       |         |
-| onBlur           | Fires when focus leaves the whole control (both the field and the slider)                                     |   `(e: FocusEvent) => void`   |         |
-| onFocus          | Fires when focus enters the control                                                                           |   `(e: FocusEvent) => void`   |         |
-| onUpdate         | Fires when the committed value is changed by the user                                                         |   `(value: number) => void`   |         |
-| onUpdateComplete | Fires when an interaction ends with a changed value: slider release, `Enter`, field blur, keyboard steps      |   `(value: number) => void`   |         |
-| placeholder      | The text that appears in the control when it has no value set                                                 |           `string`            |         |
-| qa               | `data-qa` HTML attribute, used for testing                                                                    |           `string`            |         |
-| ref              | React ref provided to the wrapper element                                                                     |  `React.Ref<HTMLDivElement>`  |         |
-| size             | The size of the control                                                                                       |   `"s"` `"m"` `"l"` `"xl"`    |  `"m"`  |
-| startContent     | The user's node rendered before the input node                                                                |       `React.ReactNode`       |         |
-| step             | Value to be added or subtracted on each step. Can be set to `null` to make `marks` act as steps               |        `number` `null`        |   `1`   |
-| style            | The control's wrapper style                                                                                   |     `React.CSSProperties`     |         |
-| tabIndex         | The control's `tabIndex` attribute, applied to both the field and the slider handle                           |           `number`            |         |
-| validationState  | Validation state                                                                                              |          `"invalid"`          |         |
-| value            | The value of the control, makes the component controlled                                                      |           `number`            |         |
+| Name             | Description                                                                                   |             Type              | Default |
+| :--------------- | :-------------------------------------------------------------------------------------------- | :---------------------------: | :-----: |
+| autoComplete     | The control's `autocomplete` attribute                                                        |      `boolean` `string`       |         |
+| autoFocus        | The control's `autofocus` attribute                                                           |           `boolean`           |         |
+| className        | The control's wrapper class name                                                              |           `string`            |         |
+| aria-describedby | IDs of elements that describe both the field and slider handle                                |           `string`            |         |
+| aria-label       | Accessible label applied to both the field and slider handle                                  |           `string`            |         |
+| aria-labelledby  | IDs of elements that label both the field and slider handle                                   |           `string`            |         |
+| controlProps     | Additional HTML attributes and handlers of the visible field                                  |   `SliderInputControlProps`   |         |
+| controlRef       | React ref provided to the visible input element                                               | `React.Ref<HTMLInputElement>` |         |
+| defaultValue     | Initial value in uncontrolled mode                                                            |           `number`            |  `min`  |
+| disabled         | Disables the field and slider                                                                 |           `boolean`           | `false` |
+| endContent       | The user's node rendered after the input node                                                 |       `React.ReactNode`       |         |
+| errorMessage     | Error content shown under the control when `validationState` is `"invalid"`                   |       `React.ReactNode`       |         |
+| form             | The associated form element                                                                   |           `string`            |         |
+| id               | The control's `id` attribute                                                                  |           `string`            |         |
+| label            | Help text rendered to the left of the input node                                              |           `string`            |         |
+| marks            | Number of marks below the slider or an array of values. `0` or an empty array hides all marks |      `number` `number[]`      |   `2`   |
+| markFormat       | Formats the mark label                                                                        |  `(value: number) => string`  |         |
+| max              | The maximum value of the component                                                            |           `number`            |  `100`  |
+| min              | The minimum value of the component                                                            |           `number`            |   `0`   |
+| name             | Form field name. The form submits one accepted value                                          |           `string`            |         |
+| note             | An optional element rendered under the control                                                |       `React.ReactNode`       |         |
+| onBlur           | Fires when focus leaves the entire component                                                  |   `(e: FocusEvent) => void`   |         |
+| onFocus          | Fires when focus enters the control                                                           |   `(e: FocusEvent) => void`   |         |
+| onUpdate         | Fires when the user types or selects a new allowed value                                      |   `(value: number) => void`   |         |
+| onUpdateComplete | Fires when an edit ends with a changed value                                                  |   `(value: number) => void`   |         |
+| placeholder      | Text shown when the field is empty                                                            |           `string`            |         |
+| qa               | `data-qa` HTML attribute, used for testing                                                    |           `string`            |         |
+| ref              | React ref provided to the wrapper element                                                     |  `React.Ref<HTMLDivElement>`  |         |
+| size             | The size of the control                                                                       |   `"s"` `"m"` `"l"` `"xl"`    |  `"m"`  |
+| startContent     | The user's node rendered before the input node                                                |       `React.ReactNode`       |         |
+| step             | Step size. Set to `null` to use `marks` as steps                                              |        `number` `null`        |   `1`   |
+| style            | The control's wrapper style                                                                   |     `React.CSSProperties`     |         |
+| tabIndex         | `tabIndex` for both the field and the handle                                                  |           `number`            |         |
+| validationState  | Validation state                                                                              |          `"invalid"`          |         |
+| value            | Value in controlled mode                                                                      |           `number`            |         |

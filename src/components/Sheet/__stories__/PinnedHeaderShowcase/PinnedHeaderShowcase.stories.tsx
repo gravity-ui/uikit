@@ -7,7 +7,7 @@ import {Menu, MenuItem} from '../../../Menu';
 import {cn} from '../../../utils/cn';
 import {Sheet} from '../../Sheet';
 import type {SheetProps} from '../../Sheet';
-import {PINNED_HEADER_LIST_QA} from '../constants';
+import {PINNED_HEADER_SCROLLER_QA} from '../constants';
 
 import './PinnedHeaderShowcase.scss';
 
@@ -51,7 +51,7 @@ export const PinnedHeader: StoryFn<SheetProps> = (args) => {
                     onUpdate={setSearch}
                     controlProps={{'aria-label': 'Search projects'}}
                 />
-                <div className={b('list')} data-qa={PINNED_HEADER_LIST_QA}>
+                <div className={b('list')} data-qa={PINNED_HEADER_SCROLLER_QA}>
                     <Menu inline aria-label="Projects">
                         {projects.map((project) => (
                             <MenuItem key={project}>{project}</MenuItem>

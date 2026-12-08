@@ -1,2 +1,2 @@
 export const DEFAULT_SHEET_QA = 'default-sheet-qa';
-export const PINNED_HEADER_LIST_QA = 'pinned-header-list-qa';
+export const PINNED_HEADER_SCROLLER_QA = 'pinned-header-scroller-qa';

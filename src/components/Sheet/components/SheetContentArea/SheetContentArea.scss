@@ -19,9 +19,6 @@ $block: '.#{variables.$ns}sheet-content-area';
     }
 
     &__margin-box {
-        // The bound passes down to the content: a content laid out as a flex column can shrink
-        // a part of itself to scroll on its own. A block content does not shrink and is scrolled
-        // by the sheet
         box-sizing: border-box;
         display: flex;
         flex-direction: column;

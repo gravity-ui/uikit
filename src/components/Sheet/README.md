@@ -35,8 +35,8 @@ const SheetExample = () => {
 ## Keep part of the content in place
 
 The sheet scrolls its content as a whole. To keep the title and the controls above a long list in
-place while the list scrolls, lay the content out as a flex column with `contentClassName` and let
-the list scroll on its own. Everything above the list stays visible, and the sheet can still be
+place while the list scrolls, lay the content out as a flex column with `contentClassName` and give
+the list a scroll of its own. Everything above the list stays visible, and the sheet can still be
 pulled down by it. A swipe down on a scrolled list scrolls it back to the top first, and only then
 moves the sheet.
 

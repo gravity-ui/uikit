@@ -3,7 +3,7 @@ import {createSmokeScenarios} from '@gravity-ui/playwright-tools/component-tests
 import {expect, test} from '~playwright/core';
 
 import type {SheetProps} from '../Sheet';
-import {DEFAULT_SHEET_QA, PINNED_HEADER_LIST_QA} from '../__stories__/constants';
+import {DEFAULT_SHEET_QA, PINNED_HEADER_SCROLLER_QA} from '../__stories__/constants';
 import {SheetQa} from '../constants';
 
 import {hideTopBarCases, titleCases} from './cases';
@@ -138,7 +138,7 @@ test.describe('Sheet', {tag: '@Sheet'}, () => {
             const contentArea = page.getByTestId(SheetQa.CONTENT_AREA);
             const title = page.getByTestId(SheetQa.TITLE);
             const search = page.getByRole('textbox', {name: 'Search projects'});
-            const list = page.getByTestId(PINNED_HEADER_LIST_QA);
+            const list = page.getByTestId(PINNED_HEADER_SCROLLER_QA);
 
             await expect
                 .poll(async () => (await contentArea.boundingBox())?.height)
@@ -170,7 +170,7 @@ test.describe('Sheet', {tag: '@Sheet'}, () => {
             const contentArea = page.getByTestId(SheetQa.CONTENT_AREA);
             const title = page.getByTestId(SheetQa.TITLE);
             const search = page.getByRole('textbox', {name: 'Search projects'});
-            const list = page.getByTestId(PINNED_HEADER_LIST_QA);
+            const list = page.getByTestId(PINNED_HEADER_SCROLLER_QA);
             const getContentAreaHeight = async () => (await contentArea.boundingBox())?.height;
 
             await expect.poll(getContentAreaHeight).toBe(MAX_CONTENT_HEIGHT);

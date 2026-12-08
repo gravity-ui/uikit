@@ -5,7 +5,7 @@ import {Box, Flex} from '../../layout';
 import {getTabsMock} from '../__stories__/getTabsMock';
 import type {TabListProps} from '../types';
 
-import {panel1qa, panel2qa, tab1, tab2} from './constants';
+import {panel1qa, panel2qa, tab1, tab2, tab3, textAfterTabs, textBeforeTabs} from './constants';
 
 export const ControlledTabs = ({value}: {value?: string}) => {
     const [stateValue, setStateValue] = React.useState(value);
@@ -55,7 +55,7 @@ export const TestTabListScroll = () => {
     const [value, setValue] = React.useState('active');
 
     return (
-        <Flex direction="column" gap="3" width={800} spacing={{py: 10}}>
+        <Flex direction="column" gap="spacing-3" width="800px" paddingBlock="spacing-10">
             <h4>contentOverflow scroll</h4>
             <Box style={{width: 450}}>
                 <TestTabList value={value} onUpdate={setValue} contentOverflow="scroll" />
@@ -68,7 +68,7 @@ export const TestTabListCollapse = () => {
     const [value, setValue] = React.useState('active');
 
     return (
-        <Flex direction="column" gap="3" width={800} spacing={{py: 10}}>
+        <Flex direction="column" gap="spacing-3" width="800px" paddingBlock="spacing-10">
             <h4>contentOverflow collapse</h4>
             <Box style={{width: 450}}>
                 <TestTabList value={value} onUpdate={setValue} contentOverflow="collapse" />
@@ -81,7 +81,7 @@ export const TestTabListCollapseSelectedAsTrigger = () => {
     const [value, setValue] = React.useState('active');
 
     return (
-        <Flex direction="column" gap="3" width={800} spacing={{py: 10}}>
+        <Flex direction="column" gap="spacing-3" width="800px" paddingBlock="spacing-10">
             <h4>contentOverflow collapse — selected tab as trigger</h4>
             {/* Width is too narrow for even 1 tab + More button */}
             <Box style={{width: 120}}>
@@ -97,7 +97,7 @@ export const TestTabListContentOverflow = ({
     ...props
 }: Partial<TabListProps> & {title: string; listToOpenQa: string}) => {
     return (
-        <Flex direction="column" gap="3" width={800} spacing={{py: 10}}>
+        <Flex direction="column" gap="spacing-3" width="800px" paddingBlock="spacing-10">
             <h4>{title}</h4>
 
             <Box style={{width: 500}}>
@@ -112,5 +112,24 @@ export const TestTabListContentOverflow = ({
                 <TestTabList {...props} contentOverflow="collapse" qa={listToOpenQa} />
             </Box>
         </Flex>
+    );
+};
+
+export const TestTabListWithSurroundingText = () => {
+    const [value, setValue] = React.useState(tab1.value);
+
+    return (
+        <div>
+            <p>{textBeforeTabs}</p>
+            <TabList value={value} onUpdate={setValue}>
+                <Tab value={tab1.value}>{tab1.title}</Tab>
+                <Tab value={tab2.value}>{tab2.title}</Tab>
+                <Tab value={tab3.value} disabled>
+                    {tab3.title}
+                </Tab>
+            </TabList>
+            <p>{textAfterTabs}</p>
+            <textarea aria-label="Paste target" />
+        </div>
     );
 };

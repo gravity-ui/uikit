@@ -2,33 +2,45 @@
 @use '../variables.scss';
 @use './variables.scss' as control-variables;
 
-@mixin input-control($size) {
-    --_--input-control-border-width: var(
-        --g-text-input-border-width,
-        var(--g-text-area-border-width, #{control-variables.$border-width})
-    );
+@property --_--control-border-width {
+    syntax: '<length>';
+    inherits: false;
+    initial-value: #{control-variables.$border-width};
+}
+
+@mixin input-control($size, $kind) {
+    --_--control-border-width: var(--g-#{$kind}-border-width, #{control-variables.$border-width});
+
+    height: var(--_--height);
+    padding-block: var(--_--padding-block);
+    padding-inline: var(--_--padding-inline);
+
     @if $size == 's' {
         @include mixins.text-body-short;
 
-        height: calc(#{variables.$s-height} - var(--_--input-control-border-width) * 2);
-        padding: 3px 8px;
+        --_--height: calc(#{variables.$height-s} - var(--_--control-border-width) * 2);
+        --_--padding-block: calc((var(--_--height) - 1lh) / 2);
+        --_--padding-inline: 8px;
     }
     @if $size == 'm' {
         @include mixins.text-body-short;
 
-        height: calc(#{variables.$m-height} - var(--_--input-control-border-width) * 2);
-        padding: 5px 8px;
+        --_--height: calc(#{variables.$height-m} - var(--_--control-border-width) * 2);
+        --_--padding-block: calc((var(--_--height) - 1lh) / 2);
+        --_--padding-inline: 8px;
     }
     @if $size == 'l' {
         @include mixins.text-body-short;
 
-        height: calc(#{variables.$l-height} - var(--_--input-control-border-width) * 2);
-        padding: 9px 12px;
+        --_--height: calc(#{variables.$height-l} - var(--_--control-border-width) * 2);
+        --_--padding-block: calc((var(--_--height) - 1lh) / 2);
+        --_--padding-inline: 12px;
     }
     @if $size == 'xl' {
         @include mixins.text-body-2;
 
-        height: calc(#{variables.$xl-height} - var(--_--input-control-border-width) * 2);
-        padding: 11px 12px;
+        --_--height: calc(#{variables.$height-xl} - var(--_--control-border-width) * 2);
+        --_--padding-block: calc((var(--_--height) - 1lh) / 2);
+        --_--padding-inline: 12px;
     }
 }

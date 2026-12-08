@@ -133,7 +133,7 @@ SANDBOX-->
 
 ### Контрастная кнопка (`contrast`)
 
-Кнопки `normal-contrast`, `outline-contrast` и `flat-contrast` выделяют действия на фоне сложного фона, например, на баннере или фоне с инверсией.
+`contrast` — тёмная в светлой теме и светлая в тёмной. `contrast-inverted` меняет эти цвета местами. `contrast-light` остаётся светлой, а `contrast-dark` — тёмной в обеих темах.
 
 <!--SANDBOX
 import {Button} from '@gravity-ui/uikit'
@@ -150,9 +150,10 @@ const containerStyle: CSSProperties = {
 export default function () {
     return (
         <div style={containerStyle}>
-            <Button view="normal-contrast" size="l">Normal Contrast</Button>
-            <Button view="outlined-contrast" size="l">Outlined Contrast</Button>
-            <Button view="flat-contrast" size="l">Flat Contrast</Button>
+            <Button view="contrast" size="l">Contrast</Button>
+            <Button view="contrast-inverted" size="l">Contrast Inverted</Button>
+            <Button view="contrast-light" size="l">Contrast Light</Button>
+            <Button view="contrast-dark" size="l">Contrast Dark</Button>
         </div>
     )
 }
@@ -161,16 +162,26 @@ SANDBOX-->
 <!--GITHUB_BLOCK-->
 
 ```tsx
-<Button view="normal-contrast" size="l">Normal Contrast</Button>
-<Button view="outlined-contrast" size="l">Outlined Contrast</Button>
-<Button view="flat-contrast" size="l">Flat Contrast</Button>
+<Button view="contrast" size="l">Contrast</Button>
+<Button view="contrast-inverted" size="l">Contrast Inverted</Button>
+<Button view="contrast-light" size="l">Contrast Light</Button>
+<Button view="contrast-dark" size="l">Contrast Dark</Button>
 ```
 
 <!--/GITHUB_BLOCK-->
 
 ## Иконки
 
-Чтобы добавить иконку в `Button`, используйте компонент [`Icon`](../Icon), который представляет собой обертку для SVG-файлов.
+Чтобы добавить иконку в `Button`, используйте компонент [`Icon`](../Icon), который представляет собой обертку для SVG-файлов. Размер иконки выбирается автоматически в соответствии с размером `Button`. Чтобы его переопределить, явно задайте `size`, `width` или `height` компонента `Icon`.
+
+Чтобы задать размер кастомной иконки в соответствии с размером `Button`, используйте render function компонента `Button.Icon`:
+
+```tsx
+<Button size="l">
+  <Button.Icon>{({size}) => <CustomIcon size={size} />}</Button.Icon>
+  Действие
+</Button>
+```
 
 <!--SANDBOX
 import {Gear} from '@gravity-ui/icons';
@@ -180,20 +191,20 @@ export default function () {
     return (
         <>
             <Button view="outlined" size="l">
-                <Icon data={Gear} size={18} />
+                <Icon data={Gear} />
                 Start
             </Button>
             <Button view="outlined" size="l">
                 End
-                <Icon data={Gear} size={18} />
+                <Icon data={Gear} />
             </Button>
             <Button view="outlined" size="l">
-                <Icon data={Gear} size={18} />
+                <Icon data={Gear} />
                 Both
-                <Icon data={Gear} size={18} />
+                <Icon data={Gear} />
             </Button>
             <Button view="outlined" size="l">
-                <Icon data={Gear} size={18} />
+                <Icon data={Gear} />
             </Button>
         </>
     );
@@ -204,21 +215,21 @@ SANDBOX-->
 
 ```tsx
 <Button view="outlined" size="l">
-    <Icon data={Gear} size={18} />
+    <Icon data={Gear} />
     Start
 </Button>
 <Button view="outlined" size="l">
     End
-    <Icon data={Gear} size={18} />
+    <Icon data={Gear} />
 </Button>
 <Button view="outlined" size="l">
-    <Icon data={Gear} size={18} />
+    <Icon data={Gear} />
     Both
-    <Icon data={Gear} size={18} />
+    <Icon data={Gear} />
 </Button>
 <Button view="outlined" size="l">
     No text:
-    <Icon data={Gear} size={18} />
+    <Icon data={Gear} />
 </Button>
 ```
 

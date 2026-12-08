@@ -3,86 +3,26 @@
 import * as React from 'react';
 
 import {useDefaultProps} from '../theme/useDefaultProps';
-import type {DOMProps, QAProps} from '../types';
 import {block} from '../utils/cn';
 import {isIcon, isSvg} from '../utils/common';
 import {eventBroker} from '../utils/event-broker';
 import {getLinkRelWithFallback} from '../utils/getLinkRelWithFallback';
 import {isOfType} from '../utils/isOfType';
-import type {
-    PolymorphicComponentProps,
-    PolymorphicCustomElementType,
-    PolymorphicOverloadProps,
-} from '../utils/polymorphic';
+import type {PolymorphicOverloadProps} from '../utils/polymorphic';
 import {isPolymorphicComponentProps} from '../utils/polymorphic';
 
-import {ButtonIcon, getIconSide} from './ButtonIcon';
-import type {BUTTON_VIEWS} from './constants';
+import {ButtonIcon} from './ButtonIcon';
+import {ButtonIconSizeContext} from './ButtonIconSizeContext';
+import {BUTTON_ICON_SIZE_MAP} from './constants';
+import type {
+    ButtonButtonProps,
+    ButtonComponentProps,
+    ButtonCustomElementType,
+    ButtonLinkProps,
+    ButtonProps,
+} from './types';
 
 import './Button.scss';
-
-export type ButtonView = (typeof BUTTON_VIEWS)[number];
-
-export type ButtonSize = 'xs' | 's' | 'm' | 'l' | 'xl';
-
-export type ButtonPin =
-    | 'round-round'
-    | 'brick-brick'
-    | 'clear-clear'
-    | 'circle-circle'
-    | 'round-brick'
-    | 'brick-round'
-    | 'round-clear'
-    | 'clear-round'
-    | 'brick-clear'
-    | 'clear-brick'
-    | 'circle-brick'
-    | 'brick-circle'
-    | 'circle-clear'
-    | 'clear-circle';
-
-export type ButtonWidth = 'auto' | 'max';
-
-export interface ButtonCommonProps extends QAProps, DOMProps {
-    view?: ButtonView;
-    size?: ButtonSize;
-    pin?: ButtonPin;
-    selected?: boolean;
-    disabled?: boolean;
-    loading?: boolean;
-    width?: ButtonWidth;
-    children?: React.ReactNode;
-}
-
-export interface ButtonButtonProps
-    extends ButtonCommonProps,
-        Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'disabled' | 'style'> {
-    component?: never;
-    href?: never;
-    /**
-     * @deprecated Use additional props at the root
-     */
-    extraProps?: React.ButtonHTMLAttributes<HTMLButtonElement>;
-}
-
-export interface ButtonLinkProps
-    extends ButtonCommonProps,
-        Omit<React.AnchorHTMLAttributes<HTMLAnchorElement>, 'style'> {
-    component?: never;
-    href: string;
-    /**
-     * @deprecated Use additional props at the root
-     */
-    extraProps?: React.AnchorHTMLAttributes<HTMLAnchorElement>;
-}
-
-export type ButtonComponentProps<T extends Exclude<ButtonCustomElementType, undefined>> =
-    PolymorphicComponentProps<ButtonCommonProps, T> & {
-        /**
-         * @deprecated Use additional props at the root
-         */
-        extraProps?: React.ComponentPropsWithoutRef<T>;
-    };
 
 function isButtonComponentProps<T extends ButtonCustomElementType>(
     p: ButtonProps<T>,
@@ -91,13 +31,6 @@ function isButtonComponentProps<T extends ButtonCustomElementType>(
         p,
     );
 }
-
-export type ButtonCustomElementType = PolymorphicCustomElementType;
-
-export type ButtonProps<T extends ButtonCustomElementType = undefined> =
-    | ButtonLinkProps
-    | ButtonButtonProps
-    | ButtonComponentProps<Exclude<T, undefined>>;
 
 const b = block('button');
 
@@ -118,7 +51,6 @@ const _Button = React.forwardRef(function Button<T extends ButtonCustomElementTy
         loading = false,
         width,
         children,
-        extraProps,
         qa,
         onClickCapture,
         // service prop, must not be forwarded to the rendered element via `...rest`
@@ -161,8 +93,13 @@ const _Button = React.forwardRef(function Button<T extends ButtonCustomElementTy
         ),
         'data-qa': qa,
         // Always set a tabIndex so that Safari allows focusing native buttons
-        tabIndex: rest.tabIndex ?? extraProps?.tabIndex ?? (disabled ? undefined : 0),
+        tabIndex: rest.tabIndex ?? (disabled ? undefined : 0),
     };
+    const content = (
+        <ButtonIconSizeContext.Provider value={BUTTON_ICON_SIZE_MAP[size]}>
+            {prepareChildren(children)}
+        </ButtonIconSizeContext.Provider>
+    );
 
     if (isButtonComponentProps(props)) {
         return React.createElement(
@@ -170,12 +107,11 @@ const _Button = React.forwardRef(function Button<T extends ButtonCustomElementTy
             {
                 role: 'button',
                 ...rest,
-                ...extraProps,
                 ...commonProps,
                 ref: ref,
                 'aria-disabled': disabled ?? undefined,
             },
-            prepareChildren(children),
+            content,
         );
     }
 
@@ -183,13 +119,12 @@ const _Button = React.forwardRef(function Button<T extends ButtonCustomElementTy
         return (
             <a
                 {...(rest as Pick<typeof props, keyof typeof rest>)}
-                {...(extraProps as (typeof props)['extraProps'])}
                 {...commonProps}
                 ref={ref as React.Ref<HTMLAnchorElement>}
                 rel={getLinkRelWithFallback(props)}
                 aria-disabled={disabled ?? undefined}
             >
-                {prepareChildren(children)}
+                {content}
             </a>
         );
     }
@@ -197,14 +132,13 @@ const _Button = React.forwardRef(function Button<T extends ButtonCustomElementTy
     return (
         <button
             {...(rest as Pick<typeof props, keyof typeof rest>)}
-            {...(extraProps as (typeof props)['extraProps'])}
             {...commonProps}
             ref={ref as React.Ref<HTMLButtonElement>}
             type={props.type || 'button'}
             disabled={disabled || loading}
             aria-pressed={selected}
         >
-            {prepareChildren(children)}
+            {content}
         </button>
     );
 }) as <T extends ButtonCustomElementType, P extends ButtonProps<T>>(
@@ -269,7 +203,7 @@ function prepareChildren(children: React.ReactNode) {
                         });
                     } else {
                         startIcon = React.cloneElement(item, {
-                            className: b('icon', {side: getIconSide(side)}, item.props.className),
+                            className: b('icon', {side}, item.props.className),
                         });
                     }
                 } else if (!endIcon && content.length !== 0) {
@@ -287,7 +221,7 @@ function prepareChildren(children: React.ReactNode) {
                         });
                     } else {
                         endIcon = React.cloneElement(item, {
-                            className: b('icon', {side: getIconSide(side)}, item.props.className),
+                            className: b('icon', {side}, item.props.className),
                         });
                     }
                 }

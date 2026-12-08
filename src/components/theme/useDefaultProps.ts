@@ -1,13 +1,13 @@
 import * as React from 'react';
 
-import type {ComponentDefaultPropsMap} from './PrivateDefaultPropsProvider';
-import {PrivateDefaultPropsContext} from './PrivateDefaultPropsProvider';
+import type {DefaultPropsMap} from './DefaultPropsProvider';
+import {DefaultPropsContext} from './DefaultPropsProvider';
 
-export function useDefaultProps<K extends keyof ComponentDefaultPropsMap, T extends object>(
-    componentName: K,
-    componentProps: T,
-): T {
-    const ctx = React.useContext(PrivateDefaultPropsContext);
+export function useDefaultProps<
+    K extends keyof DefaultPropsMap,
+    T extends NonNullable<DefaultPropsMap[K]>,
+>(componentName: K, componentProps: T): T {
+    const ctx = React.useContext(DefaultPropsContext);
     const defaultProps = ctx[componentName];
 
     if (!defaultProps) {

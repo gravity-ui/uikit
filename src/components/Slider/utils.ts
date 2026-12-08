@@ -3,31 +3,6 @@ import type {SliderProps as RcSliderProps} from 'rc-slider';
 import {CLEAR_MARK_STYLE} from './constants';
 import type {SliderInnerState, SliderProps} from './types';
 
-const MIN_SUPPORTED_STEP = 1e-7;
-
-export function needsSliderStepNormalization(min: number, step: number) {
-    return step > MIN_SUPPORTED_STEP && (step < 1e-6 || (min !== 0 && Math.abs(min) < 1e-6));
-}
-
-export function getSliderStepValue(offset: number, min: number, max: number, step: number) {
-    if (!needsSliderStepNormalization(min, step)) {
-        // Match rc-slider's own rounding whenever the underlying domain is passed through.
-        const digits = [min, max, step].map((point) => String(point).split('.')[1]?.length ?? 0);
-        return Number((min + offset).toFixed(Math.min(100, Math.max(...digits))));
-    }
-
-    const decimalPlaces = (point: number) => {
-        const [mantissa, exponent = '0'] = String(point).split('e');
-        const digits = (mantissa.split('.')[1]?.length ?? 0) - Number(exponent);
-        return Math.min(100, Math.max(0, digits));
-    };
-    const stepPrecision = decimalPlaces(step);
-    const precision = Math.max(stepPrecision, decimalPlaces(min));
-    // Round the multiple of step before adding min: 3 * 0.1 must still mean 0.3 on an offset grid.
-    const stepOffset = Number(offset.toFixed(stepPrecision));
-    return Number((min + stepOffset).toFixed(precision));
-}
-
 function prepareSingleValue({value, min, max}: {value?: number; min: number; max: number}) {
     if (typeof value === 'undefined' || value < min) {
         return min;
@@ -72,10 +47,12 @@ export function calculateMarksArray({
     count = 0,
     max,
     min,
+    round = (value) => Math.round(value * 100) / 100,
 }: {
     min: number;
     max: number;
     count?: number;
+    round?: (value: number) => number;
 }) {
     if (!count) {
         return [];
@@ -86,14 +63,14 @@ export function calculateMarksArray({
 
     if (count === 1) {
         const step = Math.abs(max - min) / 2;
-        return [Math.round((min + step) * 100) / 100];
+        return [round(min + step)];
     }
     if (count > 2) {
         const points = [];
         const step = Math.abs(max - min) / (count - 1);
 
         for (let i = 0; i < count; i++) {
-            points.push(Math.round((min + step * i) * 100) / 100);
+            points.push(round(min + step * i));
         }
         return points;
     }

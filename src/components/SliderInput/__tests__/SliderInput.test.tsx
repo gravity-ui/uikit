@@ -341,14 +341,12 @@ describe('SliderInput', () => {
     });
 
     it.each([
-        {min: 0, max: 0.00001, step: 0.000001, first: 1e-6, second: 2e-6},
-        {min: 0, max: 1, step: 5e-7, first: 5e-7, second: 1e-6},
+        {min: 0, max: 0.003, step: 0.001, first: 0.001, second: 0.002},
+        {min: 0, max: 1, step: 5e-7, first: 0.001, second: 0.002},
+        {min: -0.0016, max: 1, step: 0.0016, first: 0, second: 0.002},
+        {min: 0.0006, max: 1, step: 0.1, first: 0.101, second: 0.201},
         {min: 2e15, max: 2e15 + 10, step: 1, first: 2e15 + 1, second: 2e15 + 2},
-        {min: 5e-7, max: 1, step: 1e-6, first: 1.5e-6, second: 2.5e-6},
-        {min: 1e-7, max: 10, step: 1, first: 1.0000001, second: 2.0000001},
-        {min: 1e-13, max: 1, step: 0.1, first: 0.1000000000001, second: 0.2000000000001},
-        {min: 1e-7, max: 1e308, step: 1, first: 1.0000001, second: 2.0000001},
-        {min: 5e-7, max: 1e308, step: 5e-7, first: 1e-6, second: 1.5e-6},
+        {min: 5e-7, max: 1e308, step: 5e-7, first: 0.001, second: 0.002},
     ])(
         'advances one step of $step from $min with either control',
         ({min, max, step, first, second}) => {
@@ -383,7 +381,7 @@ describe('SliderInput', () => {
         expect(getSlider()).toHaveAttribute('aria-valuenow', '0.3');
     });
 
-    it('matches Slider rounding when a regular grid has a high-precision maximum', () => {
+    it('rounds the maximum and keeps the field, slider and form aligned', () => {
         render(
             <form aria-label="Example form">
                 <SliderInput
@@ -397,13 +395,14 @@ describe('SliderInput', () => {
         fireEvent.keyDown(getInput(), {key: 'ArrowUp'});
 
         const handleValue = getSlider().getAttribute('aria-valuenow');
-        expect(Number(handleValue)).toBeCloseTo(0.3, 15);
+        expect(handleValue).toBe('0.3');
+        expect(getSlider()).toHaveAttribute('aria-valuemax', '0.367');
         expect(getInput()).toHaveValue(handleValue);
         const form = screen.getByRole<HTMLFormElement>('form', {name: 'Example form'});
         expect(new FormData(form).get('amount')).toBe(handleValue);
     });
 
-    it('normalizes scientific-notation steps consistently with Slider', () => {
+    it('collapses a range whose bounds round to the same thousandth', () => {
         render(
             <form aria-label="Example form">
                 <SliderInput
@@ -418,12 +417,81 @@ describe('SliderInput', () => {
         );
 
         expect(getInput()).toHaveValue('0');
+        expect(getSlider()).toHaveAttribute('aria-disabled', 'true');
         expect(getSlider()).toHaveAttribute('aria-valuenow', '0');
         expect(
             new FormData(screen.getByRole<HTMLFormElement>('form', {name: 'Example form'})).get(
                 'amount',
             ),
         ).toBe('0');
+    });
+
+    it.each(['Enter', 'blur'])('rounds a typed decimal to thousandths on %s', (end) => {
+        const onUpdate = jest.fn();
+        const onUpdateComplete = jest.fn();
+        render(
+            <form aria-label="Amount">
+                <SliderInput
+                    name="amount"
+                    defaultValue={0.1236}
+                    step={0.001}
+                    onUpdate={onUpdate}
+                    onUpdateComplete={onUpdateComplete}
+                />
+            </form>,
+        );
+        const form = screen.getByRole<HTMLFormElement>('form');
+        expect(getInput()).toHaveValue('0.124');
+        fireEvent.change(getInput(), {target: {value: '0,4567'}});
+        expect(getInput()).toHaveValue('0,4567');
+        expect(new FormData(form).get('amount')).toBe('0.124');
+        expect(onUpdate).not.toHaveBeenCalled();
+        if (end === 'Enter') {
+            fireEvent.keyDown(getInput(), {key: 'Enter'});
+        } else {
+            fireEvent.blur(getInput());
+        }
+        expect(getInput()).toHaveValue('0.457');
+        expect(getSlider()).toHaveAttribute('aria-valuenow', '0.457');
+        expect(new FormData(form).get('amount')).toBe('0.457');
+        expect(onUpdate.mock.calls).toEqual([[0.457]]);
+        expect(onUpdateComplete.mock.calls).toEqual([[0.457]]);
+    });
+
+    it.each([
+        {min: 0, max: 100, marks: 4, next: '33.33'},
+        {min: 0.001, max: 0.003, marks: 1, next: '0.002'},
+        {min: 0, max: 0.01, marks: 3, next: '0.005'},
+        {min: 0.001, max: 0.101, marks: 3, next: '0.051'},
+    ])('steps to the first automatic mark at $next', ({min, max, marks, next}) => {
+        render(<SliderInput min={min} max={max} step={null} marks={marks} />);
+
+        pressArrowRight();
+
+        expect(getInput()).toHaveValue(next);
+        expect(getSlider()).toHaveAttribute('aria-valuenow', next);
+    });
+
+    it('rounds and deduplicates marks before aligning a controlled value', () => {
+        const markFormat = jest.fn(String);
+        const onUpdate = jest.fn();
+        render(
+            <SliderInput
+                min={-0.0006}
+                max={1}
+                step={null}
+                marks={[0.1239, 0.1241, 0.5678]}
+                markFormat={markFormat}
+                value={0.1239}
+                onUpdate={onUpdate}
+            />,
+        );
+        expect(getSlider()).toHaveAttribute('aria-valuemin', '-0.001');
+        expect(getInput()).toHaveValue('0.124');
+        expect(screen.getAllByText('0.124')).toHaveLength(1);
+        expect(markFormat).toHaveBeenCalledWith(0.568);
+        pressArrowRight();
+        expect(onUpdate.mock.calls).toEqual([[0.568]]);
     });
 
     it('resolves a tie between a mark and a step like Slider', () => {

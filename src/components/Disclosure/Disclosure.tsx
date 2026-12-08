@@ -5,6 +5,7 @@ import * as React from 'react';
 import {useDefaultProps} from '../theme/useDefaultProps';
 import type {QAProps} from '../types';
 import {isOfType} from '../utils/isOfType';
+import {warnOnce} from '../utils/warn';
 
 import {DisclosureProvider} from './DisclosureContext';
 import {DisclosureDetails} from './DisclosureDetails/DisclosureDetails';
@@ -117,7 +118,7 @@ function prepareChildren(children: React.ReactNode, {disclosureQa}: PrepareParam
 
         if (isDisclosureDetailsComponent(item)) {
             if (detailsElement) {
-                throw new Error('Only one <Disclosure.Details> component is allowed');
+                warnOnce('[Disclosure] Only one <Disclosure.Details> component is allowed');
             }
 
             detailsElement = item;

@@ -220,7 +220,7 @@ $block: '.#{variables.$ns}list-item-view';
     }
 
     @media (hover: hover) {
-        &:not(&_hovered_no):hover {
+        &:not(&_hovered_no, &_disabled):hover {
             background: var(
                 --g-list-item-view-background-color-hover,
                 var(--_--background-color-hover)
@@ -228,7 +228,7 @@ $block: '.#{variables.$ns}list-item-view';
         }
     }
 
-    &_hovered_yes {
+    &_hovered_yes:not(&_disabled) {
         background: var(
             --g-list-item-view-background-color-hover,
             var(--_--background-color-hover)
@@ -266,7 +266,6 @@ $block: '.#{variables.$ns}list-item-view';
         // the List pointing at it): the active indication must not be suppressed
         &:not(#{$block}_active) {
             --_--background-color: transparent;
-            --_--background-color-hover: transparent;
         }
     }
 

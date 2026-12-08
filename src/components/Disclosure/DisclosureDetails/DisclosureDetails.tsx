@@ -38,6 +38,13 @@ export function DisclosureDetails({children, qa, className}: DisclosureDetailsPr
         setHeight(null);
     };
 
+    const setContentInert = React.useCallback(
+        (element: HTMLDivElement | null) => {
+            element?.toggleAttribute('inert', !expanded);
+        },
+        [expanded],
+    );
+
     useResizeObserver({
         ref: innerRef,
         onResize: () => {
@@ -66,7 +73,6 @@ export function DisclosureDetails({children, qa, className}: DisclosureDetailsPr
                 const transitioning =
                     transitionState === 'entering' || transitionState === 'exiting';
                 const shouldRenderContent = keepMounted || transitionState !== 'exited';
-                const hiddenAttributes = expanded ? {} : {inert: 'inert'};
 
                 return (
                     <div
@@ -80,7 +86,7 @@ export function DisclosureDetails({children, qa, className}: DisclosureDetailsPr
                         <div ref={innerRef} className={b('content-wrapper')}>
                             {shouldRenderContent && (
                                 <div
-                                    {...hiddenAttributes}
+                                    ref={setContentInert}
                                     aria-hidden={expanded ? undefined : true}
                                     id={ariaControls}
                                     role="region"

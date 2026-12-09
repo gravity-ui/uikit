@@ -189,6 +189,13 @@ export function Menu(rawProps: MenuProps) {
           ? trigger(anchorProps, anchorRef)
           : null;
 
+    const handleInlineBlur = React.useCallback((event: React.FocusEvent<HTMLElement>) => {
+        // Clear the highlight when focus leaves the menu
+        if (!event.currentTarget.contains(event.relatedTarget)) {
+            setActiveIndex(null);
+        }
+    }, []);
+
     const handleContentRequestClose = React.useCallback(() => {
         setIsOpen(false);
     }, [setIsOpen]);
@@ -280,6 +287,7 @@ export function Menu(rawProps: MenuProps) {
                             className={b(null, className)}
                             style={style}
                             data-qa={qa}
+                            onBlur={handleInlineBlur}
                         />
                     }
                     orientation="vertical"

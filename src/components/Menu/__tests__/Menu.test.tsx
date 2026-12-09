@@ -440,6 +440,32 @@ describe('Menu', () => {
         expect(items[2]).toHaveClass(/active/);
     });
 
+    test('should clear the highlight when focus leaves an inline menu', async () => {
+        render(
+            <div>
+                <Menu inline>
+                    <Menu.Item>One</Menu.Item>
+                    <Menu.Item>Two</Menu.Item>
+                    <Menu.Item>Three</Menu.Item>
+                </Menu>
+                <button>After</button>
+            </div>,
+        );
+        const user = userEvent.setup();
+        const items = screen.getAllByRole('menuitem');
+
+        await user.tab();
+        await user.keyboard('{ArrowDown}');
+        expect(items[1]).toHaveFocus();
+        expect(items[1]).toHaveClass(/active/);
+
+        await user.keyboard('{ArrowDown}');
+        expect(items[2]).toHaveClass(/active/);
+
+        await user.click(screen.getByRole('button', {name: 'After'}));
+        items.forEach((item) => expect(item).not.toHaveClass(/active/));
+    });
+
     test('should not open by hover inside Popup', async () => {
         render(
             <Popup open>

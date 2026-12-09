@@ -222,7 +222,7 @@ test.describe('SliderInput', {tag: '@SliderInput'}, () => {
         await page.mouse.up();
     });
 
-    test('renders the invalid slider like a standalone Slider', async ({mount}) => {
+    test('ends the invalid fill at the handle and uses the same opaque color', async ({mount}) => {
         const component = await mount(
             <div style={{display: 'grid', gap: 32, width: 340}}>
                 <div data-qa="slider-input">
@@ -244,32 +244,39 @@ test.describe('SliderInput', {tag: '@SliderInput'}, () => {
             </div>,
         );
 
-        const readSliderStyles = (rootQa: string) => {
-            const root = component.getByTestId(rootQa);
-            return Promise.all([
-                root
-                    .locator('.g-base-slider__rail')
-                    .evaluate((element) => getComputedStyle(element).backgroundColor),
-                root
-                    .locator('.g-base-slider__track')
-                    .evaluate((element) => getComputedStyle(element).visibility),
-                root
-                    .locator('.rc-slider-dot')
-                    .nth(1)
-                    .evaluate((element) => getComputedStyle(element).display),
-            ]);
-        };
+        const slider = component.getByTestId('slider');
+        const errorColor = await slider
+            .locator('.g-base-slider__rail')
+            .evaluate((element) => getComputedStyle(element).backgroundColor);
+        expect(errorColor).toMatch(/^rgb\(/);
+        await expect(slider.locator('.g-base-slider__track')).toBeHidden();
 
-        const [sliderInputStyles, sliderStyles] = await Promise.all([
-            readSliderStyles('slider-input'),
-            readSliderStyles('slider'),
-        ]);
-
-        expect(sliderInputStyles).toEqual(sliderStyles);
-        await expect(component.getByTestId('slider-input').getByRole('slider')).not.toHaveCSS(
+        const input = component.getByTestId('slider-input');
+        const handle = input.getByRole('slider');
+        const track = input.locator('.g-base-slider__track');
+        await expect(input.locator('.g-base-slider__rail')).toHaveCSS(
             'background-color',
             'rgba(0, 0, 0, 0)',
         );
+        await expect(input.locator('.rc-slider-dot').nth(1)).toBeHidden();
+        await expect(handle).toHaveCSS('background-color', errorColor);
+        await expect(track).toBeVisible();
+        const fill = await track.evaluate((element) => {
+            const paint = getComputedStyle(element, '::before');
+            return {
+                color: paint.backgroundColor,
+                end:
+                    element.getBoundingClientRect().left +
+                    Number.parseFloat(paint.left) +
+                    Number.parseFloat(paint.width),
+            };
+        });
+        const center = await handle.evaluate((element) => {
+            const {left, width} = element.getBoundingClientRect();
+            return left + width / 2;
+        });
+        expect(fill.color).toBe(errorColor);
+        expect(fill.end).toBeCloseTo(center, 1);
     });
 
     test('matches the Figma geometry in every size', async ({mount}) => {
@@ -684,6 +691,27 @@ test.describe('SliderInput', {tag: '@SliderInput'}, () => {
         await input.press('Enter');
         await expect(input).toHaveValue('60');
         await expect(handle).toHaveAttribute('aria-valuenow', '60');
+    });
+
+    test('dragging the handle does not select visible or empty mark labels', async ({
+        mount,
+        page,
+    }) => {
+        const props = {defaultValue: 25, step: null, marks: [0, 25, 50, 75, 100]};
+        const component = await mount(
+            <div style={{width: 340}}>
+                <SliderInput {...props} />
+                <SliderInputWithEmptyMarks {...props} />
+            </div>,
+        );
+        const sliders = component.locator('.g-slider-input');
+        await expect(sliders).toHaveCount(2);
+        for (const slider of await sliders.all()) {
+            const handle = slider.getByRole('slider');
+            await handle.dragTo(slider.locator('.rc-slider-mark-text').last());
+            await expect(slider.getByRole('spinbutton')).toHaveValue('100');
+            expect(await page.evaluate(() => window.getSelection()?.toString())).toBe('');
+        }
     });
 
     test('keeps clicks above the track in the field and marks clickable', async ({mount, page}) => {

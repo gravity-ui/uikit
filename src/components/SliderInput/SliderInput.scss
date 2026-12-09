@@ -96,15 +96,21 @@ $block: '.#{variables.$ns}slider-input';
         --g-slider-handle-background-color: var(--g-color-base-brand);
         --g-slider-handle-border-color: var(--g-color-base-brand);
         --g-slider-handle-border-width: 0px;
-        --g-slider-handle-error-background-color: var(--g-color-line-danger);
 
         position: relative;
         z-index: 1;
         pointer-events: none;
+        user-select: none;
         width: 100%;
         margin-block-start: calc(
             var(--_--slider-input-handle-size) / -2 - var(--_--slider-input-slider-overlap)
         );
+    }
+
+    &_invalid &__slider {
+        --g-slider-rail-error-color: transparent;
+        --g-slider-track-color: var(--g-color-base-danger-heavy);
+        --g-slider-handle-error-background-color: var(--g-slider-track-color);
     }
 
     &_disabled &__slider,
@@ -116,8 +122,8 @@ $block: '.#{variables.$ns}slider-input';
         --g-slider-handle-border-width: 2px;
     }
 
-    &_disabled:not(#{$block}_fixed) &__slider {
-        --_--slider-disabled-track-visibility: visible;
+    &:not(#{$block}_fixed) &__slider {
+        --_--slider-track-visibility: visible;
     }
 
     &_fixed &__slider {

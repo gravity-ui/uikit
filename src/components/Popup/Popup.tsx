@@ -147,6 +147,7 @@ function PopupComponent(rawProps: PopupProps) {
         disableEscapeKeyDown = false,
         disableOutsideClick = false,
         disableFocusOut = false,
+        id,
         style,
         className,
         children,
@@ -161,10 +162,6 @@ function PopupComponent(rawProps: PopupProps) {
         onTransitionOut,
         onTransitionInComplete,
         onTransitionOutComplete,
-        'aria-label': ariaLabel,
-        'aria-labelledby': ariaLabelledBy,
-        'aria-describedby': ariaDescribedBy,
-        'aria-details': ariaDetails,
         ...restProps
     } = useDefaultProps('Popup', rawProps);
     useLayer({open, type: 'popup', enabled: !disableLayer});
@@ -292,14 +289,11 @@ function PopupComponent(rawProps: PopupProps) {
                                 status === 'open' && !isPositioned ? 'initial' : status
                             }
                             aria-modal={modal && isMounted ? true : undefined}
-                            aria-label={ariaLabel}
-                            aria-labelledby={ariaLabelledBy}
-                            aria-describedby={ariaDescribedBy}
-                            aria-details={ariaDetails}
-                            {...getFloatingProps()}
+                            {...getFloatingProps(filterDOMProps(restProps, {labelable: true}))}
                         >
                             <div
                                 ref={contentRef}
+                                id={id}
                                 className={b(
                                     {
                                         open: isMounted,
@@ -309,7 +303,6 @@ function PopupComponent(rawProps: PopupProps) {
                                 )}
                                 style={style}
                                 data-qa={qa}
-                                {...filterDOMProps(restProps)}
                             >
                                 {hasArrow && (
                                     <PopupArrow

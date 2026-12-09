@@ -45,7 +45,6 @@ import {
     isRowInView,
     isScrollContainer,
     isTextInputTarget,
-    scrollRowIntoView,
 } from './utils';
 import type {ListNavigationCommand, ListRow} from './utils';
 
@@ -367,96 +366,106 @@ export function useList<T>(props: ListProps<T>): ListInstance<T> {
         stopScrollWatchRef.current?.();
     }, []);
 
+    /** Scrolls a root to a row of it that is rendered */
+    const scrollRootToRow = React.useCallback(
+        (container: HTMLElement, id: string, {align, behavior}: Required<ListScrollOptions>) => {
+            const getTarget = () => {
+                const element = registry.getElement(id);
+                if (!element) {
+                    return null;
+                }
+                const start = getOffsetTopWithin(container, element);
+                return getAlignedScrollOffset({
+                    start,
+                    end: start + element.offsetHeight,
+                    scrollOffset: container.scrollTop,
+                    viewportSize: container.clientHeight,
+                    scrollSize: container.scrollHeight,
+                    align,
+                });
+            };
+            if (behavior === 'smooth') {
+                stopScrollWatchRef.current = watchScroll(container, getTarget, {behavior});
+            } else {
+                setScrollTop(container, getTarget() ?? container.scrollTop);
+            }
+        },
+        [registry],
+    );
+
     /**
-     * A root that does not scroll has only the page to show the row with, and only a key of the
-     * list itself is a reason to move the page
+     * The one route of a scroll to a row, the list's own and asked for alike: through the window of
+     * the virtualization layer, in a root whose row is rendered, or — while the window is yet to
+     * mount — as a request the window carries out (`queue`; the first rows are scrolled meanwhile).
+     * A scroll supersedes the earlier ones. Returns whether there was a scroll to make
+     */
+    const routeScroll = React.useCallback(
+        (
+            id: string,
+            {align, behavior, queue}: Required<ListScrollOptions> & {queue: boolean},
+        ): boolean => {
+            const container = containerRef.current;
+            const {rowById: latestRows, virtualized: windowed} = latestRef.current;
+            const row = latestRows.get(id);
+            const element = registry.getElement(id);
+            const scrollToIndex = scrollToIndexRef.current;
+            const awaitingWindow = windowed && !scrollToIndex;
+            if (!row || !(scrollToIndex || (container && element) || (awaitingWindow && queue))) {
+                return false;
+            }
+            supersedeScroll();
+            if (scrollToIndex) {
+                scrollToIndex(row.index, {align, behavior});
+            } else if (container && element) {
+                scrollRootToRow(container, id, {
+                    align,
+                    behavior: awaitingWindow ? 'instant' : behavior,
+                });
+            }
+            if (awaitingWindow && queue) {
+                pendingScrollRef.current = {id, align};
+            }
+            return true;
+        },
+        [registry, scrollRootToRow, supersedeScroll],
+    );
+
+    /**
+     * The list keeps its active row in view. A new activation is queued for a window yet to mount,
+     * bringing the active row back (`restore`) is not. A root that does not scroll has only the page
+     * to show the row with, and only a key of the list itself is a reason to move the page
      */
     const scrollToRow = React.useCallback(
         (id: string, {gesture, restore = false}: {gesture: boolean; restore?: boolean}) => {
+            routeScroll(id, {align: 'nearest', behavior: 'instant', queue: !restore});
             const container = containerRef.current;
-            if (!container) {
-                return;
-            }
-            // A scroll of its own supersedes the earlier requests. Until the window mounts, a row past
-            // the first rows has nowhere to be scrolled to: a new activation becomes the request
-            // the window carries out, while bringing the active row back leaves a request alone
             const element = registry.getElement(id);
-            const row = latestRef.current.rowById.get(id);
-            if (scrollToIndexRef.current && row) {
-                supersedeScroll();
-                scrollToIndexRef.current(row.index);
-            } else if (element) {
-                supersedeScroll();
-                scrollRowIntoView(container, element);
-                if (gesture && !isScrollContainer(container)) {
-                    element.scrollIntoView?.({block: 'nearest'});
-                }
-            } else if (row && !restore && latestRef.current.virtualized) {
-                supersedeScroll();
-                pendingScrollRef.current = {id, align: 'nearest'};
+            if (
+                gesture &&
+                !scrollToIndexRef.current &&
+                container &&
+                element &&
+                !isScrollContainer(container)
+            ) {
+                element.scrollIntoView?.({block: 'nearest'});
             }
             activeInViewRef.current = true;
         },
-        [registry, supersedeScroll],
+        [registry, routeScroll],
     );
-
-    /** Scrolls a root to a row of it that is rendered */
-    const scrollRootToRow = (
-        container: HTMLElement,
-        id: string,
-        {align, behavior}: Required<ListScrollOptions>,
-    ) => {
-        const getTarget = () => {
-            const element = registry.getElement(id);
-            if (!element) {
-                return null;
-            }
-            const start = getOffsetTopWithin(container, element);
-            return getAlignedScrollOffset({
-                start,
-                end: start + element.offsetHeight,
-                scrollOffset: container.scrollTop,
-                viewportSize: container.clientHeight,
-                scrollSize: container.scrollHeight,
-                align,
-            });
-        };
-        if (behavior === 'smooth') {
-            stopScrollWatchRef.current = watchScroll(container, getTarget, {behavior});
-        } else {
-            setScrollTop(container, getTarget() ?? container.scrollTop);
-        }
-    };
 
     const scrollToItem = (
         id: string,
         {align = 'nearest', behavior = 'instant'}: ListScrollOptions = {},
     ) => {
-        const container = containerRef.current;
-        const row = rowById.get(id);
-        const element = registry.getElement(id);
-        if (!row || (!virtualized && !element)) {
+        const awaitingWindow = virtualized && !scrollToIndexRef.current;
+        if (!routeScroll(id, {align, behavior, queue: true})) {
             return;
-        }
-        const scrollToIndex = scrollToIndexRef.current;
-        // Until the window mounts, its first rows stand in for it — unless the root is not there
-        // yet either: a hydrating page attaches it later — and the request waits for the window
-        const awaitingWindow = virtualized && !scrollToIndex;
-        supersedeScroll();
-        if (scrollToIndex) {
-            scrollToIndex(row.index, {align, behavior});
-        } else if (container && element) {
-            scrollRootToRow(container, id, {
-                align,
-                behavior: awaitingWindow ? 'instant' : behavior,
-            });
-        }
-        if (awaitingWindow) {
-            pendingScrollRef.current = {id, align};
         }
         // An instant scroll has landed by now (the first frame of a window's is synchronous): the
         // active row is where it is going to be. Otherwise the scroll events on the way tell, and
         // until they do a render must not take the list back to the active row
+        const container = containerRef.current;
         const activeElement =
             effectiveActiveId === undefined ? undefined : registry.getElement(effectiveActiveId);
         activeInViewRef.current =

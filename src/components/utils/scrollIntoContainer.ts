@@ -93,13 +93,9 @@ export function getAlignedScrollOffset({
         case 'end':
             offset = end - viewportSize;
             break;
-        default: {
-            const nearest = getNearestEdgeScrollOffset({start, end, scrollOffset, viewportSize});
-            if (nearest === undefined) {
-                return undefined;
-            }
-            offset = nearest;
-        }
+        default:
+            // In range by itself: the edges of a row of the content are
+            return getNearestEdgeScrollOffset({start, end, scrollOffset, viewportSize});
     }
     const clamped = Math.min(Math.max(offset, 0), Math.max(scrollSize - viewportSize, 0));
     return Math.abs(clamped - scrollOffset) <= 1 ? undefined : clamped;

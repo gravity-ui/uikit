@@ -188,6 +188,7 @@ for (const virtualized of [false, true]) {
             });
 
             test('smooth glides to the row and lands on it', async ({mount, page}) => {
+                test.skip(virtualized, 'The upward smooth test covers the window');
                 await allowMotion(page);
                 await mount(<ScrollTestList virtualized={virtualized} wrap />);
                 await waitForRows(page, virtualized);
@@ -200,6 +201,7 @@ for (const virtualized of [false, true]) {
                 mount,
                 page,
             }) => {
+                test.skip(!virtualized, 'Only a window measures its rows on the way');
                 await allowMotion(page);
                 // A virtualized list shows its first rows until the chunk of its window arrives
                 await mount(

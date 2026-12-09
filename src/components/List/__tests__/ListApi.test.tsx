@@ -59,19 +59,18 @@ function renderVirtualized(listProps?: Partial<ListProps<string>>) {
 }
 
 describe('List: apiRef', () => {
-    test('a callback ref gets one api for the life of the list, and null on unmount', () => {
-        const apiRef = jest.fn();
+    test('the api acts on the list as it is after a render, and is cleared on unmount', () => {
+        const apiRef = React.createRef<ListApi>();
         const {rerender, unmount} = render(
             <List aria-label="Fruits" items={FRUITS} apiRef={apiRef} />,
         );
-        rerender(<List aria-label="Fruits" items={[...FRUITS, 'Kiwi']} apiRef={apiRef} />);
+        rerender(<List aria-label="Fruits" items={['Kiwi', ...FRUITS]} apiRef={apiRef} />);
 
-        expect(apiRef).toHaveBeenCalledTimes(1);
-        expect(apiRef).toHaveBeenLastCalledWith(
-            expect.objectContaining({focus: expect.any(Function)}),
-        );
+        act(() => apiRef.current?.focus());
+
+        expect(screen.getByRole('option', {name: 'Kiwi'})).toHaveFocus();
         unmount();
-        expect(apiRef).toHaveBeenLastCalledWith(null);
+        expect(apiRef.current).toBeNull();
     });
 });
 

@@ -4,11 +4,11 @@
 
 <!--/GITHUB_BLOCK-->
 
+`SliderInput` lets users choose a numeric value by typing it into a text field or dragging the slider handle along its bottom edge.
+
 ```tsx
 import {SliderInput} from '@gravity-ui/uikit';
 ```
-
-`SliderInput` is a numeric control that combines a text field with a slider along its bottom edge. Users can type an exact value or select one by dragging the slider handle.
 
 The field keeps what you type, including extra digits. The slider and form use the last accepted value. On `Enter` or blur, the field selects the nearest allowed number or restores the previous value for invalid text.
 

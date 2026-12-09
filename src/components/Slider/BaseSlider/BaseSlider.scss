@@ -347,12 +347,10 @@ $track-border-radius: 4px;
                 display: none;
             }
         }
-        &_disabled {
-            visibility: var(--_--slider-disabled-track-visibility, hidden);
-        }
 
+        &_disabled,
         &_error {
-            visibility: hidden;
+            visibility: var(--_--slider-track-visibility, hidden);
         }
     }
 

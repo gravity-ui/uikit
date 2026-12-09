@@ -309,18 +309,30 @@ export function useList<T>(props: ListProps<T>): ListInstance<T> {
         scrollToItem: (id: string, options?: ListScrollOptions) => void;
     } | null>(null);
 
-    // A row element of the window has mounted: the tab stop a pending focus() waits for may be it
-    const handleRowAttach = React.useCallback(() => implRef.current?.flushPendingFocus(), []);
-    const registry = useItemElementRegistry({rowById, onAttach: handleRowAttach});
-
-    const scrollToIndexRef = React.useRef<ListScrollToIndex | null>(null);
-
     // A focus() asked for — or the focus a first row held — before the rows of the window are there:
     // the window mounts after the first rows, and its rows come a commit after it. It is carried out
     // once the tab stop is rendered, unless the focus has moved from where it was
     const pendingFocusRef = React.useRef<{options: ListFocusOptions; from: Element | null} | null>(
         null,
     );
+
+    // A row element of the window has mounted: the tab stop a pending focus() waits for may be it.
+    // The element is recorded while the other refs of the row are yet to be assigned — the focus
+    // handlers of the row would see them empty — so the focus waits for the end of the commit
+    const flushScheduledRef = React.useRef(false);
+    const handleRowAttach = React.useCallback(() => {
+        if (!pendingFocusRef.current || flushScheduledRef.current) {
+            return;
+        }
+        flushScheduledRef.current = true;
+        queueMicrotask(() => {
+            flushScheduledRef.current = false;
+            implRef.current?.flushPendingFocus();
+        });
+    }, []);
+    const registry = useItemElementRegistry({rowById, onAttach: handleRowAttach});
+
+    const scrollToIndexRef = React.useRef<ListScrollToIndex | null>(null);
 
     const dndRefTracker = useDndRefStabilityTracker({rowById});
 

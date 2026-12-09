@@ -3,7 +3,7 @@ import * as React from 'react';
 import userEvent from '@testing-library/user-event';
 import type * as ReactDOMServer from 'react-dom/server';
 
-import {act, fireEvent, render, screen} from '../../../../test-utils/utils';
+import {act, fireEvent, render, screen, waitFor} from '../../../../test-utils/utils';
 import {useLayoutEffect} from '../../../hooks';
 import {ListVirtualizer} from '../../Virtualizer/ListVirtualizer';
 import {VirtualizedListRoot} from '../../Virtualizer/VirtualizedListRoot';
@@ -94,11 +94,15 @@ describe('List: apiRef while the chunk of the window loads', () => {
 
 describe('List: apiRef before the window mounts', () => {
     // The window mounts when the test says so: a loading chunk would let it in at any await
-    let mountWindow = () => {};
+    // A pending focus() is carried out once the commit is over: the act is async for that
+    let mountWindow = async () => {};
     function LateRoot(props: ListVirtualizedRootProps) {
         const [mounted, setMounted] = React.useState(false);
         React.useEffect(() => {
-            mountWindow = () => act(() => setMounted(true));
+            mountWindow = () =>
+                act(async () => {
+                    setMounted(true);
+                });
         });
         return mounted ? (
             <VirtualizedListRoot {...props} />
@@ -126,19 +130,19 @@ describe('List: apiRef before the window mounts', () => {
 
     const renderLate = (props: ColumnProps) => render(<Column Wrapper={LateWindow} {...props} />);
 
-    test('new rows do not drop the scroll asked for the active row past the first rows', () => {
+    test('new rows do not drop the scroll asked for the active row past the first rows', async () => {
         // The list tries to bring its active row back when the rows change: it has nowhere to
         // scroll to yet, and the request must survive that
         const props = {onMount: scrollTo150, defaultActiveItemId: 'Item 150'};
         const {rerender} = renderLate({...props, items: [...ITEMS]});
         rerender(<Column Wrapper={LateWindow} {...props} items={[...ITEMS]} />);
 
-        mountWindow();
+        await mountWindow();
 
         expect(screen.getByRole('listbox').scrollTop).toBe(centerOf(150));
     });
 
-    test('a list that stops being virtualized meanwhile drops the requests', () => {
+    test('a list that stops being virtualized meanwhile drops the requests', async () => {
         const props = {
             onMount: (api: ListApi) => {
                 scrollTo150(api);
@@ -154,7 +158,7 @@ describe('List: apiRef before the window mounts', () => {
         rerender(<Column Wrapper={LateWindow} {...props} items={ITEMS.slice(0, 50)} />);
         rerender(<Column Wrapper={LateWindow} {...props} />);
 
-        mountWindow();
+        await mountWindow();
 
         expect(screen.getByRole('listbox').scrollTop).toBe(0);
         expect(document.body).toHaveFocus();
@@ -171,7 +175,7 @@ describe('List: apiRef before the window mounts', () => {
             await user.click(screen.getByRole('option', {name: 'Item 1'}));
             await user.keyboard(key);
 
-            mountWindow();
+            await mountWindow();
 
             expect(screen.getByRole('listbox').scrollTop).toBe(scrollTop);
             // The rows of the window are other elements than the first rows were
@@ -179,27 +183,58 @@ describe('List: apiRef before the window mounts', () => {
         },
     );
 
-    test('the reader scrolling the first rows drops the scroll asked for', () => {
+    test('the reader scrolling the first rows drops the scroll asked for', async () => {
         renderLate({onMount: scrollTo150});
 
         fireEvent.wheel(screen.getByRole('listbox'));
-        mountWindow();
+        await mountWindow();
 
         expect(screen.getByRole('listbox').scrollTop).toBe(0);
     });
 
-    test('the focus of a first row moves into the window without a cursor it did not show', () => {
+    test('the focus of a first row moves into the window without a cursor it did not show', async () => {
         const {states, renderItem} = createTracker();
         renderLate({onMount: (api) => api.focus({focusVisible: false}), renderItem});
         expect(states.get('Item 1')?.cursorVisible).toBe(false);
 
-        mountWindow();
+        await mountWindow();
 
         expect(screen.getByRole('option', {name: 'Item 1'})).toHaveFocus();
         expect(states.get('Item 1')?.cursorVisible).toBe(false);
     });
 
-    test('a focus() of a row among the first rows supersedes a scroll asked for elsewhere', () => {
+    test('a focus() that waited for the window comes once the refs of the row are set', async () => {
+        const refs = new Map<string, HTMLElement | null>();
+        const seen: Array<HTMLElement | null | undefined> = [];
+        renderLate({
+            selectionMode: 'single',
+            defaultSelectedIds: ['Item 150'],
+            onMount: (api) => api.focus(),
+            renderItem: (ctx, helpers) => (
+                <List.ItemView
+                    {...helpers.getItemProps({
+                        ref: (node: HTMLElement | null) => {
+                            refs.set(ctx.id, node);
+                        },
+                        onFocus: () => {
+                            seen.push(refs.get(ctx.id));
+                        },
+                    })}
+                    {...helpers.getItemViewProps()}
+                >
+                    {ctx.content}
+                </List.ItemView>
+            ),
+        });
+
+        await mountWindow();
+
+        const row = screen.getByRole('option', {name: 'Item 150'});
+        expect(row).toHaveFocus();
+        expect(seen).toEqual([row]);
+    });
+
+    test('a focus() of a row among the first rows supersedes a scroll asked for elsewhere', async () => {
         renderLate({
             onMount: (api) => {
                 scrollTo150(api);
@@ -208,7 +243,7 @@ describe('List: apiRef before the window mounts', () => {
         });
         expect(screen.getByRole('option', {name: 'Item 1'})).toHaveFocus();
 
-        mountWindow();
+        await mountWindow();
 
         expect(screen.getByRole('listbox').scrollTop).toBe(0);
         expect(screen.getByRole('option', {name: 'Item 1'})).toHaveFocus();
@@ -217,7 +252,7 @@ describe('List: apiRef before the window mounts', () => {
     test.each([
         ['lands in the window', false],
         ['does not take the focus from where it has gone since', true],
-    ])('a focus() asked for a row past the first rows %s', (_, moved) => {
+    ])('a focus() asked for a row past the first rows %s', async (_, moved) => {
         render(
             <React.Fragment>
                 <Column
@@ -234,7 +269,7 @@ describe('List: apiRef before the window mounts', () => {
             act(() => screen.getByRole('textbox').focus());
         }
 
-        mountWindow();
+        await mountWindow();
 
         expect(
             moved ? screen.getByRole('textbox') : screen.getByRole('option', {name: 'Item 150'}),
@@ -247,7 +282,7 @@ describe('List: apiRef before the window mounts', () => {
 describe('List: apiRef while the page hydrates', () => {
     beforeAll(() => loader.loadVirtualizedListRoot());
 
-    test('a scroll and a focus() asked for on mount land in the window', () => {
+    test('a scroll and a focus() asked for on mount land in the window', async () => {
         const ui = (
             <Column
                 onMount={(api) => {
@@ -264,6 +299,7 @@ describe('List: apiRef while the page hydrates', () => {
         render(ui, {container, hydrate: true});
 
         expect(screen.getByRole('listbox').scrollTop).toBe(centerOf(150));
-        expect(screen.getByRole('option', {name: 'Item 1'})).toHaveFocus();
+        // The focus comes once the commit that brings the rows is over
+        await waitFor(() => expect(screen.getByRole('option', {name: 'Item 1'})).toHaveFocus());
     });
 });

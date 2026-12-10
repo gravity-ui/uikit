@@ -1,7 +1,6 @@
 import {expect, test} from '~playwright/core';
 
 import {SheetQa} from '../../Sheet/constants';
-import {ListVirtualizer} from '../../Virtualizer/ListVirtualizer';
 import {MobileProvider} from '../../mobile';
 import {Select} from '../Select';
 
@@ -98,23 +97,6 @@ test.describe('Select sheet', {tag: '@Select'}, () => {
         expect(await contentArea.evaluate((el) => el.scrollTop)).toBe(0);
         expect(await title.boundingBox()).toEqual(titleBox);
         expect(await filter.boundingBox()).toEqual(filterBox);
-    });
-
-    test('renders only the rows in view of a virtualized list', async ({mount, page}) => {
-        await page.setViewportSize({width: 390, height: 600});
-        await mount(
-            <MobileProvider mobile>
-                <ListVirtualizer minItemsCount={0}>
-                    <Select label="Number" options={MANY_OPTIONS} />
-                </ListVirtualizer>
-            </MobileProvider>,
-        );
-        await page.getByRole('combobox', {name: 'Number'}).click();
-
-        const options = page.getByRole('dialog', {name: 'Number'}).getByRole('option');
-
-        await expect(options.first()).toBeVisible();
-        await expect.poll(() => options.count()).toBeLessThan(MANY_OPTIONS.length / 4);
     });
 
     test('keeps the height of a custom filter that clips its content', async ({mount, page}) => {

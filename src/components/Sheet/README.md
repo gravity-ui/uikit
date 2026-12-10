@@ -36,9 +36,9 @@ const SheetExample = () => {
 
 The sheet scrolls its content as a whole. To keep the title and the controls above a long list in
 place while the list scrolls, lay the content out as a flex column with `contentClassName` and give
-the list a scroll of its own. Everything above the list stays visible, and the sheet can still be
-pulled down by it. A swipe down on a scrolled list scrolls it back to the top first, and only then
-moves the sheet.
+the list a scroll of its own. Everything above the list stays visible, and a swipe down on it moves
+the sheet. A swipe down on a scrolled list scrolls it back to the top first, and only then moves
+the sheet.
 
 ```tsx
 <Sheet open={open} onOpenChange={setOpen} title="Projects" contentClassName="projects-sheet">
@@ -60,7 +60,7 @@ moves the sheet.
 }
 ```
 
-The height of the sheet still follows the content: a short list makes the sheet shorter. An element
+The height of the sheet follows the content: a short list makes the sheet shorter. An element
 with `overflow` other than `visible` can shrink in this layout as the list does; give it
 `flex-shrink: 0` to keep its size.
 

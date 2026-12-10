@@ -269,6 +269,20 @@ describe('Menu', () => {
         });
     });
 
+    test.each([
+        ['Popup', Popup],
+        ['Modal', Modal],
+    ])('should not give the trigger the menuitem role inside %s', (_name, Container) => {
+        render(
+            <Container open>
+                <SimpleMenu />
+            </Container>,
+        );
+        const trigger = screen.getByTestId(TRIGGER_QA);
+
+        expect(trigger).not.toHaveAttribute('role', 'menuitem');
+    });
+
     test('should close menu by selecting an item inside Popup', async () => {
         render(
             <Popup open>

@@ -147,7 +147,19 @@ export function Menu(rawProps: MenuProps) {
         ignoreMouse: isNested,
     });
     const dismiss = useDismiss(floatingContext, {enabled: !isNested});
-    const role = useRole(floatingContext, {role: 'menu'});
+    const menuRole = useRole(floatingContext, {role: 'menu'});
+    // Floating UI makes the trigger a `menuitem` inside any floating parent (Modal, Popup, Drawer),
+    // but only a submenu's trigger is one.
+    const role = React.useMemo(() => {
+        if (isNested || !menuRole.reference) {
+            return menuRole;
+        }
+
+        const reference = {...menuRole.reference};
+        delete reference.role;
+
+        return {...menuRole, reference};
+    }, [isNested, menuRole]);
     const listNavigation = useListNavigation(floatingContext, {
         listRef: itemsRef,
         activeIndex,

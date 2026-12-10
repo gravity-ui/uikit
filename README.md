@@ -140,6 +140,12 @@ npm run playwright    # run visual regression tests
         <sub><b>@korvin89</b></sub>
       </a>
     </td>
+    <td align="center">
+      <a href="https://github.com/kseniya57">
+        <img src="https://github.com/kseniya57.png?size=100" width="100" alt="kseniya57" /><br />
+        <sub><b>@kseniya57</b></sub>
+      </a>
+    </td>
   </tr>
 </table>
 

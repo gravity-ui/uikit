@@ -1,6 +1,7 @@
 import type * as React from 'react';
 
 import {createSmokeScenarios} from '@gravity-ui/playwright-tools/component-tests';
+import {expect} from '@playwright/experimental-ct-react';
 
 import {test} from '~playwright/core';
 
@@ -32,6 +33,43 @@ test.describe('Slider', {tag: '@Slider'}, () => {
         max: 100,
         onUpdate: () => {},
     };
+
+    test('centers custom dots and extends the rail to the edges of a custom handle', async ({
+        mount,
+    }) => {
+        const style = {
+            width: 300,
+            '--g-slider-handle-size': '40px',
+            '--g-slider-dot-size': '10px',
+        } as React.CSSProperties;
+        const slider = await mount(<Slider style={style} marks={[0, 50, 100]} defaultValue={25} />);
+        const [root, rail, dot] = await Promise.all([
+            slider.locator('.g-slider').boundingBox(),
+            slider.locator('.g-base-slider__rail').boundingBox(),
+            slider.locator('.rc-slider-dot').nth(1).boundingBox(),
+        ]);
+        if (!root || !rail || !dot) {
+            throw new Error('Failed to measure slider geometry');
+        }
+        expect(rail.x).toBe(root.x);
+        expect(rail.width).toBe(root.width);
+        expect(dot.y + dot.height / 2).toBe(rail.y + rail.height / 2);
+    });
+
+    test('applies the handle border color in disabled and invalid states', async ({mount}) => {
+        const style = {'--g-slider-handle-border-color': 'rgb(10, 20, 30)'} as React.CSSProperties;
+        const component = await mount(
+            <div style={style}>
+                <Slider disabled />
+                <Slider validationState="invalid" />
+            </div>,
+        );
+        const handles = component.getByRole('slider');
+        await expect(handles).toHaveCount(2);
+        for (const handle of await handles.all()) {
+            await expect(handle).toHaveCSS('border-color', 'rgb(10, 20, 30)');
+        }
+    });
 
     test('smoke', {tag: ['@smoke']}, async ({mount, expectScreenshot}) => {
         const smokeScenarios = createSmokeScenarios(defaultProps, {

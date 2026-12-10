@@ -4,15 +4,16 @@
 $b: '.#{variables.$ns}menu-item';
 
 #{$b} {
-    --_--padding-block: 0;
-    --_--padding-inline: 0;
     --_--icon-size: 0;
     --_--icon-offset: 0;
     --_--submenu-icon-shift: 0;
 
-    display: flex;
-    align-items: center;
-    padding: var(--_--padding-block) var(--_--padding-inline);
+    &.#{variables.$ns}list-item-view {
+        display: flex;
+        align-items: center;
+        // A button centers its text, a wrapped title starts at the edge
+        text-align: start;
+    }
 
     &::before,
     &__icon {
@@ -44,56 +45,57 @@ $b: '.#{variables.$ns}menu-item';
         content: '';
     }
 
+    // A disabled item has the colour of a disabled row, whatever its theme
     &_theme {
-        &_info {
+        &_info:not([aria-disabled='true']) {
             --g-list-item-view-text-color: var(--g-color-text-info);
         }
 
-        &_success {
+        &_success:not([aria-disabled='true']) {
             --g-list-item-view-text-color: var(--g-color-text-positive);
         }
 
-        &_warning {
+        &_warning:not([aria-disabled='true']) {
             --g-list-item-view-text-color: var(--g-color-text-warning);
         }
 
-        &_danger {
+        &_danger:not([aria-disabled='true']) {
             --g-list-item-view-text-color: var(--g-color-text-danger);
         }
 
-        &_utility {
+        &_utility:not([aria-disabled='true']) {
             --g-list-item-view-text-color: var(--g-color-text-utility);
         }
     }
 
     &_size {
         &_s {
-            --_--padding-block: 3px;
-            --_--padding-inline: 8px;
+            --g-list-item-view-padding-block: 3px;
+            --g-list-item-view-padding-inline: 8px;
             --_--icon-size: 14px;
             --_--icon-offset: 4px;
             --_--submenu-icon-shift: 7px;
         }
 
         &_m {
-            --_--padding-block: 5px;
-            --_--padding-inline: 12px;
+            --g-list-item-view-padding-block: 5px;
+            --g-list-item-view-padding-inline: 12px;
             --_--icon-size: 16px;
             --_--icon-offset: 6px;
             --_--submenu-icon-shift: 8px;
         }
 
         &_l {
-            --_--padding-block: 9px;
-            --_--padding-inline: 12px;
+            --g-list-item-view-padding-block: 9px;
+            --g-list-item-view-padding-inline: 12px;
             --_--icon-size: 16px;
             --_--icon-offset: 6px;
             --_--submenu-icon-shift: 8px;
         }
 
         &_xl {
-            --_--padding-block: 12px;
-            --_--padding-inline: 16px;
+            --g-list-item-view-padding-block: 12px;
+            --g-list-item-view-padding-inline: 16px;
             --_--icon-size: 20px;
             --_--icon-offset: 6px;
             --_--submenu-icon-shift: 10px;

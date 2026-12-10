@@ -27,4 +27,6 @@ jobs:
       - name: Install Packages
         run: npm ci
       - name: Run Commitlint
-        run: echo '${{github.event.pull_request.title}}' | npx commitlint
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: printf '%s\n' "$PR_TITLE" | npx commitlint

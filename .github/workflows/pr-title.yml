@@ -19,14 +19,23 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            commitlint.config.js
+            package-lock.json
+          sparse-checkout-cone-mode: false
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
           node-version: 24
-          cache: npm
-      - name: Install Packages
-        run: npm ci
+      # Only commitlint at the locked versions: this also runs on every PR description edit.
+      - name: Install Commitlint
+        run: |
+          pkgs=$(node -p '["cli", "config-conventional"].map((n) => `@commitlint/${n}@${require("./package-lock.json").packages[`node_modules/@commitlint/${n}`].version}`).join(" ")')
+          npm install --prefix "$RUNNER_TEMP/commitlint" --no-save $pkgs
+          cp commitlint.config.js "$RUNNER_TEMP/commitlint/"
       - name: Run Commitlint
+        working-directory: ${{ runner.temp }}/commitlint
         env:
           PR_TITLE: ${{ github.event.pull_request.title }}
-        run: printf '%s\n' "$PR_TITLE" | npx commitlint
+        run: printf '%s\n' "$PR_TITLE" | npx --no-install commitlint

@@ -170,7 +170,8 @@ The variables apply to a row of any size: `size` only supplies the default geome
 height, the radius, the paddings and the controls — for a variable that is not set. The default
 block padding follows the minimum height and the line height; `--g-list-item-view-padding-block`
 fixes it. The section header of a list (`List.SectionHeader`) follows the same minimum height and
-inline padding, the variables included, so the rows and the headers of a list keep one edge.
+inline padding, the variables included, so the rows and the headers of a list keep one edge. A row
+with `isContainer` has no paddings by default, but the padding variables still apply to it.
 
 ## Properties
 

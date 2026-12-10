@@ -87,7 +87,10 @@ export const MenuItem = React.forwardRef(
         const item = useListItem();
         const tree = useFloatingTree();
         const isActive = item.index === menuContext.activeIndex;
-        const tabIndex = (menuContext.inline && item.index === 0) || isActive ? 0 : -1;
+        // Inline mode: keep the roving tabIndex that Composite gives the item,
+        // so the menu has a single tab stop.
+        const compositeTabIndex = menuContext.inline ? restComponentProps.tabIndex : undefined;
+        const tabIndex = compositeTabIndex ?? (isActive ? 0 : -1);
 
         let submenu: React.ReactElement<MenuProps> | null = null;
         const preparedChildren: React.ReactNode[] = [];

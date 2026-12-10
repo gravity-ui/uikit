@@ -20,7 +20,6 @@
 /src/components/Disclosure @Raubzeug
 /src/components/Divider @v4dyar4
 /src/components/Drawer @skoptenco
-#/src/components/DropdownMenu @axtk
 /src/components/FileDropZone @dvortsovs
 /src/components/FilePreview @mournfulCoroner
 /src/components/HelpMark @Raubzeug
@@ -30,12 +29,12 @@
 /src/components/Link @Estasie
 /src/components/List @korvin89
 /src/components/Loader @ogonkov
-/src/components/Menu @NikitaCG
+/src/components/Menu @amje
 /src/components/Modal @amje
 /src/components/NumberInput @DaryaLari
 /src/components/Overlay @Vladeeg
 /src/components/Pagination @jhoncool
-/src/components/Palette @Ruminat
+# /src/components/Palette
 /src/components/controls/PasswordInput @NasgulNexus
 /src/components/PinInput @amje
 /src/components/PlaceholderContainer @Marginy605
@@ -74,8 +73,3 @@
 /src/hooks/useOutsideClick @NikitaCG
 /src/hooks/useViewportSize @NikitaCG
 /src/hooks/useUniqId @ValeraS
-
-# Allow everyone to update dependencies
-
-/package.json
-/package-lock.json

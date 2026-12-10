@@ -64,6 +64,27 @@ The height of the sheet follows the content: a short list makes the sheet shorte
 with `overflow` other than `visible` can shrink in this layout as the list does; give it
 `flex-shrink: 0` to keep its size.
 
+To scroll the whole content instead, make the part that stays `position: sticky`. The title
+scrolls away, and that part stays at the top edge of the sheet:
+
+```tsx
+<Sheet open={open} onOpenChange={setOpen} title="Projects">
+  <div className="projects-sheet__header">
+    <TextInput placeholder="Search" />
+  </div>
+  {/* A long list */}
+</Sheet>
+```
+
+```css
+.projects-sheet__header {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  background-color: var(--g-sheet-background-color, var(--g-color-base-float));
+}
+```
+
 ## Focus and keyboard access
 
 By default, opening a sheet focuses the sheet itself, keeps keyboard focus inside the sheet, and

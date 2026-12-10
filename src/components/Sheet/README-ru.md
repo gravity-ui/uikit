@@ -64,6 +64,27 @@ const SheetExample = () => {
 `overflow`, отличным от `visible`, в такой раскладке может сжаться вместе со списком; задайте ему
 `flex-shrink: 0`, чтобы он сохранил размер.
 
+Чтобы шторка прокручивала весь контент, задайте части, которая остаётся на месте,
+`position: sticky`. Заголовок уезжает при прокрутке, а эта часть остаётся у верхнего края шторки:
+
+```tsx
+<Sheet open={open} onOpenChange={setOpen} title="Projects">
+  <div className="projects-sheet__header">
+    <TextInput placeholder="Search" />
+  </div>
+  {/* Длинный список */}
+</Sheet>
+```
+
+```css
+.projects-sheet__header {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  background-color: var(--g-sheet-background-color, var(--g-color-base-float));
+}
+```
+
 ## Фокус и управление с клавиатуры
 
 При открытии шторки фокус получает сама шторка. Фокус удерживается внутри шторки, а фон

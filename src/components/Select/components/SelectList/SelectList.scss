@@ -27,6 +27,11 @@ $popupBlock: '.#{variables.$ns}popup';
         border-radius: 0;
     }
 
+    /* A custom renderPopup may put the list in a wrapper of a fixed height: the list scrolls in it */
+    &_mobile {
+        max-height: 100%;
+    }
+
     &__item {
         /* A row whose height the consumer fixed with getOptionHeight clips its content instead of
            overlapping the next row */

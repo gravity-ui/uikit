@@ -684,7 +684,33 @@ The trigger needs a name: `label`, `aria-label`, `aria-labelledby` or a `<label 
 
 On mobile the options open in a [`Sheet`](../Sheet/README.md) titled with `label` and named like the trigger. The sheet hides the trigger and takes the focus: without a filter it focuses the active option, so a screen reader announces it right away and a hardware keyboard can change the selection; with a filter it focuses itself rather than the input, so the on-screen keyboard stays closed until the user moves to the filter.
 
-Only the list of options scrolls: the title, the filter and whatever [renderPopup](#rendering-options-list) puts around the list stay in place. If `renderPopup` wraps the filter and the list in a common element, the whole sheet scrolls, the title and the filter with it; to scroll only the list, give the wrapper `display: flex; flex-direction: column; min-height: 0`.
+Only the list of options scrolls: the title and the filter stay in place. With a custom [renderPopup](#rendering-options-list) the sheet scrolls the whole popup, the title included, as before. To keep a part of it in place, make that part sticky:
+
+```tsx
+<Select
+  label="Projects"
+  filterable
+  options={options}
+  renderPopup={({renderFilter, renderList}) => (
+    <React.Fragment>
+      <div className="projects-popup__header">
+        {renderFilter()}
+        <Text color="secondary">Recent projects first</Text>
+      </div>
+      {renderList()}
+    </React.Fragment>
+  )}
+/>
+```
+
+```css
+.projects-popup__header {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  background-color: var(--g-sheet-background-color, var(--g-color-base-float));
+}
+```
 
 ## Opening and closing
 

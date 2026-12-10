@@ -28,6 +28,7 @@ export const SelectPopup = React.forwardRef<HTMLDivElement, SelectPopupProps>(
             placement = DEFAULT_PLACEMENT,
             controlRef,
             children,
+            customContent,
             className,
             sheetClassName,
             sheetTitle,
@@ -56,7 +57,7 @@ export const SelectPopup = React.forwardRef<HTMLDivElement, SelectPopupProps>(
             <Sheet
                 qa={SelectQa.SHEET}
                 className={sheetClassName}
-                contentClassName={b('sheet-content')}
+                contentClassName={customContent ? undefined : b('sheet-content')}
                 title={sheetTitle}
                 open={Boolean(open)}
                 onOpenChange={handleOpenChange}

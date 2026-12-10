@@ -1,6 +1,7 @@
 @use '../../../variables';
 
 $block: '.#{variables.$ns}select-popup';
+$listBlock: '.#{variables.$ns}select-list';
 
 #{$block} {
     display: flex;
@@ -13,5 +14,10 @@ $block: '.#{variables.$ns}select-popup';
         display: flex;
         flex-direction: column;
         min-height: 0;
+
+        /* Only the list gives up the space: a custom filter that clips its content keeps its height */
+        & > :not(#{$listBlock}) {
+            flex-shrink: 0;
+        }
     }
 }

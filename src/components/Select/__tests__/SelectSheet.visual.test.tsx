@@ -5,6 +5,12 @@ import {ListVirtualizer} from '../../Virtualizer/ListVirtualizer';
 import {MobileProvider} from '../../mobile';
 import {Select} from '../Select';
 
+import {
+    ClippingFilterSelect,
+    FixedHeightListSelect,
+    RoundedPopupSelect,
+} from './sheetHelpersPlaywright';
+
 const OPTIONS = [
     {value: 'bug', content: 'Bug'},
     {value: 'task', content: 'Task'},
@@ -109,5 +115,51 @@ test.describe('Select sheet', {tag: '@Select'}, () => {
 
         await expect(options.first()).toBeVisible();
         await expect.poll(() => options.count()).toBeLessThan(MANY_OPTIONS.length / 4);
+    });
+
+    test('keeps the height of a custom filter that clips its content', async ({mount, page}) => {
+        await page.setViewportSize({width: 390, height: 600});
+        await mount(<ClippingFilterSelect />);
+        await page.getByRole('combobox', {name: 'Number'}).click();
+
+        const list = page.getByRole('dialog', {name: 'Number'}).getByRole('listbox');
+        const filter = page.getByTestId('clipping-filter');
+
+        await expect(list).toBeVisible();
+        // The list gives up the space and scrolls; the filter shows all of itself
+        expect(await list.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
+        expect(await filter.evaluate((el) => el.scrollHeight - el.clientHeight)).toBe(0);
+    });
+
+    test('scrolls a custom popup with the sheet down to the last option', async ({mount, page}) => {
+        await page.setViewportSize({width: 390, height: 600});
+        await mount(<RoundedPopupSelect />);
+        const trigger = page.getByRole('combobox', {name: 'Number'});
+        await trigger.click();
+
+        const dialog = page.getByRole('dialog', {name: 'Number'});
+        const lastOption = dialog.getByRole('option', {name: 'Option 200', exact: true});
+
+        await dialog.getByRole('listbox').hover();
+        // The wrapper clips its content: the sheet has to scroll it as a whole
+        await expect(async () => {
+            await page.mouse.wheel(0, 2000);
+            await expect(lastOption).toBeInViewport({timeout: 100});
+        }).toPass({timeout: 5000});
+        await lastOption.click();
+
+        await expect(trigger).toContainText('Option 200');
+    });
+
+    test('scrolls the list in a wrapper of a fixed height', async ({mount, page}) => {
+        await page.setViewportSize({width: 390, height: 600});
+        await mount(<FixedHeightListSelect />);
+        await page.getByRole('combobox', {name: 'Number'}).click();
+
+        const list = page.getByRole('dialog', {name: 'Number'}).getByRole('listbox');
+
+        await expect(list).toBeVisible();
+        expect(await list.evaluate((el) => el.clientHeight)).toBeLessThanOrEqual(200);
+        expect(await list.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
     });
 });

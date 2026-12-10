@@ -12,10 +12,19 @@ $modal-transform-transition: transform $modal-transition-duration ease-out;
     z-index: 1000;
     outline: none;
 
-    background-color: var(--g-color-sfx-veil);
     overflow: auto;
     -webkit-overflow-scrolling: touch;
     -webkit-tap-highlight-color: rgba(0, 0, 0, 0);
+
+    // Veil lives on a fixed layer, not on the scroll container: Safari double-paints
+    // the background of a composited scroller (see #2801)
+    &::before {
+        content: '';
+        position: fixed;
+        inset: 0;
+        z-index: -1;
+        background-color: var(--g-color-sfx-veil);
+    }
 
     &__content-aligner {
         min-width: 100%;

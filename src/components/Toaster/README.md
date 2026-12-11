@@ -121,7 +121,7 @@ It accepts the `toastOptions` argument with the ongoing notification details:
 | content    | `node`                                  |          | `undefined` | Notification content. This may be [anything that can be rendered: numbers, strings, elements, or an array](https://reactjs.org/docs/typechecking-with-proptypes.html#proptypes)                                                                          |
 | theme      | `string`                                |          | `"normal"`  | Notification theme. The possible values are `"normal"`, `"info"`, `"success"`, `"warning"`, `danger`, and `"utility"`. If `theme` is set to anything but `"normal"`, the icon will be added into the notification title. _By default, there is no icon_. |
 | isClosable | `boolean`                               |          | `true`      | Configuration that manages the visibility of the X icon, which allows the user to close the notification                                                                                                                                                 |
-| actions    | `ToastAction[] \| () => ReactElement`   |          | `undefined` | Array of [actions](./types.ts#L9) that are displayed after `content`, or callback, that returned required actions                                                                                                                                        |
+| actions    | `ToastAction[] \| () => ReactElement`   |          | `undefined` | Deprecated. Use [`renderFooter`](#footer) instead.                                                                                                                                                                                                       |
 | renderIcon | `(toastProps: ToastProps) => ReactNode` |          | `undefined` | Used to customize the toast icon. Type-based behavior is used by default                                                                                                                                                                                 |
 
 Every `action` is an object with following parameters:
@@ -135,22 +135,37 @@ Every `action` is an object with following parameters:
 
 ## Footer
 
-Pass `renderFooter` to render custom content below the toast actions. The slot adds no styles of
-its own. Call `toaster.remove(name)` to dismiss the toast from the footer.
+Pass an array of actions as `renderFooter` to display the standard buttons below the toast content.
 
 ```tsx
-const name = 'saved';
+toaster.add({
+  name: 'saved',
+  title: 'Changes saved',
+  renderFooter: [{label: 'Dismiss', onClick: () => {}}],
+});
+```
+
+For custom content, pass a callback. It can call `renderActions` to include the standard buttons.
+The callback controls the layout and styling of its custom content. Call `toaster.remove(name)`
+to dismiss the toast from custom content.
+
+```tsx
+const name = 'settings-saved';
 
 toaster.add({
   name,
-  title: 'Changes saved',
-  renderFooter: () => (
-    <Button view="flat" onClick={() => toaster.remove(name)}>
-      Dismiss
-    </Button>
+  title: 'Settings saved',
+  renderFooter: ({renderActions}) => (
+    <>
+      {renderActions([{label: 'Dismiss', onClick: () => {}}])}
+      <div>Changes apply to new notifications only.</div>
+    </>
   ),
 });
 ```
+
+The deprecated `actions` prop still accepts an array or a callback. If both props are provided,
+`renderFooter` takes precedence.
 
 ## CSS API
 

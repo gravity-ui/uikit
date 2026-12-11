@@ -460,6 +460,9 @@ export const Select = React.forwardRef<HTMLButtonElement, InnerSelectProps>(func
             <SelectPopup
                 ref={anchorRef}
                 className={popupClassName}
+                // Only the built-in popup lets the list scroll on its own in the sheet: a custom one
+                // may clip or size the list in ways the sheet cannot know of
+                customContent={renderPopup !== DEFAULT_RENDER_POPUP}
                 sheetClassName={sheetClassName}
                 sheetTitle={label}
                 controlRef={controlRef}

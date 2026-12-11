@@ -1,9 +1,23 @@
 @use '../../../variables';
 
 $block: '.#{variables.$ns}select-popup';
+$listBlock: '.#{variables.$ns}select-list';
 
 #{$block} {
     display: flex;
     flex-direction: column;
     max-height: 90vh;
+
+    /* The sheet lays the content out as the popup: the list scrolls on its own, the title and the
+       filter stay above it */
+    &__sheet-content {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+
+        /* Only the list gives up the space: a custom filter that clips its content keeps its height */
+        & > :not(#{$listBlock}) {
+            flex-shrink: 0;
+        }
+    }
 }

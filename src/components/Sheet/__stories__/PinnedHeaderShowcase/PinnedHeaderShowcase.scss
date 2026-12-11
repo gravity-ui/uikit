@@ -1,0 +1,13 @@
+.sheet-stories-pinned-header-showcase {
+    // The content is a flex column: the list takes the space left and scrolls on its own
+    &__content {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+    }
+
+    &__list {
+        min-height: 0;
+        overflow: auto;
+    }
+}

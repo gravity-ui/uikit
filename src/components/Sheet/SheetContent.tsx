@@ -123,10 +123,37 @@ export function SheetContent(props: SheetContentProps) {
         [],
     );
 
-    const getSheetScrollTop = React.useCallback(
-        () => sheetScrollContainerRef.current?.scrollTop || 0,
-        [],
-    );
+    /**
+     * How far the content under the finger is scrolled from its top: the sheet and every container
+     * between it and the touched element. A nested list scrolled down scrolls back before the sheet
+     * moves, as the sheet itself does
+     */
+    const getSheetScrollTop = React.useCallback((target: EventTarget | null) => {
+        const scrollContainer = sheetScrollContainerRef.current;
+
+        if (!scrollContainer) {
+            return 0;
+        }
+
+        let scrollTop = 0;
+        let element: Element | null =
+            target instanceof Element && scrollContainer.contains(target)
+                ? target
+                : scrollContainer;
+
+        while (element) {
+            // iOS reports a negative offset while the content bounces at its top
+            scrollTop += Math.max(0, element.scrollTop);
+
+            if (element === scrollContainer) {
+                break;
+            }
+
+            element = element.parentElement;
+        }
+
+        return scrollTop;
+    }, []);
 
     const getSheetContentHeight = React.useCallback(
         () => sheetMarginBoxRef.current?.getBoundingClientRect().height || 0,
@@ -221,6 +248,17 @@ export function SheetContent(props: SheetContentProps) {
         [alwaysFullHeight, getSheetTopHeight, maxContentHeightCoefficient],
     );
 
+    /**
+     * Bounds the content by the most the sheet can give it, so that a part of the content can scroll
+     * on its own. The bound is the maximum, not the current height: the content still grows the sheet
+     */
+    const setMaxContentHeight = React.useCallback(() => {
+        sheetScrollContainerRef.current?.style.setProperty(
+            '--_--max-content-height',
+            `${getAvailableContentHeight(Infinity)}px`,
+        );
+    }, [getAvailableContentHeight]);
+
     const show = React.useCallback(() => {
         isAnimatingRef.current = true;
         setStyles({status: 'showing'});
@@ -305,6 +343,9 @@ export function SheetContent(props: SheetContentProps) {
             return;
         }
 
+        // The viewport may have changed: the content is measured within the new bound
+        setMaxContentHeight();
+
         const sheetContentHeight = getSheetContentHeight();
 
         if (sheetContentHeight === prevSheetHeightRef.current && !inWindowResizeScopeRef.current) {
@@ -334,7 +375,7 @@ export function SheetContent(props: SheetContentProps) {
 
         prevSheetHeightRef.current = sheetContentHeight;
         inWindowResizeScopeRef.current = false;
-    }, [getSheetContentHeight, getAvailableContentHeight, getSheetTopHeight]);
+    }, [getSheetContentHeight, getAvailableContentHeight, getSheetTopHeight, setMaxContentHeight]);
 
     const onResizeWindow = React.useCallback(() => {
         if (isAnimatingRef.current) {
@@ -372,6 +413,8 @@ export function SheetContent(props: SheetContentProps) {
             observerRef.current.observe(sheetMarginBoxRef.current);
         }
 
+        setMaxContentHeight();
+
         const initialHeight = getAvailableContentHeight(getSheetContentHeight());
 
         setInitialStyles(initialHeight);
@@ -390,6 +433,7 @@ export function SheetContent(props: SheetContentProps) {
         onResize,
         onResizeWindow,
         setInitialStyles,
+        setMaxContentHeight,
     ]);
 
     React.useEffect(() => {

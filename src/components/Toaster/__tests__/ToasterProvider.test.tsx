@@ -178,7 +178,7 @@ describe('api.update', () => {
         act(() => {
             toasterInstance.update(toastProps.name, {
                 content: 'Test Content of the toast',
-                actions: [
+                renderFooter: [
                     {
                         label: 'Toast Button',
                         onClick() {},
@@ -302,9 +302,13 @@ it('should keep toast actions available and allow removal from the footer', () =
         toasterInstance.add({
             ...toastProps,
             autoHiding: false,
-            actions: [{label: 'Primary action', onClick: onAction, removeAfterClick: false}],
-            renderFooter: () => (
-                <Button onClick={() => toasterInstance.remove(toastProps.name)}>Dismiss</Button>
+            renderFooter: ({renderActions}) => (
+                <React.Fragment>
+                    {renderActions([
+                        {label: 'Primary action', onClick: onAction, removeAfterClick: false},
+                    ])}
+                    <Button onClick={() => toasterInstance.remove(toastProps.name)}>Dismiss</Button>
+                </React.Fragment>
             ),
         });
     });

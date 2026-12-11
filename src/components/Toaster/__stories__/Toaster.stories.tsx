@@ -163,20 +163,24 @@ export const WithFooter: Story = {
         content: 'Your email preferences have been updated.',
         theme: 'success',
         isClosable: true,
-        actions: [{label: 'View settings', onClick: () => {}, removeAfterClick: false}],
-        renderFooter: () => (
-            <Text
-                as="div"
-                variant="body-2"
-                color="complementary"
-                style={{
-                    borderBlockStart: '1px solid var(--g-color-line-generic)',
-                    marginBlockStart: 'var(--g-spacing-3)',
-                    paddingBlockStart: 'var(--g-spacing-2)',
-                }}
-            >
-                Changes apply to new notifications only.
-            </Text>
+        renderFooter: ({renderActions}) => (
+            <React.Fragment>
+                {renderActions([
+                    {label: 'View settings', onClick: () => {}, removeAfterClick: false},
+                ])}
+                <Text
+                    as="div"
+                    variant="body-2"
+                    color="complementary"
+                    style={{
+                        borderBlockStart: '1px solid var(--g-color-line-generic)',
+                        marginBlockStart: 'var(--g-spacing-3)',
+                        paddingBlockStart: 'var(--g-spacing-2)',
+                    }}
+                >
+                    Changes apply to new notifications only.
+                </Text>
+            </React.Fragment>
         ),
     },
 };

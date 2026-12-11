@@ -16,7 +16,7 @@ import {Icon} from '../../Icon';
 import type {IconProps} from '../../Icon';
 import {block} from '../../utils/cn';
 import i18n from '../i18n';
-import type {InternalToastProps, ToastAction, ToastTheme} from '../types';
+import type {InternalToastProps, ToastProps, ToastTheme} from '../types';
 
 import './Toast.scss';
 
@@ -39,7 +39,7 @@ interface ToastInnerProps {
 interface ToastUnitedProps extends InternalToastProps, ToastInnerProps {}
 
 interface RenderActionsProps {
-    actions?: (() => React.ReactElement) | ToastAction[];
+    actions?: ToastProps['actions'];
     onClose: VoidFunction;
 }
 
@@ -106,6 +106,7 @@ export const Toast = React.forwardRef<HTMLDivElement, ToastUnitedProps>(function
         className,
         theme = 'normal',
         renderIcon,
+        renderFooter,
         autoHiding: timeoutProp = DEFAULT_TIMEOUT,
         isClosable = true,
         mobile = false,
@@ -134,6 +135,14 @@ export const Toast = React.forwardRef<HTMLDivElement, ToastUnitedProps>(function
     const {t} = i18n.useTranslation();
 
     const icon = renderIcon ? renderIcon(props) : renderIconByType({theme});
+    const footer =
+        typeof renderFooter === 'function'
+            ? renderFooter({
+                  renderActions: (footerActions) =>
+                      renderActions({actions: footerActions, onClose: handleClose}),
+              })
+            : renderActions({actions: renderFooter ?? actions, onClose: handleClose});
+
     return (
         <div ref={ref} className={b(mods, className)} {...closeOnTimeoutProps} data-toast>
             {icon && <div className={b('icon-container')}>{icon}</div>}
@@ -153,7 +162,7 @@ export const Toast = React.forwardRef<HTMLDivElement, ToastUnitedProps>(function
                 {hasContent && (
                     <div className={b('content', {'without-title': !hasTitle})}>{content}</div>
                 )}
-                {renderActions({actions, onClose: handleClose})}
+                {footer}
             </div>
         </div>
     );

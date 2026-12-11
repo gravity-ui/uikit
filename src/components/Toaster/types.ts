@@ -24,7 +24,13 @@ export type ToastProps = {
     content?: React.ReactNode;
     theme?: ToastTheme;
     isClosable?: boolean;
+    /** @deprecated Use renderFooter instead. */
     actions?: (() => React.ReactElement) | ToastAction[];
+    renderFooter?:
+        | ToastAction[]
+        | ((props: {
+              renderActions: (actions: ToastAction[]) => React.ReactElement | null;
+          }) => React.ReactNode);
 
     onClose?: () => void;
 

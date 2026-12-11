@@ -54,3 +54,49 @@ export function getNearestEdgeScrollOffset({
     const offset = above === fits ? start : end - viewportSize;
     return Math.abs(offset - scrollOffset) <= 1 ? undefined : offset;
 }
+
+/** Where a row is put in the scrollport: `nearest` moves it only when it is out of view */
+export type ScrollIntoContainerAlign = 'nearest' | 'start' | 'center' | 'end';
+
+/**
+ * The scroll offset that puts a row where `align` says, `undefined` when it is there already.
+ * `start`, `center` and `end` place the row whether it is in view or not; the offset is clamped to
+ * the scroll range, so a row near an edge stops short of its place unless the content leaves room
+ * for it (a padding of the container)
+ */
+export function getAlignedScrollOffset({
+    start,
+    end,
+    scrollOffset,
+    viewportSize,
+    scrollSize,
+    align,
+}: {
+    /** Where the row starts and ends in the scrollable content */
+    start: number;
+    end: number;
+    scrollOffset: number;
+    /** The scrollport (`clientHeight`): without the borders and the horizontal scrollbar */
+    viewportSize: number;
+    /** The height of the scrollable content (`scrollHeight`) */
+    scrollSize: number;
+    align: ScrollIntoContainerAlign;
+}): number | undefined {
+    let offset: number;
+    switch (align) {
+        case 'start':
+            offset = start;
+            break;
+        case 'center':
+            offset = Math.round(start + (end - start - viewportSize) / 2);
+            break;
+        case 'end':
+            offset = end - viewportSize;
+            break;
+        default:
+            // In range by itself: the edges of a row of the content are
+            return getNearestEdgeScrollOffset({start, end, scrollOffset, viewportSize});
+    }
+    const clamped = Math.min(Math.max(offset, 0), Math.max(scrollSize - viewportSize, 0));
+    return Math.abs(clamped - scrollOffset) <= 1 ? undefined : clamped;
+}

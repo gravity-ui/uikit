@@ -64,18 +64,6 @@ function getScrollTopToRow(container: HTMLElement, element: HTMLElement): number
     });
 }
 
-/**
- * Scrolls the row into view inside the list root and nowhere else, by the nearest edge — unlike
- * `scrollIntoView`, a list hanging off the viewport edge never drags the page along
- */
-export function scrollRowIntoView(container: HTMLElement, element: HTMLElement) {
-    const scrollTop = getScrollTopToRow(container, element);
-    if (scrollTop !== undefined) {
-        // eslint-disable-next-line no-param-reassign
-        container.scrollTop = scrollTop;
-    }
-}
-
 export function isRowInView(container: HTMLElement, element: HTMLElement): boolean {
     return getScrollTopToRow(container, element) === undefined;
 }

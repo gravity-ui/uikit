@@ -19,8 +19,14 @@ export interface ItemElementRegistry {
 /** id ↔ element registry and ref-composition caches */
 export function useItemElementRegistry({
     rowById,
+    onAttach,
 }: {
     rowById: ReadonlyMap<string, unknown>;
+    /**
+     * A row element has mounted: called while React commits, after the element is registered.
+     * Keep it stable: the first one is used
+     */
+    onAttach?: (id: string) => void;
 }): ItemElementRegistry {
     const elementsRef = React.useRef(new Map<string, HTMLElement>());
     const refCallbacksRef = React.useRef(new Map<string, React.RefCallback<HTMLElement>>());
@@ -43,6 +49,7 @@ export function useItemElementRegistry({
                 refCallback = (element) => {
                     if (element) {
                         elementsRef.current.set(id, element);
+                        onAttach?.(id);
                     } else {
                         elementsRef.current.delete(id);
                     }

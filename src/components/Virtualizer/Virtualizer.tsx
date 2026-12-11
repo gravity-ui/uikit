@@ -19,25 +19,31 @@ import {
 import {useForkRef} from '../../hooks/useForkRef';
 import {useLayoutEffect} from '../../hooks/useLayoutEffect';
 import type {Key} from '../types';
-import {getNearestEdgeScrollOffset, getOffsetTopWithin} from '../utils/scrollIntoContainer';
+import {getAlignedScrollOffset, getOffsetTopWithin} from '../utils/scrollIntoContainer';
+import {watchScroll} from '../utils/watchScroll';
+import type {WatchScrollBehavior} from '../utils/watchScroll';
 
 import type {Loadable} from './useLoadMore';
 import {useLoadMore} from './useLoadMore';
 
 export type VirtualizerItem = {index: number; key: Key};
 
-/** How many quiet frames end the watch of `scrollToIndex`, and how many frames it lasts at most */
-const SCROLL_SETTLED_FRAMES = 3;
-const SCROLL_MAX_FRAMES = 20;
-/** The reader has taken the scroll over: the watch of `scrollToIndex` must not pull the list back */
-const USER_SCROLL_EVENTS = ['wheel', 'touchmove', 'pointerdown'] as const;
-
 export type ScrollAlignment = 'start' | 'center' | 'end' | 'auto';
 
 export interface VirtualizerApi {
     scrollToOffset: (offset: number, align?: ScrollAlignment) => void;
-    /** Into view by the nearest edge unless `align` is given; an index out of range is clamped */
-    scrollToIndex: (index: number, align?: ScrollAlignment) => void;
+    /**
+     * Into view by the nearest edge unless `align` is given; `start`, `center` and `end` place the
+     * row in the scrollport (the borders and a horizontal scrollbar of the container excluded),
+     * clamped to the scroll range. An index out of range is clamped. `smooth` animates the scroll
+     * (instant with `prefers-reduced-motion: reduce`); the scroll follows the row while the rows on
+     * the way are measured, and stops when the reader scrolls
+     */
+    scrollToIndex: (
+        index: number,
+        align?: ScrollAlignment,
+        behavior?: 'instant' | 'smooth',
+    ) => void;
     scrollOffset: number | null;
     scrollRect: Rect | null;
 }
@@ -222,8 +228,9 @@ export function Virtualizer({
         },
     });
 
+    // Not stopped on unmount: the watch ends itself once the container is detached, while the
+    // effects StrictMode runs twice would end the scroll a mount has asked for
     const stopScrollWatchRef = React.useRef<(() => void) | null>(null);
-    React.useEffect(() => () => stopScrollWatchRef.current?.(), []);
 
     React.useImperativeHandle(
         apiRef,
@@ -235,52 +242,46 @@ export function Virtualizer({
             },
             /**
              * The first scroll lands by the estimates; the rows it reveals are measured and move
-             * the target, so it is repeated until the row stays put for a few frames. One watch at
-             * a time: the retries of tanstack's own `scrollToIndex` cannot be cancelled, and calls
+             * the target, so the scroll follows it until the row stays put for a few frames (see
+             * watchScroll — a smooth scroll is animated there, frame by frame). One watch at a
+             * time: the retries of tanstack's own `scrollToIndex` cannot be cancelled, and calls
              * that outrun them (a key held down) leave the list at an earlier row. Rows that change
-             * end the watch: the index may be another row by then
+             * end the watch: the index may be another row by then. Not through tanstack: it would
+             * clamp the offset by its own idea of the viewport
              */
-            scrollToIndex: (index: number, align: ScrollAlignment = 'auto') => {
+            scrollToIndex: (
+                index: number,
+                align: ScrollAlignment = 'auto',
+                behavior: WatchScrollBehavior = 'instant',
+            ) => {
                 stopScrollWatchRef.current?.();
                 const container = scrollContainerRef.current;
                 if (!container) {
                     return;
                 }
                 const key = getItemKeyRef.current(index);
-                let frame = 0;
-                let frames = 0;
-                let settledFrames = 0;
-                const stop = () => {
-                    cancelAnimationFrame(frame);
-                    USER_SCROLL_EVENTS.forEach((type) => container.removeEventListener(type, stop));
-                    stopScrollWatchRef.current = null;
-                };
-                const tick = () => {
-                    if (getItemKeyRef.current(index) !== key) {
-                        stop();
-                        return;
-                    }
-                    const offset = getOffsetToRow(virtualizer, container, index, align);
-                    if (offset === undefined) {
-                        settledFrames += 1;
-                    } else {
-                        settledFrames = 0;
-                        // Not through tanstack: it would clamp the offset by its own idea of
-                        // the viewport, which is the border box
-                        container.scrollTop = offset;
-                    }
-                    frames += 1;
-                    if (settledFrames < SCROLL_SETTLED_FRAMES && frames <= SCROLL_MAX_FRAMES) {
-                        frame = requestAnimationFrame(tick);
-                    } else {
-                        stop();
-                    }
-                };
-                USER_SCROLL_EVENTS.forEach((type) =>
-                    container.addEventListener(type, stop, {passive: true}),
+                // `auto` picks its edge once: the rows measured after the first scroll move the
+                // row, and a row that has come into view short of that edge would stay there
+                let edge = align;
+                stopScrollWatchRef.current = watchScroll(
+                    container,
+                    () => {
+                        if (getItemKeyRef.current(index) !== key) {
+                            return null;
+                        }
+                        // Measured or estimated; an index out of range is clamped
+                        const item =
+                            virtualizer.measurementsCache[
+                                Math.max(0, Math.min(index, virtualizer.options.count - 1))
+                            ];
+                        const offset = getOffsetToRow(item, container, edge);
+                        if (edge === 'auto' && offset !== undefined && item) {
+                            edge = Math.abs(offset - item.start) <= 1 ? 'start' : 'end';
+                        }
+                        return offset;
+                    },
+                    {behavior},
                 );
-                stopScrollWatchRef.current = stop;
-                tick();
             },
             get scrollOffset() {
                 return virtualizer.scrollOffset;
@@ -328,31 +329,25 @@ export function Virtualizer({
 
 /**
  * The offset that brings the row where `align` wants it, `undefined` once it is there. Read from
- * the container: the scroll offset tanstack holds lags behind by a scroll event
+ * the container: the scroll offset tanstack holds lags behind by a scroll event, and its viewport
+ * before 3.19.6 (the peer range covers those versions) is the border box of the container — the
+ * borders and a horizontal scrollbar would skew `center` and `end`
  */
 function getOffsetToRow(
-    virtualizer: VirtualizerInstance<HTMLDivElement, Element>,
+    item: VirtualItem | undefined,
     container: HTMLElement,
-    index: number,
     align: ScrollAlignment,
 ): number | undefined {
-    const scrollTop = container.scrollTop;
-
-    if (align !== 'auto') {
-        const offset = virtualizer.getOffsetForIndex(index, align)?.[0];
-        return offset === undefined || Math.abs(offset - scrollTop) <= 1 ? undefined : offset;
-    }
-
-    const item =
-        virtualizer.measurementsCache[Math.max(0, Math.min(index, virtualizer.options.count - 1))];
     if (!item) {
         return undefined;
     }
-    return getNearestEdgeScrollOffset({
+    return getAlignedScrollOffset({
         start: item.start,
         end: item.end,
-        scrollOffset: scrollTop,
+        scrollOffset: container.scrollTop,
         viewportSize: container.clientHeight,
+        scrollSize: container.scrollHeight,
+        align: align === 'auto' ? 'nearest' : align,
     });
 }
 

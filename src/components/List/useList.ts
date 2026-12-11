@@ -397,20 +397,22 @@ export function useList<T>(props: ListProps<T>): ListInstance<T> {
      * The one route of a scroll to a row, the list's own and asked for alike: through the window of
      * the virtualization layer, in a root whose row is rendered, or — while the window is yet to
      * mount — as a request the window carries out (`queue`; the first rows are scrolled meanwhile).
-     * A scroll supersedes the earlier ones. Returns whether there was a scroll to make
+     * A scroll supersedes the earlier ones. Returns whether there was a scroll to make. The row and
+     * the mode come from the caller: the api passes those of the committed render, the index of a
+     * row in a render React may still drop would be another row's on the screen
      */
     const routeScroll = React.useCallback(
         (
-            id: string,
+            row: ListRow<T>,
+            windowed: boolean,
             {align, behavior, queue}: Required<ListScrollOptions> & {queue: boolean},
         ): boolean => {
+            const {id} = row;
             const container = containerRef.current;
-            const {rowById: latestRows, virtualized: windowed} = latestRef.current;
-            const row = latestRows.get(id);
             const element = registry.getElement(id);
             const scrollToIndex = scrollToIndexRef.current;
             const awaitingWindow = windowed && !scrollToIndex;
-            if (!row || !(scrollToIndex || (container && element) || (awaitingWindow && queue))) {
+            if (!(scrollToIndex || (container && element) || (awaitingWindow && queue))) {
                 return false;
             }
             supersedeScroll();
@@ -437,7 +439,15 @@ export function useList<T>(props: ListProps<T>): ListInstance<T> {
      */
     const scrollToRow = React.useCallback(
         (id: string, {gesture, restore = false}: {gesture: boolean; restore?: boolean}) => {
-            routeScroll(id, {align: 'nearest', behavior: 'instant', queue: !restore});
+            const {rowById: latestRows, virtualized: windowed} = latestRef.current;
+            const row = latestRows.get(id);
+            if (row) {
+                routeScroll(row, windowed, {
+                    align: 'nearest',
+                    behavior: 'instant',
+                    queue: !restore,
+                });
+            }
             const container = containerRef.current;
             const element = registry.getElement(id);
             if (
@@ -458,8 +468,10 @@ export function useList<T>(props: ListProps<T>): ListInstance<T> {
         id: string,
         {align = 'nearest', behavior = 'instant'}: ListScrollOptions = {},
     ) => {
+        // The closures of the committed render (see implRef): its rows are those on the screen
+        const row = rowById.get(id);
         const awaitingWindow = virtualized && !scrollToIndexRef.current;
-        if (!routeScroll(id, {align, behavior, queue: true})) {
+        if (!row || !routeScroll(row, virtualized, {align, behavior, queue: true})) {
             return;
         }
         // An instant scroll has landed by now (the first frame of a window's is synchronous): the

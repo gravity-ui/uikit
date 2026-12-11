@@ -205,6 +205,30 @@ describe('List: apiRef.scrollToItem()', () => {
         expect(listbox.scrollTop).toBe(0);
     });
 
+    test('a render that has not been committed does not move the row it scrolls to', () => {
+        // A transition prepends a row but suspends: the rows on the screen keep their indexes
+        const apiRef = React.createRef<ListApi>();
+        const never = new Promise<never>(() => {});
+        function Suspend({on}: {on: boolean}) {
+            if (on) {
+                throw never;
+            }
+            return null;
+        }
+        const getPage = (next: boolean) => (
+            <React.Suspense fallback={null}>
+                <VirtualizedList apiRef={apiRef} items={next ? ['Earlier', ...ITEMS] : ITEMS} />
+                <Suspend on={next} />
+            </React.Suspense>
+        );
+        const {rerender} = render(getPage(false));
+        act(() => React.startTransition(() => rerender(getPage(true))));
+
+        act(() => apiRef.current?.scrollToItem('Item 150', {align: 'start'}));
+
+        expect(screen.getByRole('listbox').scrollTop).toBe(startOf(150));
+    });
+
     test('a render right after it does not take the list back to the active row', () => {
         const apiRef = React.createRef<ListApi>();
         const getList = () => (

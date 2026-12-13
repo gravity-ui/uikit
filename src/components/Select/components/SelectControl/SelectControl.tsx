@@ -2,19 +2,16 @@
 
 import * as React from 'react';
 
-import {ChevronDown, TriangleExclamation} from '@gravity-ui/icons';
+import {ChevronDown} from '@gravity-ui/icons';
 
 import {useUniqId} from '../../../../hooks';
-import {Alert} from '../../../Alert';
 import {Icon} from '../../../Icon';
 import type {ListFocusOwner} from '../../../List';
-import {Popover} from '../../../Popover';
-import {useDirection} from '../../../theme';
+import {ErrorIcon} from '../../../controls/common';
 import type {AriaLabelingProps} from '../../../types';
 import type {CnMods} from '../../../utils/cn';
 import {filterDOMProps} from '../../../utils/filterDOMProps';
 import {selectControlBlock, selectControlButtonBlock} from '../../constants';
-import i18n from '../../i18n';
 import type {
     SelectProps,
     SelectRenderClearArgs,
@@ -93,7 +90,6 @@ export const SelectControl = React.forwardRef<HTMLButtonElement, ControlProps>((
     // A selected option whose text is empty is still a value: the placeholder would deny it
     const showPlaceholder = Boolean(placeholder && !hasValue);
 
-    const direction = useDirection();
     const labelId = useUniqId();
 
     const [isDisabledButtonAnimation, setIsDisabledButtonAnimation] = React.useState(false);
@@ -199,8 +195,6 @@ export const SelectControl = React.forwardRef<HTMLButtonElement, ControlProps>((
               .join(' ')
         : triggerProps['aria-labelledby'];
 
-    const {t} = i18n.useTranslation();
-
     if (renderControl) {
         return renderControl(
             {
@@ -252,26 +246,11 @@ export const SelectControl = React.forwardRef<HTMLButtonElement, ControlProps>((
                 {renderClearIcon({})}
 
                 {errorMessage && (
-                    <Popover
-                        placement={direction === 'rtl' ? ['left', 'bottom'] : ['right', 'bottom']}
-                        hasArrow
-                        className={selectControlBlock('error-popover')}
-                        content={
-                            <Alert
-                                className={selectControlBlock('error-popover-content')}
-                                theme="clear"
-                                message={<div role="presentation">{errorMessage}</div>}
-                            />
-                        }
-                    >
-                        <button
-                            aria-label={t('label_show-error-info')}
-                            type={'button'}
-                            className={selectControlBlock('error-icon')}
-                        >
-                            <Icon data={TriangleExclamation} size={size === 's' ? 12 : 16} />
-                        </button>
-                    </Popover>
+                    <ErrorIcon
+                        size={size}
+                        message={errorMessage}
+                        className={selectControlBlock('error-icon')}
+                    />
                 )}
 
                 <Icon

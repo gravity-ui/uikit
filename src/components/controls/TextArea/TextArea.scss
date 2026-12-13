@@ -14,6 +14,11 @@ $block: '.#{variables.$ns}text-area';
         var(--g-text-area-border-width, #{control-variables.$border-width}) + 1px
     );
     --_--focus-outline-color: var(--g-text-area-focus-outline-color);
+    --_--inline-border-width: var(--g-text-area-border-width, #{control-variables.$border-width});
+    --_--error-icon-width: calc(
+        var(--_--error-icon-size) + var(--_--error-icon-padding-inline-end)
+    );
+    --_--error-text-gap: calc(var(--g-spacing-1) + #{control-variables.$border-width});
 
     display: inline-block;
     width: 100%;
@@ -81,13 +86,13 @@ $block: '.#{variables.$ns}text-area';
 
         &_size_s,
         &_size_m {
-            inset-inline-end: var(--_--clear-offset);
+            inset-inline-end: calc(var(--_--clear-offset) + var(--_--scrollbar-width));
             inset-block-start: var(--_--clear-offset);
         }
 
         &_size_l,
         &_size_xl {
-            inset-inline-end: calc(var(--_--clear-offset) + 1px);
+            inset-inline-end: calc(var(--_--clear-offset) + 1px + var(--_--scrollbar-width));
             inset-block-start: calc(var(--_--clear-offset) + 2px);
         }
     }
@@ -95,24 +100,13 @@ $block: '.#{variables.$ns}text-area';
     &__error-icon-wrap {
         position: absolute;
         display: inline-flex;
-        inset-inline-end: var(--g-text-area-border-width, #{control-variables.$border-width});
-        inset-block-start: 0;
+        inset-inline-end: calc(var(--_--inline-border-width) + var(--_--scrollbar-width));
+        inset-block-start: var(--g-text-area-border-width, #{control-variables.$border-width});
     }
 
     &__error-icon {
-        box-sizing: content-box;
-        color: var(--g-color-text-danger);
-        padding-block-start: var(--_--error-icon-padding-block);
-        padding-inline: var(--_--error-icon-padding-inline-start)
-            var(--_--error-icon-padding-inline-end);
-    }
-
-    &__error-popover {
-        max-width: 300px;
-    }
-
-    &__error-popover-content {
-        padding: var(--g-spacing-5) var(--g-spacing-4);
+        padding-block: var(--_--error-icon-padding-block);
+        padding-inline-end: var(--_--error-icon-padding-inline-end);
     }
 
     &_size {
@@ -125,19 +119,10 @@ $block: '.#{variables.$ns}text-area';
                 padding-inline-end: 26px;
             }
 
-            &#{$block}_has-error-icon #{$block}__control {
-                padding-inline-end: 22px;
-            }
-
-            &#{$block}_has-clear#{$block}_has-error-icon #{$block}__control {
-                padding-inline-end: calc(42px + var(--_--error-clear-scrollbar-offset, 0px));
-            }
-
-            --_--error-icon-padding-block: 6px;
-            --_--error-icon-size: 12px;
-            --_--error-icon-padding-inline-start: 0;
+            --_--error-icon-padding-block: 5px;
             --_--error-icon-padding-inline-end: 5px;
-            --_--error-clear-gap: 0px;
+            --_--error-clear-gap: 1px;
+            --_--clear-size: #{variables.$height-xs};
 
             --_--border-radius: var(--g-border-radius-s);
         }
@@ -151,19 +136,10 @@ $block: '.#{variables.$ns}text-area';
                 padding-inline-end: 26px;
             }
 
-            &#{$block}_has-error-icon #{$block}__control {
-                padding-inline-end: 26px;
-            }
-
-            &#{$block}_has-clear#{$block}_has-error-icon #{$block}__control {
-                padding-inline-end: calc(48px + var(--_--error-clear-scrollbar-offset, 0px));
-            }
-
-            --_--error-icon-padding-block: 6px;
-            --_--error-icon-size: 16px;
-            --_--error-icon-padding-inline-start: 0;
+            --_--error-icon-padding-block: 5px;
             --_--error-icon-padding-inline-end: 5px;
-            --_--error-clear-gap: 0px;
+            --_--error-clear-gap: 1px;
+            --_--clear-size: #{variables.$height-s};
 
             --_--border-radius: var(--g-border-radius-m);
         }
@@ -177,19 +153,10 @@ $block: '.#{variables.$ns}text-area';
                 padding-inline-end: 36px;
             }
 
-            &#{$block}_has-error-icon #{$block}__control {
-                padding-inline-end: 30px;
-            }
-
-            &#{$block}_has-clear#{$block}_has-error-icon #{$block}__control {
-                padding-inline-end: calc(62px + var(--_--error-clear-scrollbar-offset, 0px));
-            }
-
-            --_--error-icon-padding-block: 10px;
-            --_--error-icon-size: 16px;
-            --_--error-icon-padding-inline-start: 0;
+            --_--error-icon-padding-block: 9px;
             --_--error-icon-padding-inline-end: 9px;
-            --_--error-clear-gap: 1px;
+            --_--error-clear-gap: 2px;
+            --_--clear-size: #{variables.$height-m};
 
             --_--border-radius: var(--g-border-radius-l);
         }
@@ -203,19 +170,10 @@ $block: '.#{variables.$ns}text-area';
                 padding-inline-end: 36px;
             }
 
-            &#{$block}_has-error-icon #{$block}__control {
-                padding-inline-end: 38px;
-            }
-
-            &#{$block}_has-clear#{$block}_has-error-icon #{$block}__control {
-                padding-inline-end: calc(66px + var(--_--error-clear-scrollbar-offset, 0px));
-            }
-
-            --_--error-icon-padding-block: 14px;
-            --_--error-icon-size: 16px;
-            --_--error-icon-padding-inline-start: 0;
+            --_--error-icon-padding-block: 13px;
             --_--error-icon-padding-inline-end: 13px;
-            --_--error-clear-gap: 1px;
+            --_--error-clear-gap: 2px;
+            --_--clear-size: #{variables.$height-l};
 
             --_--border-radius: var(--g-border-radius-xl);
         }
@@ -229,6 +187,7 @@ $block: '.#{variables.$ns}text-area';
         }
 
         &_clear {
+            --_--inline-border-width: 0px;
             --_--border-color: transparent;
             --_--border-color-hover: transparent;
             --_--border-color-active: transparent;
@@ -259,39 +218,23 @@ $block: '.#{variables.$ns}text-area';
         --_--border-color-active: transparent;
     }
 
-    &_has-scrollbar {
-        --_--error-clear-scrollbar-offset: var(--g-scrollbar-width);
-
-        #{$block}__clear {
-            inset-inline-end: var(--g-scrollbar-width);
-        }
-
-        #{$block}__error-icon-wrap {
-            inset-inline-end: calc(
-                var(--g-scrollbar-width) +
-                    var(--g-text-area-border-width, #{control-variables.$border-width})
-            );
-        }
+    &_has-error-icon #{$block}__control {
+        padding-inline-end: calc(var(--_--error-icon-width) + var(--_--error-text-gap));
     }
 
     &_has-clear#{$block}_has-error-icon {
-        #{$block}__clear {
-            inset-inline-end: calc(
-                var(--g-text-area-border-width, #{control-variables.$border-width}) +
-                    var(--_--error-icon-size) + var(--_--error-icon-padding-inline-end) +
-                    var(--_--error-clear-gap)
+        #{$block}__control {
+            padding-inline-end: calc(
+                var(--_--error-icon-width) + var(--_--error-clear-gap) + var(--_--clear-size) +
+                    var(--_--error-text-gap)
             );
         }
 
-        &#{$block}_has-scrollbar {
-            #{$block}__clear {
-                inset-inline-end: calc(
-                    var(--g-scrollbar-width) +
-                        var(--g-text-area-border-width, #{control-variables.$border-width}) +
-                        var(--_--error-icon-size) + var(--_--error-icon-padding-inline-end) +
-                        var(--_--error-clear-gap)
-                );
-            }
+        #{$block}__clear {
+            inset-inline-end: calc(
+                var(--_--inline-border-width) + var(--_--scrollbar-width) +
+                    var(--_--error-icon-width) + var(--_--error-clear-gap)
+            );
         }
     }
 

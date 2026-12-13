@@ -2,17 +2,11 @@
 
 import * as React from 'react';
 
-import {TriangleExclamation} from '@gravity-ui/icons';
-
 import {useControlledState, useForkRef, useUniqId} from '../../../hooks';
 import {useElementSize, useFormResetHandler} from '../../../hooks/private';
-import {Alert} from '../../Alert';
-import {Icon} from '../../Icon';
-import {Popover} from '../../Popover';
-import {useDirection} from '../../theme';
 import {useDefaultProps} from '../../theme/useDefaultProps';
 import {block} from '../../utils/cn';
-import {ClearButton, mapTextInputSizeToButtonSize} from '../common';
+import {ClearButton, ErrorIcon, mapTextInputSizeToButtonSize} from '../common';
 import {OuterAdditionalContent} from '../common/OuterAdditionalContent/OuterAdditionalContent';
 import type {
     BaseInputControlProps,
@@ -20,7 +14,7 @@ import type {
     InputControlSize,
     InputControlView,
 } from '../types';
-import {CONTROL_ERROR_ICON_QA, getInputControlState, prepareAutoComplete} from '../utils';
+import {getInputControlState, prepareAutoComplete} from '../utils';
 
 import {AdditionalContent} from './AdditionalContent';
 import {TextInputControl} from './TextInputControl';
@@ -78,8 +72,6 @@ export const TextInput: React.ForwardRefExoticComponent<
         onUpdate,
         onChange,
     } = props;
-
-    const direction = useDirection();
 
     const [inputValue, setInputValue] = useControlledState(value, defaultValue ?? '', onUpdate);
     const innerControlRef = React.useRef<HTMLTextAreaElement | HTMLInputElement>(null);
@@ -224,26 +216,7 @@ export const TextInput: React.ForwardRefExoticComponent<
                     />
                 )}
                 {isErrorIconVisible && (
-                    <Popover
-                        placement={direction === 'rtl' ? ['left', 'bottom'] : ['right', 'bottom']}
-                        className={b('error-popover')}
-                        hasArrow
-                        content={
-                            <Alert
-                                className={b('error-popover-content')}
-                                theme="clear"
-                                message={<div role="presentation">{errorMessage}</div>}
-                            />
-                        }
-                    >
-                        <span data-qa={CONTROL_ERROR_ICON_QA}>
-                            <Icon
-                                data={TriangleExclamation}
-                                className={b('error-icon')}
-                                size={size === 's' ? 12 : 16}
-                            />
-                        </span>
-                    </Popover>
+                    <ErrorIcon size={size} message={errorMessage} className={b('error-icon')} />
                 )}
                 {isEndContentVisible && (
                     <AdditionalContent placement="end" onClick={handleAdditionalContentClick}>

@@ -2,17 +2,18 @@
 
 import * as React from 'react';
 
-import {TriangleExclamation} from '@gravity-ui/icons';
-
-import {useControlledState, useForkRef, useUniqId} from '../../../hooks';
+import {
+    useControlledState,
+    useForkRef,
+    useLayoutEffect,
+    useResizeObserver,
+    useUniqId,
+} from '../../../hooks';
 import {useFormResetHandler} from '../../../hooks/private';
-import {Alert} from '../../Alert';
-import {Icon} from '../../Icon';
-import {Popover} from '../../Popover';
-import {useDirection} from '../../theme';
 import {useDefaultProps} from '../../theme/useDefaultProps';
+import type {CSSProperties} from '../../types';
 import {block} from '../../utils/cn';
-import {ClearButton, mapTextInputSizeToButtonSize} from '../common';
+import {ClearButton, ErrorIcon, getErrorIconSize, mapTextInputSizeToButtonSize} from '../common';
 import {OuterAdditionalContent} from '../common/OuterAdditionalContent/OuterAdditionalContent';
 import type {
     BaseInputControlProps,
@@ -20,7 +21,7 @@ import type {
     InputControlSize,
     InputControlView,
 } from '../types';
-import {CONTROL_ERROR_ICON_QA, getInputControlState, prepareAutoComplete} from '../utils';
+import {getInputControlState, prepareAutoComplete} from '../utils';
 
 import {TextAreaControl} from './TextAreaControl';
 
@@ -73,12 +74,12 @@ export const TextArea: React.ForwardRefExoticComponent<
         onChange,
     } = props;
 
-    const direction = useDirection();
     const [inputValue, setInputValue] = useControlledState(value, defaultValue ?? '', onUpdate);
-    const innerControlRef = React.useRef<HTMLTextAreaElement | HTMLInputElement>(null);
+    const innerControlRef = React.useRef<HTMLTextAreaElement>(null);
     const fieldRef = useFormResetHandler({initialValue: inputValue, onReset: setInputValue});
     const handleRef = useForkRef(props.controlRef, innerControlRef, fieldRef);
     const [hasVerticalScrollbar, setHasVerticalScrollbar] = React.useState(false);
+    const [scrollbarWidth, setScrollbarWidth] = React.useState(0);
     const state = getInputControlState(validationState);
     const innerId = useUniqId();
 
@@ -137,30 +138,50 @@ export const TextArea: React.ForwardRefExoticComponent<
         setInputValue('');
     };
 
-    React.useEffect(() => {
+    const updateScrollbar = React.useCallback(() => {
         if (!isClearControlVisible && !isErrorIconVisible) {
-            if (hasVerticalScrollbar) {
-                setHasVerticalScrollbar(false);
-            }
-
+            setHasVerticalScrollbar(false);
+            setScrollbarWidth(0);
             return;
         }
 
         const control = innerControlRef.current;
 
         if (control) {
-            const currHasVerticalScrollbar = control.scrollHeight > control.clientHeight;
+            const computed = getComputedStyle(control);
+            const borderWidth =
+                (parseFloat(computed.borderLeftWidth) || 0) +
+                (parseFloat(computed.borderRightWidth) || 0);
 
-            if (hasVerticalScrollbar !== currHasVerticalScrollbar) {
-                setHasVerticalScrollbar(currHasVerticalScrollbar);
-            }
+            setHasVerticalScrollbar(control.scrollHeight > control.clientHeight);
+            setScrollbarWidth(Math.max(0, control.offsetWidth - control.clientWidth - borderWidth));
         }
-    }, [inputValue, isClearControlVisible, isErrorIconVisible, hasVerticalScrollbar]);
+    }, [isClearControlVisible, isErrorIconVisible]);
+
+    useLayoutEffect(updateScrollbar, [
+        updateScrollbar,
+        inputValue,
+        size,
+        view,
+        props.rows,
+        props.minRows,
+        props.maxRows,
+    ]);
+    useResizeObserver({
+        ref: isClearControlVisible || isErrorIconVisible ? innerControlRef : undefined,
+        onResize: updateScrollbar,
+    });
+
+    const rootStyle: CSSProperties = {
+        ...style,
+        '--_--scrollbar-width': `${scrollbarWidth}px`,
+        '--_--error-icon-size': `${getErrorIconSize(size)}px`,
+    };
 
     return (
         <span
             ref={ref}
-            style={style}
+            style={rootStyle}
             className={b(
                 {
                     view,
@@ -192,28 +213,7 @@ export const TextArea: React.ForwardRefExoticComponent<
                 )}
                 {isErrorIconVisible && (
                     <span className={b('error-icon-wrap')}>
-                        <Popover
-                            placement={
-                                direction === 'rtl' ? ['left', 'bottom'] : ['right', 'bottom']
-                            }
-                            className={b('error-popover')}
-                            hasArrow
-                            content={
-                                <Alert
-                                    className={b('error-popover-content')}
-                                    theme="clear"
-                                    message={<div role="presentation">{errorMessage}</div>}
-                                />
-                            }
-                        >
-                            <span data-qa={CONTROL_ERROR_ICON_QA}>
-                                <Icon
-                                    data={TriangleExclamation}
-                                    className={b('error-icon')}
-                                    size={size === 's' ? 12 : 16}
-                                />
-                            </span>
-                        </Popover>
+                        <ErrorIcon size={size} message={errorMessage} className={b('error-icon')} />
                     </span>
                 )}
             </span>

@@ -1,11 +1,19 @@
 import type * as React from 'react';
 
-import type {UseOpenProps} from '../../hooks/useSelect/types';
+import type {OpenChangeReason} from '@floating-ui/react';
+
 import type {PopupPlacement} from '../Popup';
+import type {SheetOpenChangeReason} from '../Sheet';
 import type {InputControlPin, InputControlSize, InputControlView} from '../controls';
 import type {AriaLabelingProps, ControlGroupOption, QAProps} from '../types';
 
 import type {Option, OptionGroup} from './tech-components';
+
+/**
+ * What opened or closed the popup: the reasons of `Popup` and of the mobile `Sheet`, and
+ * `option-action` for an option activated in a single `Select`
+ */
+export type SelectOpenChangeReason = OpenChangeReason | SheetOpenChangeReason | 'option-action';
 
 export type SelectRenderClearArgs = {
     renderIcon?: () => React.ReactNode;
@@ -103,8 +111,21 @@ export type SelectRenderCounter = (
 ) => React.ReactNode;
 
 export type SelectProps<T = any, V = string> = AriaLabelingProps &
-    QAProps &
-    UseOpenProps & {
+    QAProps & {
+        /** The initial open state of the popup (uncontrolled mode) */
+        defaultOpen?: boolean;
+        /**
+         * Called when the popup closes
+         * @deprecated Use `onOpenChange`: it is called with `open` set to `false`
+         */
+        onClose?: () => void;
+        /**
+         * Called when the popup opens or closes, with the event and the reason of the change.
+         * With a controlled `open` it is a request: the popup follows `open`
+         */
+        onOpenChange?: (open: boolean, event?: Event, reason?: SelectOpenChangeReason) => void;
+        /** The open state of the popup (controlled mode) */
+        open?: boolean;
         onUpdate?: (value: V[]) => void;
         renderControl?: SelectRenderControl<HTMLElement, V>;
         renderFilter?: SelectRenderFilter;

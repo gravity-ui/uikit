@@ -113,6 +113,19 @@ The rest of the props go to the scroll container element.
 | apiRef                | Ref to the imperative API: `scrollToIndex`, `scrollToOffset`, `scrollOffset`, `scrollRect`       |              `React.Ref<VirtualizerApi>`               |         |
 | containerRef          | Ref of the scroll container element                                                              |                `React.Ref<HTMLElement>`                |         |
 
+### VirtualizerApi
+
+The object of `apiRef`.
+
+| Name           | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                             |                 Type                 |
+| :------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :----------------------------------: |
+| scrollToIndex  | Scrolls the container to a row: into view by the nearest edge (`auto`, the default) or to the `start`, `center` or `end` of the scrollport — the borders and a horizontal scrollbar of the container excluded — clamped to the scroll range. The scroll follows the row while the rows on the way are measured. `smooth` animates it (an instant scroll with `prefers-reduced-motion: reduce`); a wheel, a touch, a press or a navigation key in the container stops it | `(index, align?, behavior?) => void` |
+| scrollToOffset | Scrolls the container to an offset                                                                                                                                                                                                                                                                                                                                                                                                                                      |      `(offset, align?) => void`      |
+| scrollOffset   | The current scroll offset                                                                                                                                                                                                                                                                                                                                                                                                                                               |           `number \| null`           |
+| scrollRect     | The size of the scroll container                                                                                                                                                                                                                                                                                                                                                                                                                                        |            `Rect \| null`            |
+
+`align` is `'start' | 'center' | 'end' | 'auto'`, `behavior` is `'instant' | 'smooth'` (`'instant'` by default).
+
 ### ListVirtualizer
 
 | Name             | Description                                                                                                                               |            Type             |          Default          |

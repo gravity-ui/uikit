@@ -269,6 +269,20 @@ describe('Menu', () => {
         });
     });
 
+    test.each([
+        ['Popup', Popup],
+        ['Modal', Modal],
+    ])('should not give the trigger the menuitem role inside %s', (_name, Container) => {
+        render(
+            <Container open>
+                <SimpleMenu />
+            </Container>,
+        );
+        const trigger = screen.getByTestId(TRIGGER_QA);
+
+        expect(trigger).not.toHaveAttribute('role', 'menuitem');
+    });
+
     test('should close menu by selecting an item inside Popup', async () => {
         render(
             <Popup open>
@@ -372,6 +386,35 @@ describe('Menu', () => {
         });
     });
 
+    test('should have a single tab stop in an inline menu', async () => {
+        render(
+            <div>
+                <button>Before</button>
+                <Menu inline>
+                    <Menu.Item>One</Menu.Item>
+                    <Menu.Item>Two</Menu.Item>
+                    <Menu.Item>Three</Menu.Item>
+                </Menu>
+                <button>After</button>
+            </div>,
+        );
+        const user = userEvent.setup();
+        const items = screen.getAllByRole('menuitem');
+
+        expect(items.map((item) => item.tabIndex)).toEqual([0, -1, -1]);
+
+        await user.tab();
+        await user.tab();
+        expect(items[0]).toHaveFocus();
+
+        await user.keyboard('{ArrowDown}{ArrowDown}');
+        expect(items[2]).toHaveFocus();
+        expect(items.map((item) => item.tabIndex)).toEqual([-1, -1, 0]);
+
+        await user.tab({shift: true});
+        expect(screen.getByRole('button', {name: 'Before'})).toHaveFocus();
+    });
+
     test('should open/close submenu by keyboard', async () => {
         render(<ComplexMenu />);
         const user = userEvent.setup();
@@ -409,6 +452,32 @@ describe('Menu', () => {
             expect(screen.queryByTestId(SUBMENU_QA)).not.toBeInTheDocument();
         });
         expect(items[2]).toHaveClass(/active/);
+    });
+
+    test('should clear the highlight when focus leaves an inline menu', async () => {
+        render(
+            <div>
+                <Menu inline>
+                    <Menu.Item>One</Menu.Item>
+                    <Menu.Item>Two</Menu.Item>
+                    <Menu.Item>Three</Menu.Item>
+                </Menu>
+                <button>After</button>
+            </div>,
+        );
+        const user = userEvent.setup();
+        const items = screen.getAllByRole('menuitem');
+
+        await user.tab();
+        await user.keyboard('{ArrowDown}');
+        expect(items[1]).toHaveFocus();
+        expect(items[1]).toHaveClass(/active/);
+
+        await user.keyboard('{ArrowDown}');
+        expect(items[2]).toHaveClass(/active/);
+
+        await user.click(screen.getByRole('button', {name: 'After'}));
+        items.forEach((item) => expect(item).not.toHaveClass(/active/));
     });
 
     test('should not open by hover inside Popup', async () => {

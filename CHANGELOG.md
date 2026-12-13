@@ -1,5 +1,53 @@
 # Changelog
 
+## [8.4.0](https://github.com/gravity-ui/uikit/compare/v8.3.0...v8.4.0) (2026-12-11)
+
+
+### Features
+
+* **Disclosure:** add height animation ([#2551](https://github.com/gravity-ui/uikit/issues/2551)) ([7641220](https://github.com/gravity-ui/uikit/commit/76412208d7247048efb31185b693d3d493aa9172))
+* **List:** add apiRef with scrollToItem and focus ([#2966](https://github.com/gravity-ui/uikit/issues/2966)) ([815b322](https://github.com/gravity-ui/uikit/commit/815b32287f49b2d1e050d3411191e7dc62eca66e))
+* **Select:** pass the event and the reason to onOpenChange ([#2972](https://github.com/gravity-ui/uikit/issues/2972)) ([13698d7](https://github.com/gravity-ui/uikit/commit/13698d71d3e7081ba769c61af126cfa596642f37))
+
+
+### Bug Fixes
+
+* **ListItemView:** give the public CSS variables priority over modifiers ([#2969](https://github.com/gravity-ui/uikit/issues/2969)) ([4ece27e](https://github.com/gravity-ui/uikit/commit/4ece27e06ca11be84cc3b06ec1598cab74ee38b6))
+* **Menu:** clear the highlight when focus leaves an inline menu ([#2978](https://github.com/gravity-ui/uikit/issues/2978)) ([941597c](https://github.com/gravity-ui/uikit/commit/941597ccce65311aaf9ce28086912d7527b4d6b4))
+* **Menu:** keep a single tab stop in an inline menu ([#2977](https://github.com/gravity-ui/uikit/issues/2977)) ([d7e905d](https://github.com/gravity-ui/uikit/commit/d7e905d5383f626454fb1a575901cb1b0b8f3eb1))
+* **Menu:** keep the root trigger's role inside Modal and Popup ([#2979](https://github.com/gravity-ui/uikit/issues/2979)) ([525da30](https://github.com/gravity-ui/uikit/commit/525da30b0095576720112f88dee04ce84d5cdbdb))
+* **Popup:** forward accessible labeling to the floating element ([#2970](https://github.com/gravity-ui/uikit/issues/2970)) ([c6ac032](https://github.com/gravity-ui/uikit/commit/c6ac032d9a5d1b05554ac6c26c48afa78a7cf798))
+* **Tab:** include tab titles in text selection ([#2971](https://github.com/gravity-ui/uikit/issues/2971)) ([09296f1](https://github.com/gravity-ui/uikit/commit/09296f1c30ee83c4b28702a59c91d0a9f70a1057))
+* **TabList:** fix freeze on Home when the More button is focused ([#2964](https://github.com/gravity-ui/uikit/issues/2964)) ([8a9c1d4](https://github.com/gravity-ui/uikit/commit/8a9c1d43db0097ecb4ced82c2f8037b7cfda29f6))
+* **TextArea:** correctly calculate controls size ([#2958](https://github.com/gravity-ui/uikit/issues/2958)) ([824fc72](https://github.com/gravity-ui/uikit/commit/824fc72d9c7ecc76e60b6562411d169d830bd8b6))
+
+## [8.3.0](https://github.com/gravity-ui/uikit/compare/v8.2.0...v8.3.0) (2026-11-26)
+
+
+### Features
+
+* **Sheet:** manage focus and accessible dismissal ([#2822](https://github.com/gravity-ui/uikit/issues/2822)) ([a9efee3](https://github.com/gravity-ui/uikit/commit/a9efee34069e563bb8ca0455f7b132b6d7072066))
+
+
+### Bug Fixes
+
+* **DropdownMenu:** exclude separators from accessible actions ([#2936](https://github.com/gravity-ui/uikit/issues/2936)) ([f8abcd8](https://github.com/gravity-ui/uikit/commit/f8abcd806e51fc614eacd3175b35513ac3e238ed))
+
+## [8.2.0](https://github.com/gravity-ui/uikit/compare/v8.1.0...v8.2.0) (2026-11-23)
+
+
+### Features
+
+* **Suggest:** add renderControl for custom controls ([#2949](https://github.com/gravity-ui/uikit/issues/2949)) ([38760eb](https://github.com/gravity-ui/uikit/commit/38760ebf41c0032b7c430421124b2b6254e28676))
+
+
+### Bug Fixes
+
+* **CopyToClipboard:** remove fallback textarea when copy fails ([#2929](https://github.com/gravity-ui/uikit/issues/2929)) ([e44fe0a](https://github.com/gravity-ui/uikit/commit/e44fe0a87c0931f98141aaf7f216993044814f93))
+* **DefinitionList:** allow definitions to shrink ([#2950](https://github.com/gravity-ui/uikit/issues/2950)) ([44c961b](https://github.com/gravity-ui/uikit/commit/44c961bcba275d5792c5ed2b03ba97979c8ce5f3))
+* **Progress:** hide duplicate accessible text ([#2935](https://github.com/gravity-ui/uikit/issues/2935)) ([45a43ae](https://github.com/gravity-ui/uikit/commit/45a43ae5a14d7936709691c70cf3ca364fe2fb49))
+* **Slider:** ssr import for rc-slider component ([#2946](https://github.com/gravity-ui/uikit/issues/2946)) ([d47d435](https://github.com/gravity-ui/uikit/commit/d47d435a986642828663b8323f9ee9d1480c9726))
+
 ## [8.1.0](https://github.com/gravity-ui/uikit/compare/v8.0.0...v8.1.0) (2026-11-17)
 
 

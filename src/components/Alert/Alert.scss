@@ -72,6 +72,51 @@ $block: '.#{variables.$ns}alert';
         }
     }
 
+    // Keep the icon with the first text line when actions or the close button affect baselines.
+    &__text {
+        --_--first-line-height: var(--g-alert-message-line-height, var(--_--message-line-height));
+        --_--first-line-font-size: var(--g-alert-message-font-size, var(--_--message-font-size));
+        --_--first-line-font-weight: var(
+            --g-alert-message-font-weight,
+            var(--_--message-font-weight)
+        );
+
+        display: flex;
+        flex-grow: 1;
+        min-width: 0;
+        align-items: var(--_--align);
+
+        &_with-title {
+            --_--first-line-height: var(--g-alert-title-line-height, var(--_--title-line-height));
+            --_--first-line-font-size: var(--g-alert-title-font-size, var(--_--title-font-size));
+            --_--first-line-font-weight: var(--_--title-font-weight);
+        }
+    }
+
+    &_align_baseline #{$block}__text > #{$block}__icon-wrapper {
+        align-self: flex-start;
+        inset-block-start: calc((var(--_--first-line-height) - var(--_--icon-size)) / 2);
+    }
+
+    // Place the SVG box around the first line's cap-height center when the browser supports it.
+    @supports (height: 1cap) {
+        &_align_baseline #{$block}__text > #{$block}__icon-wrapper {
+            align-self: baseline;
+            block-size: 0;
+            inline-size: var(--_--icon-size);
+            flex: none;
+            inset-block-start: 0;
+            font-size: var(--_--first-line-font-size);
+            font-weight: var(--_--first-line-font-weight);
+
+            #{$block}__icon {
+                position: absolute;
+                inset-block-end: calc((1cap - var(--_--icon-size)) / 2);
+                inset-inline-start: 0;
+            }
+        }
+    }
+
     &__main {
         flex-grow: 1;
         min-width: 0;

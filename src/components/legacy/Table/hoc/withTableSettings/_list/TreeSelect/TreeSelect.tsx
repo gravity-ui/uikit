@@ -94,7 +94,7 @@ export const TreeSelect = <T extends {id: ListItemId}, P extends {} = {}>({
                 width={popupWidth}
                 placement={placement}
                 open={open}
-                handleClose={handleClose}
+                onOpenChange={handleClose}
                 mobile={mobile}
                 id={popupId}
             >

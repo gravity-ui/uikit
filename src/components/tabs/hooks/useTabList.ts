@@ -14,6 +14,10 @@ const getAllTabElements = (tabElement: HTMLElement): HTMLElement[] => {
     ];
 };
 
+const isTab = (element: HTMLElement) => {
+    return getAllTabElements(element).includes(element);
+};
+
 const isTabDisabled = (tabElement: HTMLElement) => {
     return tabElement.getAttribute('aria-disabled') === 'true';
 };
@@ -86,6 +90,13 @@ export function useTabList(
     };
 
     const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+        // Only tabs take part in the arrow/Home/End navigation.
+        // Other elements inside the list (e.g. the "More" button) are reached with Tab.
+        if (!(event.target instanceof HTMLElement) || !isTab(event.target)) {
+            tabListProps.onKeyDown?.(event);
+            return;
+        }
+
         switch (event.code) {
             case KeyCode.ARROW_LEFT: {
                 event.preventDefault();

@@ -408,3 +408,71 @@ test('contentOverflow collapse: with narrow container and single tab does not re
 
     spy.mockRestore();
 });
+
+test('contentOverflow collapse: arrows/HOME/END do not move focus from the More button', async () => {
+    const spy = jest.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
+        this: Element,
+    ) {
+        if (this.classList.contains('g-tab-list')) return makeDOMRect(280);
+        if (this.classList.contains('g-tab-more')) return makeDOMRect(80);
+        return makeDOMRect(100);
+    });
+    const user = userEvent.setup();
+    const onKeyDown = jest.fn();
+
+    render(
+        <TabList contentOverflow="collapse" value={tab1.value} onKeyDown={onKeyDown}>
+            <Tab value={tab1.value} qa={tab1.qa}>
+                {tab1.title}
+            </Tab>
+            <Tab value={tab2.value} qa={tab2.qa}>
+                {tab2.title}
+            </Tab>
+            <Tab value={tab3.value} qa={tab3.qa}>
+                {tab3.title}
+            </Tab>
+        </TabList>,
+    );
+
+    const trigger = screen.getByRole('button', {name: /more/i});
+    act(() => trigger.focus());
+
+    for (const key of [KeyCode.HOME, KeyCode.END, KeyCode.ARROW_LEFT, KeyCode.ARROW_RIGHT]) {
+        await user.keyboard(`{${key}}`);
+        expect(trigger).toHaveFocus();
+    }
+
+    // keys are not swallowed and still reach the user's onKeyDown
+    expect(onKeyDown).toHaveBeenCalledTimes(4);
+    expect(onKeyDown.mock.calls.every(([event]) => !event.defaultPrevented)).toBe(true);
+
+    spy.mockRestore();
+});
+
+test('contentOverflow collapse: HOME/END keep focus on the More button when no tabs are shown', async () => {
+    const spy = mockNarrowContainer();
+    const user = userEvent.setup();
+
+    render(
+        <TabList contentOverflow="collapse" value={tab1.value}>
+            <Tab value={tab1.value} qa={tab1.qa}>
+                {tab1.title}
+            </Tab>
+            <Tab value={tab2.value} qa={tab2.qa}>
+                {tab2.title}
+            </Tab>
+        </TabList>,
+    );
+
+    const trigger = screen.getByRole('button', {name: new RegExp(tab1.title)});
+    expect(screen.queryAllByRole('tab')).toHaveLength(0);
+    act(() => trigger.focus());
+
+    await user.keyboard(`{${KeyCode.HOME}}`);
+    expect(trigger).toHaveFocus();
+
+    await user.keyboard(`{${KeyCode.END}}`);
+    expect(trigger).toHaveFocus();
+
+    spy.mockRestore();
+});

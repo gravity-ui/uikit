@@ -4,7 +4,6 @@ import * as React from 'react';
 
 import {ChevronDown} from '@gravity-ui/icons';
 
-import {useUniqId} from '../../../../hooks';
 import {Icon} from '../../../Icon';
 import type {ListFocusOwner} from '../../../List';
 import {ErrorIcon} from '../../../controls/common';
@@ -25,7 +24,7 @@ import {SelectCounter} from '../SelectCounter/SelectCounter';
 import './SelectControl.scss';
 
 type ControlProps = {
-    toggleOpen: () => void;
+    onOpenChange: NonNullable<SelectProps['onOpenChange']>;
     renderControl?: SelectRenderControl<HTMLElement, any>;
     renderCounter?: SelectRenderCounter;
     view: NonNullable<SelectProps['view']>;
@@ -50,6 +49,9 @@ type ControlProps = {
     open: boolean;
     popupId: string;
     selectId: string;
+    labelId: string;
+    /** The `aria-labelledby` of the default control: the Select names its list by the same ids */
+    labelledBy?: string;
     /**
      * The focus owner of the list (`useListFocusOwner`): the trigger is one of its two elements,
      * the filter input is the other. Optional — without it the trigger keeps the combobox props of
@@ -60,7 +62,7 @@ type ControlProps = {
 
 export const SelectControl = React.forwardRef<HTMLButtonElement, ControlProps>((props, ref) => {
     const {
-        toggleOpen,
+        onOpenChange,
         clearValue,
         onKeyDown,
         renderControl,
@@ -81,6 +83,8 @@ export const SelectControl = React.forwardRef<HTMLButtonElement, ControlProps>((
         hasClear,
         popupId,
         selectId,
+        labelId,
+        labelledBy,
         focusOwner,
         renderCounter,
         hasCounter,
@@ -89,8 +93,6 @@ export const SelectControl = React.forwardRef<HTMLButtonElement, ControlProps>((
     const hasValue = selectedCount > 0;
     // A selected option whose text is empty is still a value: the placeholder would deny it
     const showPlaceholder = Boolean(placeholder && !hasValue);
-
-    const labelId = useUniqId();
 
     const [isDisabledButtonAnimation, setIsDisabledButtonAnimation] = React.useState(false);
 
@@ -122,9 +124,9 @@ export const SelectControl = React.forwardRef<HTMLButtonElement, ControlProps>((
                 e.currentTarget.focus();
             }
 
-            toggleOpen();
+            onOpenChange(!open, e?.nativeEvent, 'click');
         },
-        [toggleOpen],
+        [onOpenChange, open],
     );
 
     const disableButtonAnimation = React.useCallback(() => {
@@ -187,13 +189,6 @@ export const SelectControl = React.forwardRef<HTMLButtonElement, ControlProps>((
         'aria-controls': open ? popupId : undefined,
         disabled,
     };
-
-    // `aria-labelledby` overrides `aria-label`, so the trigger references itself to keep it in the name
-    const labelledBy = label
-        ? [triggerProps['aria-label'] && selectId, triggerProps['aria-labelledby'], labelId]
-              .filter(Boolean)
-              .join(' ')
-        : triggerProps['aria-labelledby'];
 
     if (renderControl) {
         return renderControl(

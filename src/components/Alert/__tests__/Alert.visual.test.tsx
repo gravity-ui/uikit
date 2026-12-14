@@ -119,6 +119,14 @@ test.describe('Alert', {tag: '@Alert'}, () => {
                             actions={[{text: 'Action'}]}
                             onClose={() => undefined}
                         />
+                        <Alert
+                            size={size}
+                            theme="info"
+                            message="A longer message that wraps onto the next line"
+                            layout="horizontal"
+                            actions={[{text: 'Action'}]}
+                            onClose={() => undefined}
+                        />
                     </div>
                 ))}
                 <div style={{width: 260}}>
@@ -163,6 +171,7 @@ test.describe('Alert', {tag: '@Alert'}, () => {
                 {textSelector: '.g-alert__title'},
                 {textSelector: '.g-alert__message', wraps: true},
                 {textSelector: '.g-alert__title'},
+                {textSelector: '.g-alert__message', wraps: true},
             ]),
             {textSelector: '.g-alert__title'},
             {textSelector: '.g-alert__message', wraps: true},
@@ -173,6 +182,7 @@ test.describe('Alert', {tag: '@Alert'}, () => {
 
         for (const [index, {textSelector, wraps, rtl}] of cases.entries()) {
             const alert = page.locator('.g-alert').nth(index);
+            await expect(alert.locator('.g-alert__text')).toHaveCount(1);
             const icon = await alert.locator('.g-alert__icon').boundingBox();
             const text = alert.locator(textSelector);
             const textBox = await text.boundingBox();

@@ -54,9 +54,7 @@ export const Alert = (rawProps: AlertProps) => {
     };
 
     const {t} = i18n.useTranslation();
-    // Size M is already aligned; preserve its existing layout.
     const alignBuiltInIconWithText =
-        size !== 'm' &&
         align === 'baseline' &&
         typeof props.icon === 'undefined' &&
         theme !== 'normal' &&

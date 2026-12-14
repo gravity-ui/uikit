@@ -84,12 +84,16 @@ export const Alert = (rawProps: AlertProps) => {
     );
 
     const main = (
-        <div className={bAlert('main', {layout})}>
+        <div
+            className={bAlert('main', {layout})}
+            style={
+                alignBuiltInIconWithText
+                    ? ({'--_--icon-size': `${builtInIconSize}px`} as React.CSSProperties)
+                    : undefined
+            }
+        >
             {alignBuiltInIconWithText ? (
-                <div
-                    className={bAlert('text', {'with-title': hasTitleLine})}
-                    style={{'--_--icon-size': `${builtInIconSize}px`} as React.CSSProperties}
-                >
+                <div className={bAlert('text', {'with-title': hasTitleLine})}>
                     {icon}
                     {textContent}
                 </div>

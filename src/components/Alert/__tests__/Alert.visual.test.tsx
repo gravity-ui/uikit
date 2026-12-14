@@ -102,12 +102,14 @@ test.describe('Alert', {tag: '@Alert'}, () => {
                             theme="info"
                             title="Title"
                             message="Message"
+                            actions={[{text: 'Action'}]}
                             onClose={() => undefined}
                         />
                         <Alert
                             size={size}
                             theme="info"
                             message="A longer message that wraps onto the next line"
+                            actions={[{text: 'Action'}]}
                             onClose={() => undefined}
                         />
                         <Alert
@@ -162,14 +164,25 @@ test.describe('Alert', {tag: '@Alert'}, () => {
                         actions={[{text: 'Action'}]}
                         onClose={() => undefined}
                     />
+                    <Alert
+                        size="s"
+                        theme="info"
+                        message="A longer message that wraps onto the next line"
+                        actions={[{text: 'Action'}]}
+                    />
                 </div>
             </div>,
         );
 
-        const cases: {textSelector: string; wraps?: boolean; rtl?: boolean}[] = [
+        const cases: {
+            textSelector: string;
+            wraps?: boolean;
+            rtl?: boolean;
+            actionsAligned?: boolean;
+        }[] = [
             ...sizes.flatMap(() => [
-                {textSelector: '.g-alert__title'},
-                {textSelector: '.g-alert__message', wraps: true},
+                {textSelector: '.g-alert__title', actionsAligned: true},
+                {textSelector: '.g-alert__message', wraps: true, actionsAligned: true},
                 {textSelector: '.g-alert__title'},
                 {textSelector: '.g-alert__message', wraps: true},
             ]),
@@ -178,9 +191,10 @@ test.describe('Alert', {tag: '@Alert'}, () => {
             {textSelector: '.g-alert__title'},
             {textSelector: '.g-alert__message'},
             {textSelector: '.g-alert__title', rtl: true},
+            {textSelector: '.g-alert__message', wraps: true, rtl: true, actionsAligned: true},
         ];
 
-        for (const [index, {textSelector, wraps, rtl}] of cases.entries()) {
+        for (const [index, {textSelector, wraps, rtl, actionsAligned}] of cases.entries()) {
             const alert = page.locator('.g-alert').nth(index);
             await expect(alert.locator('.g-alert__text')).toHaveCount(1);
             const icon = await alert.locator('.g-alert__icon').boundingBox();
@@ -217,6 +231,16 @@ test.describe('Alert', {tag: '@Alert'}, () => {
 
                 if (rtl) {
                     expect(icon.x).toBeGreaterThan(textBox.x);
+                }
+
+                if (actionsAligned) {
+                    const actionsBox = await alert.locator('.g-alert__actions').boundingBox();
+                    expect(actionsBox).not.toBeNull();
+                    if (actionsBox) {
+                        const textEdge = rtl ? textBox.x + textBox.width : textBox.x;
+                        const actionsEdge = rtl ? actionsBox.x + actionsBox.width : actionsBox.x;
+                        expect(Math.abs(textEdge - actionsEdge)).toBeLessThanOrEqual(1);
+                    }
                 }
 
                 expect(

@@ -125,6 +125,14 @@ $block: '.#{variables.$ns}alert';
 
         &_layout_vertical {
             flex-direction: column;
+
+            // Actions follow the text edge, while the icon stays in the first-line group.
+            > #{$block}__text ~ * {
+                margin-inline-start: calc(
+                    var(--_--icon-size) +
+                        var(--g-alert-icon-margin-inline-end, var(--_--icon-margin-inline-end))
+                );
+            }
         }
 
         &_layout_horizontal {

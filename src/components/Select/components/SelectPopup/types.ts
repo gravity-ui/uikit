@@ -13,6 +13,8 @@ export type SelectPopupProps = {
     placement?: PopupPlacement;
     controlRef?: React.RefObject<HTMLElement | null>;
     children?: React.ReactNode;
+    /** The children come from a custom `renderPopup`: the sheet scrolls them as a whole */
+    customContent?: boolean;
     className?: string;
     sheetClassName?: string;
     sheetTitle?: string;

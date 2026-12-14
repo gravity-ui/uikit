@@ -43,6 +43,9 @@ export const TitleOnly: Story = {
 };
 
 export const MessageOnly: Story = {
+    parameters: {
+        controls: {include: ['message', 'theme', 'view', 'align', 'actions']},
+    },
     render: (args) => (
         <Showcase>
             {layoutCases.flatMap((layout) =>

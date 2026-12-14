@@ -13,6 +13,7 @@ import {
 import type {Meta, StoryObj} from '@storybook/react-webpack5';
 import {action} from 'storybook/actions';
 
+import {useLayoutEffect} from '../../../hooks';
 import {Avatar} from '../../Avatar';
 import {Button} from '../../Button';
 import {Icon} from '../../Icon';
@@ -22,6 +23,7 @@ import {ListVirtualizer} from '../../Virtualizer/ListVirtualizer';
 import {TextInput} from '../../controls';
 import {Flex} from '../../layout';
 import {List} from '../List';
+import type {ListApi} from '../types';
 import {useListFocusOwner} from '../useListFocusOwner';
 
 import {DragAndDropHelloPangeaCustomRowExample} from './DragAndDropHelloPangeaCustomRowExample';
@@ -456,6 +458,60 @@ export const ControlledActivation: Story = {
                     // applying it: the list draws the value that came back, so
                     // a rejected update leaves the cursor where it was
                     onActiveItemUpdate={setActiveItemId}
+                />
+            </Flex>
+        );
+    },
+};
+
+const hours = Array.from({length: 24}, (_, hour) => String(hour).padStart(2, '0'));
+
+// The imperative API: the list shows a value your code sets — at once on mount,
+// smoothly when it changes — and takes the focus from a button, entering at the
+// selection: nothing is active while the focus is elsewhere, hover included. The
+// root limits its height and scrolls
+export const ScrollAndFocus: Story = {
+    render: function ScrollAndFocusStory() {
+        const apiRef = React.useRef<ListApi>(null);
+        const [selectedIds, setSelectedIds] = React.useState(['09']);
+        const [activeItemId, setActiveItemId] = React.useState<string | null>(null);
+        const shownRef = React.useRef(false);
+
+        useLayoutEffect(() => {
+            apiRef.current?.scrollToItem(selectedIds[0], {
+                align: 'center',
+                behavior: shownRef.current ? 'smooth' : 'instant',
+            });
+            shownRef.current = true;
+        }, [selectedIds]);
+
+        return (
+            <Flex direction="column" gap="spacing-2" style={{width: 320}}>
+                <Flex gap="spacing-2">
+                    <Button onClick={() => setSelectedIds(['00'])}>Midnight</Button>
+                    <Button onClick={() => setSelectedIds(['12'])}>Noon</Button>
+                    <Button onClick={() => apiRef.current?.focus({scroll: 'center'})}>
+                        Focus the list
+                    </Button>
+                </Flex>
+                <List
+                    apiRef={apiRef}
+                    aria-label="Hours"
+                    items={hours}
+                    selectionMode="single"
+                    selectedIds={selectedIds}
+                    onSelectedUpdate={setSelectedIds}
+                    activeItemId={activeItemId}
+                    onActiveItemUpdate={setActiveItemId}
+                    activateOnHover={false}
+                    containerProps={{
+                        onBlur: (event) => {
+                            if (!event.currentTarget.contains(event.relatedTarget)) {
+                                setActiveItemId(null);
+                            }
+                        },
+                    }}
+                    style={{height: 200, overflow: 'auto'}}
                 />
             </Flex>
         );

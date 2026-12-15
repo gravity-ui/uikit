@@ -234,6 +234,26 @@ export function Menu(rawProps: MenuProps) {
         }
     }, []);
 
+    // Composite handles only arrow keys, so Home/End are handled here
+    const handleInlineKeyDown = React.useCallback((event: React.KeyboardEvent<HTMLElement>) => {
+        if (event.key !== 'Home' && event.key !== 'End') {
+            return;
+        }
+
+        const items = [
+            ...event.currentTarget.querySelectorAll<HTMLElement>('[role^="menuitem"]'),
+        ].filter(
+            (item) =>
+                !item.hasAttribute('disabled') && item.getAttribute('aria-disabled') !== 'true',
+        );
+        const item = event.key === 'Home' ? items[0] : items[items.length - 1];
+
+        if (item) {
+            event.preventDefault();
+            item.focus();
+        }
+    }, []);
+
     const handleContentRequestClose = React.useCallback(() => {
         setIsOpen(false);
     }, [setIsOpen]);
@@ -333,6 +353,7 @@ export function Menu(rawProps: MenuProps) {
                     rtl={isRTL}
                     activeIndex={activeIndex ?? undefined}
                     onNavigate={setActiveIndex}
+                    onKeyDown={handleInlineKeyDown}
                 >
                     {preparedChildren}
                 </Composite>

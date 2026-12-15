@@ -453,6 +453,30 @@ describe('Menu', () => {
         expect(screen.getByRole('button', {name: 'Before'})).toHaveFocus();
     });
 
+    test('should move focus by Home/End in an inline menu', async () => {
+        render(
+            <Menu inline>
+                <Menu.Item>One</Menu.Item>
+                <Menu.Item>Two</Menu.Item>
+                <Menu.Item>Three</Menu.Item>
+                <Menu.Item disabled>Four</Menu.Item>
+            </Menu>,
+        );
+        const user = userEvent.setup();
+        const items = screen.getAllByRole('menuitem');
+
+        await user.tab();
+        expect(items[0]).toHaveFocus();
+
+        await user.keyboard('{End}');
+        expect(items[2]).toHaveFocus();
+        expect(items.map((item) => item.tabIndex)).toEqual([-1, -1, 0, -1]);
+
+        await user.keyboard('{Home}');
+        expect(items[0]).toHaveFocus();
+        expect(items.map((item) => item.tabIndex)).toEqual([0, -1, -1, -1]);
+    });
+
     test('should open/close submenu by keyboard', async () => {
         render(<ComplexMenu />);
         const user = userEvent.setup();

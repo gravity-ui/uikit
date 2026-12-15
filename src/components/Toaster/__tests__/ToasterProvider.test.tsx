@@ -302,7 +302,7 @@ it('should keep toast actions available and allow removal from the footer', () =
         toasterInstance.add({
             ...toastProps,
             autoHiding: false,
-            renderFooter: ({renderActions}) => (
+            actions: ({renderActions}) => (
                 <React.Fragment>
                     {renderActions([
                         {label: 'Primary action', onClick: onAction, removeAfterClick: false},

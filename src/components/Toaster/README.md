@@ -121,7 +121,7 @@ It accepts the `toastOptions` argument with the ongoing notification details:
 | content    | `node`                                  |          | `undefined` | Notification content. This may be [anything that can be rendered: numbers, strings, elements, or an array](https://reactjs.org/docs/typechecking-with-proptypes.html#proptypes)                                                                          |
 | theme      | `string`                                |          | `"normal"`  | Notification theme. The possible values are `"normal"`, `"info"`, `"success"`, `"warning"`, `danger`, and `"utility"`. If `theme` is set to anything but `"normal"`, the icon will be added into the notification title. _By default, there is no icon_. |
 | isClosable | `boolean`                               |          | `true`      | Configuration that manages the visibility of the X icon, which allows the user to close the notification                                                                                                                                                 |
-| actions    | `ToastAction[] \| () => ReactElement`   |          | `undefined` | Deprecated. Use [`renderFooter`](#footer) instead.                                                                                                                                                                                                       |
+| actions    | Same as [`renderFooter`](#footer)       |          | `undefined` | Deprecated. Use [`renderFooter`](#footer) instead.                                                                                                                                                                                                       |
 | renderIcon | `(toastProps: ToastProps) => ReactNode` |          | `undefined` | Used to customize the toast icon. Type-based behavior is used by default                                                                                                                                                                                 |
 
 Every `action` is an object with following parameters:
@@ -164,9 +164,12 @@ toaster.add({
 });
 ```
 
-The deprecated `actions` prop still accepts an array or a callback. A toast can use either
-`actions` or `renderFooter`. To switch an existing toast to the other prop, pass the desired
-prop to `update`.
+The deprecated `actions` prop accepts the same array and callback forms as `renderFooter`.
+For compatibility, an `actions` callback that does not call `renderActions` keeps the standard
+actions wrapper. Calling `renderActions([])` lets the callback render custom content on its own.
+
+A toast can use either `actions` or `renderFooter`. To switch an existing toast to the other prop,
+pass the desired prop to `update`.
 
 ## CSS API
 

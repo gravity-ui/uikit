@@ -16,19 +16,21 @@ export type ToastAction = {
     removeAfterClick?: boolean;
 };
 
+type ToastFooter =
+    | ToastAction[]
+    | ((props: {
+          renderActions: (actions: ToastAction[]) => React.ReactElement | null;
+      }) => React.ReactNode);
+
 type ToastFooterProps =
     | {
           /** @deprecated Use renderFooter instead. */
-          actions?: (() => React.ReactElement) | ToastAction[];
+          actions?: ToastFooter;
           renderFooter?: never;
       }
     | {
           actions?: never;
-          renderFooter:
-              | ToastAction[]
-              | ((props: {
-                    renderActions: (actions: ToastAction[]) => React.ReactElement | null;
-                }) => React.ReactNode);
+          renderFooter: ToastFooter;
       };
 
 export type ToastProps = ToastFooterProps & {

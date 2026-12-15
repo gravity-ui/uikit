@@ -71,16 +71,23 @@ function renderToastFooter({actions, renderFooter}: ToastProps, onClose: VoidFun
         return <div className={b('actions')}>{buttons}</div>;
     }
 
-    if (typeof renderFooter === 'function') {
-        return renderFooter({renderActions});
+    const footer = renderFooter ?? actions;
+    if (Array.isArray(footer)) {
+        return renderActions(footer);
     }
 
-    const footerActions = renderFooter ?? actions;
-    if (Array.isArray(footerActions)) {
-        return renderActions(footerActions);
+    let calledRenderActions = false;
+    const content = footer?.({
+        renderActions: (items) => {
+            calledRenderActions = true;
+            return renderActions(items);
+        },
+    });
+
+    if (renderFooter || calledRenderActions) {
+        return content;
     }
 
-    const content = footerActions?.();
     return content ? <div className={b('actions')}>{content}</div> : null;
 }
 

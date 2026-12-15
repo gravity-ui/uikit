@@ -71,7 +71,8 @@ export function preloadListVirtualizer() {
 
 /**
  * jsdom has no layout: the sizes tanstack reads through offsetHeight/offsetWidth (a row wrapper
- * answers for its row), and the scrollport of the root the list reads through clientHeight
+ * answers for its row), the scrollport of the root the list reads through clientHeight, and where a
+ * row of a window is — the top of its wrapper — for the list to tell whether it is in view
  */
 export function mockLayout({
     viewport,
@@ -83,6 +84,7 @@ export function mockLayout({
     section?: number;
 }) {
     let offsetHeightSpy: jest.SpyInstance;
+    let offsetTopSpy: jest.SpyInstance;
     let offsetWidthSpy: jest.SpyInstance;
     let clientHeightSpy: jest.SpyInstance;
     let scrollHeightSpy: jest.SpyInstance;
@@ -110,6 +112,12 @@ export function mockLayout({
                 const inner = this.hasAttribute('data-index') ? this.firstElementChild : null;
                 return inner?.getAttribute('role') === 'presentation' ? section : row;
             });
+        offsetTopSpy = jest
+            .spyOn(HTMLElement.prototype, 'offsetTop', 'get')
+            .mockImplementation(function (this: HTMLElement) {
+                const wrapper = this.parentElement;
+                return wrapper?.hasAttribute('data-index') ? parseFloat(wrapper.style.top) : 0;
+            });
         offsetWidthSpy = jest
             .spyOn(HTMLElement.prototype, 'offsetWidth', 'get')
             .mockReturnValue(300);
@@ -117,6 +125,7 @@ export function mockLayout({
 
     afterEach(() => {
         offsetHeightSpy.mockRestore();
+        offsetTopSpy.mockRestore();
         offsetWidthSpy.mockRestore();
         clientHeightSpy.mockRestore();
         scrollHeightSpy.mockRestore();

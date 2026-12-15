@@ -17,8 +17,15 @@ jobs:
       issues: read
       pull-requests: write
     steps:
+      - name: Generate token
+        id: generate-token
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ secrets.GRAVITY_UI_APP_CLIENT_ID }}
+          private-key: ${{ secrets.GRAVITY_UI_APP_PRIVATE_KEY }}
       - uses: actions/stale@v10
         with:
+          repo-token: ${{ steps.generate-token.outputs.token }}
           days-before-pr-stale: 30
           days-before-pr-close: 14
           stale-pr-label: stale

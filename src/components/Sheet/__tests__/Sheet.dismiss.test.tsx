@@ -621,6 +621,82 @@ describe('Sheet dismissal', () => {
                 expect(screen.getByRole('dialog')).toBeInTheDocument();
                 expect(screen.getByTestId(SheetQa.VEIL)).toHaveStyle({opacity: '1'});
             });
+
+            describe('nested scroller', () => {
+                function renderNestedScroller(onOpenChange: jest.Mock) {
+                    render(
+                        <Sheet open onOpenChange={onOpenChange}>
+                            <input aria-label="Search" />
+                            <div data-qa="list">
+                                <div data-qa="row">Row</div>
+                            </div>
+                        </Sheet>,
+                    );
+
+                    return {list: screen.getByTestId('list'), row: screen.getByTestId('row')};
+                }
+
+                function setScrollTop(element: Element, value: number) {
+                    Object.defineProperty(element, 'scrollTop', {value, configurable: true});
+                }
+
+                test('does not dismiss when the scroller under the finger is scrolled', () => {
+                    const onOpenChange = jest.fn();
+                    const {list, row} = renderNestedScroller(onOpenChange);
+
+                    setScrollTop(list, 100);
+                    swipe(row, {from: TOUCH_START_POINT, to: TOUCH_START_POINT + SHEET_HEIGHT});
+
+                    expect(onOpenChange).not.toHaveBeenCalled();
+                    expect(screen.getByTestId(SheetQa.VEIL)).toHaveStyle({opacity: '1'});
+                });
+
+                test('dismisses when the scroller under the finger is at its top', () => {
+                    const onOpenChange = jest.fn();
+                    const {row} = renderNestedScroller(onOpenChange);
+
+                    swipe(row, {from: TOUCH_START_POINT, to: TOUCH_START_POINT + SHEET_HEIGHT});
+
+                    expect(onOpenChange).toHaveBeenCalledWith(false, expect.any(Event), 'swipe');
+                });
+
+                test('dismisses from outside a scrolled scroller', () => {
+                    const onOpenChange = jest.fn();
+                    const {list} = renderNestedScroller(onOpenChange);
+
+                    setScrollTop(list, 100);
+                    swipe(screen.getByRole('textbox', {name: 'Search'}), {
+                        from: TOUCH_START_POINT,
+                        to: TOUCH_START_POINT + SHEET_HEIGHT,
+                    });
+
+                    expect(onOpenChange).toHaveBeenCalledWith(false, expect.any(Event), 'swipe');
+                });
+
+                test('does not move the sheet in the gesture that scrolls the scroller to its top', () => {
+                    const onOpenChange = jest.fn();
+                    const {list, row} = renderNestedScroller(onOpenChange);
+                    const sheet = screen.getByRole('dialog');
+                    const openTransform = sheet.style.transform;
+
+                    setScrollTop(list, 100);
+                    fireEvent.touchStart(row, {
+                        touches: [{clientX: 0, clientY: TOUCH_START_POINT}],
+                    });
+                    setScrollTop(list, 0);
+                    fireEvent.touchMove(row, {
+                        touches: [{clientX: 0, clientY: TOUCH_START_POINT + SHEET_HEIGHT}],
+                    });
+
+                    expect(sheet.style.transform).toBe(openTransform);
+
+                    fireEvent.touchEnd(row, {
+                        touches: [{clientX: 0, clientY: TOUCH_START_POINT + SHEET_HEIGHT}],
+                    });
+
+                    expect(onOpenChange).not.toHaveBeenCalled();
+                });
+            });
         });
 
         test.each([

@@ -161,6 +161,10 @@ function PopupComponent(rawProps: PopupProps) {
         onTransitionOut,
         onTransitionInComplete,
         onTransitionOutComplete,
+        'aria-label': ariaLabel,
+        'aria-labelledby': ariaLabelledBy,
+        'aria-describedby': ariaDescribedBy,
+        'aria-details': ariaDetails,
         ...restProps
     } = useDefaultProps('Popup', rawProps);
     useLayer({open, type: 'popup', enabled: !disableLayer});
@@ -288,6 +292,10 @@ function PopupComponent(rawProps: PopupProps) {
                                 status === 'open' && !isPositioned ? 'initial' : status
                             }
                             aria-modal={modal && isMounted ? true : undefined}
+                            aria-label={ariaLabel}
+                            aria-labelledby={ariaLabelledBy}
+                            aria-describedby={ariaDescribedBy}
+                            aria-details={ariaDetails}
                             {...getFloatingProps()}
                         >
                             <div

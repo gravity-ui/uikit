@@ -19,7 +19,7 @@ import {
     useListNavigation,
     useRole,
 } from '@floating-ui/react';
-import type {VirtualElement} from '@floating-ui/react';
+import type {OpenChangeReason, VirtualElement} from '@floating-ui/react';
 
 import {useControlledState, useForkRef} from '../../hooks';
 import {Popup} from '../Popup';
@@ -38,6 +38,18 @@ import {isComponentType} from './utils';
 import './Menu.scss';
 
 const b = block('menu');
+
+function isKeyboardOpen(event?: Event, reason?: OpenChangeReason) {
+    if (reason === 'list-navigation') {
+        return true;
+    }
+
+    // Enter/Space on a menu item: a key event (Space opens non-buttons on keyup) or a click without pointer details
+    return (
+        reason === 'click' &&
+        (event instanceof KeyboardEvent || (event instanceof MouseEvent && event.detail === 0))
+    );
+}
 
 // The component is needed to run submenu logic hooks.
 // We get <nodeId> of the Popup using "useFloatingParentNodeId" here
@@ -119,6 +131,15 @@ export function Menu(rawProps: MenuProps) {
     const [anchorElement, setAnchorElement] = React.useState<HTMLElement | null>(null);
     const [floatingElement, setFloatingElement] = React.useState<HTMLDivElement | null>(null);
     const [isOpen, setIsOpen] = useControlledState(open, defaultOpen ?? false, onOpenChange);
+    // A submenu opened from the keyboard closes alone on Escape; opened by mouse, Escape closes the whole menu
+    const [isOpenedByKeyboard, setIsOpenedByKeyboard] = React.useState(false);
+    const handleOpenChange = React.useCallback(
+        (nextOpen: boolean, event?: Event, reason?: OpenChangeReason) => {
+            setIsOpenedByKeyboard(nextOpen && isKeyboardOpen(event, reason));
+            setIsOpen(nextOpen, event, reason);
+        },
+        [setIsOpen],
+    );
     const [activeIndex, setActiveIndex] = React.useState<number | null>(null);
     // Inline mode: the item that keyboard navigation starts from. Unlike `activeIndex`,
     // it is not cleared when the pointer leaves an item, because focus stays on that item.
@@ -138,7 +159,7 @@ export function Menu(rawProps: MenuProps) {
 
     const floatingContext = useFloatingRootContext({
         open: isOpen && !disabled,
-        onOpenChange: setIsOpen,
+        onOpenChange: handleOpenChange,
         elements: {
             reference: anchorElement,
             floating: floatingElement,
@@ -153,8 +174,25 @@ export function Menu(rawProps: MenuProps) {
         toggle: !isNested,
         ignoreMouse: isNested,
     });
-    const dismiss = useDismiss(floatingContext, {enabled: !isNested});
-    const role = useRole(floatingContext, {role: 'menu'});
+    // A hover-opened submenu lets Escape bubble, so a keyboard-opened parent submenu still closes
+    const dismiss = useDismiss(floatingContext, {
+        escapeKey: !isNested || isOpenedByKeyboard,
+        outsidePress: !isNested,
+        bubbles: isNested && !isOpenedByKeyboard ? {escapeKey: true} : undefined,
+    });
+    const menuRole = useRole(floatingContext, {role: 'menu'});
+    // Floating UI makes the trigger a `menuitem` inside any floating parent (Modal, Popup, Drawer),
+    // but only a submenu's trigger is one.
+    const role = React.useMemo(() => {
+        if (isNested || !menuRole.reference) {
+            return menuRole;
+        }
+
+        const reference = {...menuRole.reference};
+        delete reference.role;
+
+        return {...menuRole, reference};
+    }, [isNested, menuRole]);
     const listNavigation = useListNavigation(floatingContext, {
         listRef: itemsRef,
         activeIndex,
@@ -195,6 +233,33 @@ export function Menu(rawProps: MenuProps) {
         : typeof trigger === 'function'
           ? trigger(anchorProps, anchorRef)
           : null;
+
+    const handleInlineBlur = React.useCallback((event: React.FocusEvent<HTMLElement>) => {
+        // Clear the highlight when focus leaves the menu
+        if (!event.currentTarget.contains(event.relatedTarget)) {
+            setActiveIndex(null);
+        }
+    }, []);
+
+    // Composite handles only arrow keys, so Home/End are handled here
+    const handleInlineKeyDown = React.useCallback((event: React.KeyboardEvent<HTMLElement>) => {
+        if (event.key !== 'Home' && event.key !== 'End') {
+            return;
+        }
+
+        const items = [
+            ...event.currentTarget.querySelectorAll<HTMLElement>('[role^="menuitem"]'),
+        ].filter(
+            (item) =>
+                !item.hasAttribute('disabled') && item.getAttribute('aria-disabled') !== 'true',
+        );
+        const item = event.key === 'Home' ? items[0] : items[items.length - 1];
+
+        if (item) {
+            event.preventDefault();
+            item.focus();
+        }
+    }, []);
 
     const handleContentRequestClose = React.useCallback(() => {
         setIsOpen(false);
@@ -287,6 +352,7 @@ export function Menu(rawProps: MenuProps) {
                             className={b(null, className)}
                             style={style}
                             data-qa={qa}
+                            onBlur={handleInlineBlur}
                         />
                     }
                     orientation="vertical"
@@ -294,6 +360,7 @@ export function Menu(rawProps: MenuProps) {
                     rtl={isRTL}
                     activeIndex={navigationIndex}
                     onNavigate={handleInlineNavigate}
+                    onKeyDown={handleInlineKeyDown}
                 >
                     {preparedChildren}
                 </Composite>

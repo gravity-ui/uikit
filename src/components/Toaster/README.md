@@ -164,8 +164,9 @@ toaster.add({
 });
 ```
 
-The deprecated `actions` prop still accepts an array or a callback. If both props are provided,
-`renderFooter` takes precedence.
+The deprecated `actions` prop still accepts an array or a callback. A toast can use either
+`actions` or `renderFooter`. To switch an existing toast to the other prop, pass the desired
+prop to `update`.
 
 ## CSS API
 

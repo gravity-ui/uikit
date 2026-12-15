@@ -54,15 +54,16 @@ export class Toaster implements ToasterImplementation {
         }
 
         const index = getToastIndex(this.toasts, name);
+        const {actions, renderFooter, ...updatedToast} = {
+            ...this.toasts[index],
+            ...overrideOptions,
+        };
+        const toast: InternalToastProps =
+            renderFooter !== undefined && overrideOptions.actions === undefined
+                ? {...updatedToast, renderFooter}
+                : {...updatedToast, actions};
 
-        this.toasts = [
-            ...this.toasts.slice(0, index),
-            {
-                ...this.toasts[index],
-                ...overrideOptions,
-            },
-            ...this.toasts.slice(index + 1),
-        ];
+        this.toasts = [...this.toasts.slice(0, index), toast, ...this.toasts.slice(index + 1)];
 
         this.notify();
     }

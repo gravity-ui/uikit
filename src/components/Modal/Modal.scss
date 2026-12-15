@@ -21,7 +21,8 @@ $modal-transform-transition: transform $modal-transition-duration ease-out;
     &::before {
         content: '';
         position: fixed;
-        inset: 0;
+        // Follow the root's offsets, which consumers may change via `style`
+        inset: inherit;
         z-index: -1;
         background-color: var(--g-color-sfx-veil);
     }

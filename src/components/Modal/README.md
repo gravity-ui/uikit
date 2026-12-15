@@ -60,13 +60,14 @@ const [open, setOpen] = useState(false);
 
 ## CSS API
 
-| Name                      | Description                       |
-| :------------------------ | :-------------------------------- |
-| `--g-modal-margin`        | Margin around the `Modal` content |
-| `--g-modal-border-radius` | `Modal` content border radius     |
-| `--g-modal-width`         | `Modal` content width             |
-| `--g-modal-min-width`     | `Modal` content min width         |
-| `--g-modal-max-width`     | `Modal` content max width         |
-| `--g-modal-height`        | `Modal` content height            |
-| `--g-modal-min-height`    | `Modal` content min height        |
-| `--g-modal-max-height`    | `Modal` content max height        |
+| Name                      | Description                                                                                   |
+| :------------------------ | :-------------------------------------------------------------------------------------------- |
+| `--g-modal-margin`        | Margin around the `Modal` content                                                             |
+| `--g-modal-border-radius` | `Modal` content border radius                                                                 |
+| `--g-modal-width`         | `Modal` content width                                                                         |
+| `--g-modal-min-width`     | `Modal` content min width                                                                     |
+| `--g-modal-max-width`     | `Modal` content max width                                                                     |
+| `--g-modal-height`        | `Modal` content height                                                                        |
+| `--g-modal-min-height`    | `Modal` content min height                                                                    |
+| `--g-modal-max-height`    | `Modal` content max height                                                                    |
+| `--g-color-sfx-veil`      | Color of the veil behind the `Modal`. Set it on the `Modal` root, not as a `background-color` |

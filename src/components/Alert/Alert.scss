@@ -64,11 +64,24 @@ $block: '.#{variables.$ns}alert';
     }
 
     &__icon-wrapper {
+        $iconWrapper: &;
         margin-inline-end: var(--g-alert-icon-margin-inline-end, var(--_--icon-margin-inline-end));
 
         &_align_baseline {
-            position: relative;
-            inset-block-start: -1px;
+            display: flex;
+            align-items: center;
+
+            // This zero-width line supplies the baseline for the centered icon.
+            &::before {
+                font-size: var(--g-alert-message-font-size, var(--_--message-font-size));
+                font-weight: var(--g-alert-message-font-weight, var(--_--message-font-weight));
+                content: '\200b';
+            }
+
+            &#{$iconWrapper}_with-title::before {
+                font-size: var(--g-alert-title-font-size, var(--_--title-font-size));
+                line-height: var(--g-alert-title-line-height, var(--_--title-line-height));
+            }
         }
     }
 

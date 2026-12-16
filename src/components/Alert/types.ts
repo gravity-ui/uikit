@@ -85,6 +85,7 @@ export interface AlertIconProps {
     theme: AlertTheme;
     view?: AlertView;
     align?: AlertAlign;
+    withTitle?: boolean;
     size?: number;
     className?: string;
 }

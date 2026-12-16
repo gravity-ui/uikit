@@ -57,11 +57,19 @@ function AlertComponent(rawProps: AlertProps, ref: React.ForwardedRef<HTMLDivEle
                     theme={theme}
                     view={view}
                     align={align}
+                    withTitle={Boolean(props.title)}
                     size={alertSizeToIconSize(size)}
                 />
             ) : (
                 props.icon && ( // ability to pass `null` as `icon` prop value
-                    <div className={bAlert('icon-wrapper', {align})}>{props.icon}</div>
+                    <div
+                        className={bAlert('icon-wrapper', {
+                            align,
+                            'with-title': Boolean(props.title),
+                        })}
+                    >
+                        {props.icon}
+                    </div>
                 )
             )}
             <div className={bAlert('main', {layout})}>

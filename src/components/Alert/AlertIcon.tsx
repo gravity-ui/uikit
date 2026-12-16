@@ -55,6 +55,7 @@ export const AlertIcon = ({
     align,
     view = 'filled',
     size = DEFAULT_ICON_SIZE,
+    withTitle,
 }: AlertIconProps) => {
     const iconByTheme = typeToIcon[theme];
 
@@ -71,7 +72,13 @@ export const AlertIcon = ({
     }
 
     return (
-        <div className={bAlert('icon-wrapper', {align}, colorText({color}, className))}>
+        <div
+            className={bAlert(
+                'icon-wrapper',
+                {align, 'with-title': withTitle},
+                colorText({color}, className),
+            )}
+        >
             <Icon className={bAlert('icon')} data={iconByTheme[view] as IconData} size={size} />
         </div>
     );

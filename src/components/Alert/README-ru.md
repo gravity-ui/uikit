@@ -267,6 +267,7 @@ SANDBOX-->
 | className     | Имя CSS-класса алерта.                                                                                     |                                   `string`                                   |                                        |
 | icon          | Переопределяет иконку по умолчанию.                                                                        |                              `React.ReactNode`                               |                                        |
 | qa            | HTML-атрибут `data-qa`, используется для тестирования.                                                     |                                   `string`                                   |                                        |
+| ref           | React ref на корневой `div`, в том числе при `theme="clear"`.                                              |                         `React.Ref<HTMLDivElement>`                          |                                        |
 
 ## CSS API
 

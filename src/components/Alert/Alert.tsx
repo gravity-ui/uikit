@@ -42,6 +42,8 @@ function AlertComponent(rawProps: AlertProps, ref: React.ForwardedRef<HTMLDivEle
         align = 'baseline',
         qa,
     } = props;
+    const hasTitleLine = typeof props.title === 'string' && props.title.length > 0;
+    const builtInIconSize = alertSizeToIconSize(size);
 
     const commonProps = {
         style,
@@ -49,42 +51,60 @@ function AlertComponent(rawProps: AlertProps, ref: React.ForwardedRef<HTMLDivEle
     };
 
     const {t} = i18n.useTranslation();
+    const alignBuiltInIconWithText =
+        align === 'baseline' &&
+        typeof props.icon === 'undefined' &&
+        theme !== 'normal' &&
+        theme !== 'clear' &&
+        (hasTitleLine ||
+            ((props.title === undefined || props.title === null || props.title === '') &&
+                Boolean(message)));
+
+    const icon =
+        typeof props.icon === 'undefined' ? (
+            <Alert.Icon theme={theme} view={view} align={align} size={builtInIconSize} />
+        ) : (
+            props.icon && ( // ability to pass `null` as `icon` prop value
+                <div className={bAlert('icon-wrapper', {align})}>{props.icon}</div>
+            )
+        );
+
+    const textContent = (
+        <div className={bAlert('content')}>
+            {typeof props.title === 'string' ? <Alert.Title text={props.title} /> : props.title}
+            {message ? (
+                <div className={bAlert('message', {'with-top-margin': Boolean(props.title)})}>
+                    {message}
+                </div>
+            ) : null}
+        </div>
+    );
+
+    const main = (
+        <div
+            className={bAlert('main', {layout})}
+            style={
+                alignBuiltInIconWithText
+                    ? ({'--_--icon-size': `${builtInIconSize}px`} as React.CSSProperties)
+                    : undefined
+            }
+        >
+            {alignBuiltInIconWithText ? (
+                <div className={bAlert('text', {'with-title': hasTitleLine})}>
+                    {icon}
+                    {textContent}
+                </div>
+            ) : (
+                textContent
+            )}
+            {Array.isArray(props.actions) ? <Alert.Actions items={props.actions} /> : props.actions}
+        </div>
+    );
 
     const content = (
         <React.Fragment>
-            {typeof props.icon === 'undefined' ? (
-                <Alert.Icon
-                    theme={theme}
-                    view={view}
-                    align={align}
-                    size={alertSizeToIconSize(size)}
-                />
-            ) : (
-                props.icon && ( // ability to pass `null` as `icon` prop value
-                    <div className={bAlert('icon-wrapper', {align})}>{props.icon}</div>
-                )
-            )}
-            <div className={bAlert('main', {layout})}>
-                <div className={bAlert('content')}>
-                    {typeof props.title === 'string' ? (
-                        <Alert.Title text={props.title} />
-                    ) : (
-                        props.title
-                    )}
-                    {message ? (
-                        <div
-                            className={bAlert('message', {'with-top-margin': Boolean(props.title)})}
-                        >
-                            {message}
-                        </div>
-                    ) : null}
-                </div>
-                {Array.isArray(props.actions) ? (
-                    <Alert.Actions items={props.actions} />
-                ) : (
-                    props.actions
-                )}
-            </div>
+            {!alignBuiltInIconWithText && icon}
+            {main}
             {onClose && (
                 <Button
                     view="flat"

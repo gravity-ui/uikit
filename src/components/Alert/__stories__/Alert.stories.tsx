@@ -42,6 +42,35 @@ export const TitleOnly: Story = {
     },
 };
 
+export const MessageOnly: Story = {
+    parameters: {
+        controls: {include: ['message', 'theme', 'view', 'align', 'actions']},
+    },
+    render: (args) => (
+        <Showcase>
+            {layoutCases.flatMap((layout) =>
+                sizeCases.map((size) => (
+                    <ShowcaseItem
+                        title={`${size.toUpperCase()} · ${layout}`}
+                        key={`${size}-${layout}`}
+                    >
+                        <div style={{width: 480, maxWidth: '100%'}}>
+                            <Alert {...args} title={undefined} size={size} layout={layout} />
+                        </div>
+                    </ShowcaseItem>
+                )),
+            )}
+        </Showcase>
+    ),
+    args: {
+        theme: 'info',
+        message:
+            'This message has no title. Its text wraps onto several lines, while the icon stays aligned with the first line.',
+        actions: [{text: 'First action'}, {text: 'Second action'}],
+        onClose: action('onClose'),
+    },
+};
+
 export const Theme: Story = {
     render: (args) => (
         <Showcase>

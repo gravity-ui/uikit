@@ -521,4 +521,33 @@ describe('useTextEllipsis', () => {
             expect(getVisibleText()).toBe('abcde…');
         });
     });
+
+    describe('without document.fonts', () => {
+        let fontsBefore: PropertyDescriptor | undefined;
+
+        beforeEach(() => {
+            fontsBefore = Object.getOwnPropertyDescriptor(document, 'fonts');
+            // Old browsers have no document.fonts
+            delete (document as {fonts?: unknown}).fonts;
+        });
+
+        afterEach(() => {
+            if (fontsBefore) {
+                Object.defineProperty(document, 'fonts', fontsBefore);
+            }
+        });
+
+        test('mounts, recomputes on resize and unmounts', () => {
+            expect('fonts' in document).toBe(false);
+            const {unmount} = render(<TestTextEllipsis text={TEXT} />);
+            expect(getVisibleText()).toBe('abcdefghi…');
+
+            layout.width = 60;
+            act(() => getResizeObserver().trigger());
+            expect(getVisibleText()).toBe('abcde…');
+
+            // Before document.fonts is back: the listeners are removed without it too.
+            unmount();
+        });
+    });
 });

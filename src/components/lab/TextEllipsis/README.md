@@ -184,7 +184,7 @@ the DOM while measuring. One `ResizeObserver` serves every instance, and the str
 are committed in one render, before the frame is painted. The cost grows linearly with the number of
 instances. Measured in headless Chrome on an Apple M3 Pro laptop, with `position="center"`: a
 resize, the browser's layout included, takes about 4 ms for 100 instances and 40 ms for 1000 (CSS
-`text-overflow`: about 0.7 and 4 ms), and mounting takes about 11 ms for 100 instances and 120 ms
+`text-overflow`: about 0.7 and 4 ms), and mounting takes about 9 ms for 100 instances and 90 ms
 for 1000. From about 400 instances a resize takes longer than one frame: in a long list, render only
 the rows in view.
 

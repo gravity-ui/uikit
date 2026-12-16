@@ -350,6 +350,8 @@ SANDBOX-->
 
 To enable filter section, use the `filterable` property. Its default value is `false`.
 
+Set `filterAutoHighlight={false}` for manual navigation. Opening the filter or editing its text leaves the input active. Down Arrow highlights the first available result, and Enter applies a highlighted result.
+
 <!--SANDBOX
 import {Select} from '@gravity-ui/uikit';
 

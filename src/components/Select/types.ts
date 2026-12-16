@@ -182,6 +182,8 @@ export type SelectProps<T = any, V = string> = AriaLabelingProps &
         validationState?: 'invalid';
         multiple?: boolean;
         filterable?: boolean;
+        /** Automatically highlight an option when the filter opens or its active result disappears. */
+        filterAutoHighlight?: boolean;
         filter?: string;
         onFilterChange?: (filter: string) => void;
         disablePortal?: boolean;

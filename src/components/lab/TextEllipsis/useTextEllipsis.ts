@@ -68,7 +68,10 @@ export function useTextEllipsis({
     text,
 }: UseTextEllipsisOptions): UseTextEllipsisResult {
     const rootRef = React.useRef<HTMLElement | null>(null);
-    const observationRef = React.useRef<{root: Observation | null}>({root: null});
+    const observationRef = React.useRef<{full: Observation | null; root: Observation | null}>({
+        full: null,
+        root: null,
+    });
     const fullRef = React.useRef<HTMLElement | null>(null);
     const probeRef = React.useRef<HTMLElement | null>(null);
     const visibleRef = React.useRef<HTMLElement | null>(null);
@@ -175,17 +178,21 @@ export function useTextEllipsis({
 
     // Observing follows the committed root: the ref only records it, so a consumer ref that changes
     // on every render detaches and attaches the root without observing it again, and a root that
-    // is replaced by another element is observed in its place.
+    // is replaced by another element is observed in its place. The full text is observed too: its
+    // width follows the font (an ancestor's font-weight or letter-spacing) when the root's does not.
     useLayoutEffect(() => {
         const observation = observationRef.current;
         observation.root = follow(observation.root, rootRef.current, onResize);
+        observation.full = follow(observation.full, fullRef.current, onResize);
     });
 
     useLayoutEffect(() => {
         const observation = observationRef.current;
         return () => {
             observation.root?.stop();
+            observation.full?.stop();
             observation.root = null;
+            observation.full = null;
         };
     }, []);
 

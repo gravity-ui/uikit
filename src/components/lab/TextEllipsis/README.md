@@ -42,10 +42,11 @@ than its container: a text that fits is shown as it is, a longer one is truncate
 the element shrinks to the space that is left, with no `min-width: 0` needed. The font and the
 color come from the parent, for example from a `Text`.
 
-The string is recomputed when the element is resized, when the text or the position changes, and
-when web fonts finish loading. Before the first measurement — in HTML rendered on the server, or in
-an element mounted inside a `display: none` subtree — the full text is shown, truncated by CSS
-`text-overflow: ellipsis`.
+The string is recomputed when the element is resized, when the width of the text changes (for
+example, a parent's `font-weight` or `letter-spacing` changes on hover), when the text or the
+position changes, and when web fonts finish loading. Before the first measurement — in HTML rendered
+on the server, or in an element mounted inside a `display: none` subtree — the full text is shown,
+truncated by CSS `text-overflow: ellipsis`.
 
 > [!NOTE]
 > For a truncation at the end of a text aligned to the start, [`Text` with `ellipsis`](../../Text/README.md#ellipsis)

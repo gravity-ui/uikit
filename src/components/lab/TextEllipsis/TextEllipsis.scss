@@ -20,6 +20,12 @@ $block: '.#{variables.$ns}text-ellipsis';
             forced-color-adjust: none;
             color: transparent;
         }
+
+        // A box as wide as the text, observed: its width changes with the font even when the
+        // root's does not.
+        > bdi {
+            display: inline-block;
+        }
     }
 
     // Gives the width of the ellipsis.

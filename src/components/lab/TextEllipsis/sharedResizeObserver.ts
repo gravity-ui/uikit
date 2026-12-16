@@ -11,8 +11,10 @@ const callbacks = new Map<Element, Recompute>();
 let observer: ResizeObserver | undefined;
 
 function runInOneCommit(recomputes: Iterable<Recompute | undefined>) {
+    // An instance observes several elements: when more than one of them resized, it runs once.
+    const unique = new Set(recomputes);
     flushSync(() => {
-        for (const recompute of recomputes) {
+        for (const recompute of unique) {
             recompute?.();
         }
     });

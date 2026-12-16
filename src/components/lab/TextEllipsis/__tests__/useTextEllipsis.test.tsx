@@ -59,6 +59,14 @@ function getVisibleText(qa = 'root') {
     return getVisible(qa).textContent;
 }
 
+function getFullText(qa = 'root') {
+    const full = screen.getByTestId(qa).querySelector('.g-text-ellipsis__full > bdi');
+    if (!full) {
+        throw new Error('No full text');
+    }
+    return full;
+}
+
 describe('useTextEllipsis', () => {
     test('shows the full text with the CSS ellipsis until the text is measured', () => {
         layout.rendered = false;
@@ -264,14 +272,41 @@ describe('useTextEllipsis', () => {
         expect(getVisibleText('second')).toBe('…pqrst');
     });
 
-    test('stops observing the root on unmount', () => {
+    test('stops observing the root and the full text on unmount', () => {
         const {unmount} = render(<TestTextEllipsis text={TEXT} />);
         const observer = getResizeObserver();
         const root = screen.getByTestId('root');
+        const full = getFullText();
         expect(observer.observed).toContain(root);
+        expect(observer.observed).toContain(full);
 
         unmount();
         expect(observer.observed).not.toContain(root);
+        expect(observer.observed).not.toContain(full);
+    });
+
+    test('recomputes when the full text alone resizes', () => {
+        render(<TestTextEllipsis text={TEXT} />);
+        expect(getVisibleText()).toBe('abcdefghi…');
+
+        // A wider font (an ancestor's letter-spacing): the root keeps its width, the text grows.
+        layout.charWidth = 12;
+        act(() => getResizeObserver().trigger([getFullText()]));
+        expect(getVisibleText()).toBe('abcdefg…');
+    });
+
+    test('recomputes an instance once when its root and its full text resize together', () => {
+        render(<TestTextEllipsis text={TEXT} />);
+        const full = getFullText();
+        const computedStyle = jest.spyOn(window, 'getComputedStyle');
+
+        layout.width = 60;
+        act(() => getResizeObserver().trigger([screen.getByTestId('root'), full]));
+        // Each recompute reads the direction of the full text once.
+        const recomputes = computedStyle.mock.calls.filter(([element]) => element === full);
+        computedStyle.mockRestore();
+        expect(recomputes).toHaveLength(1);
+        expect(getVisibleText()).toBe('abcde…');
     });
 
     describe('with a consumer ref that changes on every render', () => {
@@ -342,13 +377,16 @@ describe('useTextEllipsis', () => {
     test('observes a root that replaces another one in its place', () => {
         const {rerender} = render(<TestTextEllipsis text={TEXT} rootKey="first" />);
         const first = screen.getByTestId('root');
+        const firstFull = getFullText();
 
         rerender(<TestTextEllipsis text={TEXT} rootKey="second" />);
         const second = screen.getByTestId('root');
         expect(second).not.toBe(first);
         const observer = getResizeObserver();
         expect(observer.observed).toContain(second);
+        expect(observer.observed).toContain(getFullText());
         expect(observer.observed).not.toContain(first);
+        expect(observer.observed).not.toContain(firstFull);
 
         layout.width = 60;
         act(() => observer.trigger());

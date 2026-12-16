@@ -107,6 +107,56 @@ test.describe('TextEllipsis', () => {
         });
     }
 
+    test('a change of the font of an ancestor recomputes the string', async ({mount, page}) => {
+        await mount(
+            <div data-qa="ancestor">
+                <TextEllipsisGrid dir="ltr" text={PATH} width={160} />
+            </div>,
+        );
+        await settle(page);
+        const ancestor = page.getByTestId('ancestor');
+        const qas = POSITIONS.flatMap((position) =>
+            ALIGNMENTS.map((alignment) => `${position}-${alignment}`),
+        );
+        const initial = new Map<string, Awaited<ReturnType<typeof measure>>>();
+        for (const qa of qas) {
+            initial.set(qa, await measure(page.getByTestId(qa)));
+        }
+
+        const fonts = [
+            {fontWeight: 'bold'},
+            {letterSpacing: '1px'},
+            {fontWeight: 'bold', letterSpacing: '0.5px'},
+        ];
+        for (const font of fonts) {
+            await ancestor.evaluate((element, value) => {
+                Object.assign((element as HTMLElement).style, value);
+            }, font);
+            await settle(page);
+
+            for (const qa of qas) {
+                const label = `${qa} with ${JSON.stringify(font)}`;
+                const before = initial.get(qa);
+                const result = await measure(page.getByTestId(qa));
+                expect(result.rootWidth, label).toBeCloseTo(before?.rootWidth ?? 0, 1);
+                expect(result.truncated, label).toBe(true);
+                expect(result.overflow, label).toBeLessThanOrEqual(FIT_TOLERANCE);
+                expect(Math.abs(result.gap), label).toBeLessThanOrEqual(EDGE_TOLERANCE);
+            }
+
+            await ancestor.evaluate((element) => {
+                (element as HTMLElement).removeAttribute('style');
+            });
+            await settle(page);
+            for (const qa of qas) {
+                const result = await measure(page.getByTestId(qa));
+                expect(result.text, `${qa} back from ${JSON.stringify(font)}`).toBe(
+                    initial.get(qa)?.text,
+                );
+            }
+        }
+    });
+
     test('a text that fits is rendered as is, at its own width', async ({mount, page}) => {
         await mount(
             <div style={{width: 300}}>

@@ -17,19 +17,16 @@ import {DEFAULT_ICON_SIZE, bAlert} from './constants';
 import i18n from './i18n';
 import type {AlertProps, AlertSize} from './types';
 
-function alertSizeToIconSize(alertSize: AlertSize): number {
-    switch (alertSize) {
-        case 's':
-            return 16;
-        case 'm':
-            return 18;
-        case 'l':
-        default:
-            return 22;
-    }
-}
+export const Alert = Object.assign(React.forwardRef(AlertComponent), {
+    Icon: AlertIcon,
+    Title: AlertTitle,
+    Actions: AlertActions,
+    Action: AlertAction,
+});
 
-export const Alert = (rawProps: AlertProps) => {
+Alert.displayName = 'Alert';
+
+function AlertComponent(rawProps: AlertProps, ref: React.ForwardedRef<HTMLDivElement>) {
     const props = useDefaultProps('Alert', rawProps);
     const {
         theme = 'normal',
@@ -109,19 +106,26 @@ export const Alert = (rawProps: AlertProps) => {
     return (
         <AlertContextProvider layout={layout} view={view} size={size} actionsLayout={actionsLayout}>
             {theme === 'clear' ? (
-                <div {...commonProps} data-qa={qa}>
+                <div {...commonProps} data-qa={qa} ref={ref}>
                     {content}
                 </div>
             ) : (
-                <Card {...commonProps} qa={qa} theme={theme} view={view}>
+                <Card {...commonProps} qa={qa} theme={theme} view={view} ref={ref}>
                     {content}
                 </Card>
             )}
         </AlertContextProvider>
     );
-};
+}
 
-Alert.Icon = AlertIcon;
-Alert.Title = AlertTitle;
-Alert.Actions = AlertActions;
-Alert.Action = AlertAction;
+function alertSizeToIconSize(alertSize: AlertSize): number {
+    switch (alertSize) {
+        case 's':
+            return 16;
+        case 'm':
+            return 18;
+        case 'l':
+        default:
+            return 22;
+    }
+}

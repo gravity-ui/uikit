@@ -25,6 +25,14 @@ interface Measured {
     truncated: boolean;
 }
 
+/** The elements a string is measured in and their widths: the string depends on nothing else. */
+interface Sizes {
+    container: Element;
+    containerWidth: number;
+    full: Element;
+    fullWidth: number;
+}
+
 // One range for all measurements in a document: a live range costs on every DOM mutation.
 const ranges = new WeakMap<Document, Range>();
 
@@ -34,6 +42,26 @@ function isSameMeasured(prev: Measured | null, next: Measured) {
         prev.dir === next.dir &&
         prev.text === next.text &&
         prev.truncated === next.truncated
+    );
+}
+
+function readSizes(full: Element, container: Element): Sizes {
+    return {
+        container,
+        containerWidth: container.getBoundingClientRect().width,
+        full,
+        fullWidth: full.getBoundingClientRect().width,
+    };
+}
+
+// Exact: the same layout gives the same widths, and any other width is a resize.
+function isSameSizes(prev: Sizes | null, next: Sizes) {
+    return (
+        prev !== null &&
+        prev.container === next.container &&
+        prev.containerWidth === next.containerWidth &&
+        prev.full === next.full &&
+        prev.fullWidth === next.fullWidth
     );
 }
 
@@ -81,6 +109,8 @@ export function useTextEllipsis({
     } | null>(null);
     const slackRef = React.useRef(0);
     const retriesRef = React.useRef(0);
+    // The sizes of the last measurement of the committed text, position and kept parts.
+    const sizesRef = React.useRef<Sizes | null>(null);
     // The committed recompute and the committed (shown) string, set by the first layout effect.
     const recomputeRef = React.useRef<(() => void) | null>(null);
     const shownRef = React.useRef<Measured | null>(null);
@@ -130,7 +160,9 @@ export function useTextEllipsis({
             return;
         }
         // The full text sits in a block as wide as the root: that is the space there is.
-        const available = Math.max(0, container.getBoundingClientRect().width - slackRef.current);
+        const sizes = readSizes(full, container);
+        sizesRef.current = sizes;
+        const available = Math.max(0, sizes.containerWidth - slackRef.current);
         const range = getRange(full.ownerDocument);
         const measure = (start: number, end: number) => {
             if (end <= start) {
@@ -170,7 +202,14 @@ export function useTextEllipsis({
         shownRef.current = measured;
     });
 
+    // The observer also reports the sizes an element has when it starts observing it, right after
+    // the layout effect has measured it: a string measured at the same sizes is not measured again.
     const onResize = React.useCallback(() => {
+        const full = fullRef.current;
+        const container = full?.parentElement;
+        if (full && container && isSameSizes(sizesRef.current, readSizes(full, container))) {
+            return;
+        }
         slackRef.current = 0;
         retriesRef.current = 0;
         recomputeRef.current?.();
@@ -197,6 +236,9 @@ export function useTextEllipsis({
     }, []);
 
     useLayoutEffect(() => {
+        // Sizes measured for another text, position or kept parts say nothing about this string:
+        // when the text is not rendered and cannot be measured now, the next resize measures it.
+        sizesRef.current = null;
         slackRef.current = 0;
         retriesRef.current = 0;
         recompute();

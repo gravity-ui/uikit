@@ -309,6 +309,64 @@ describe('useTextEllipsis', () => {
         expect(getVisibleText()).toBe('abcde…');
     });
 
+    describe('when the observer reports the sizes the string was measured at', () => {
+        // Each recompute reads the direction of the full text once.
+        function countRecomputes(run: () => void) {
+            const full = getFullText();
+            const computedStyle = jest.spyOn(window, 'getComputedStyle');
+            run();
+            const recomputes = computedStyle.mock.calls.filter(([element]) => element === full);
+            computedStyle.mockRestore();
+            return recomputes.length;
+        }
+
+        test('does not measure the string again after mount', () => {
+            render(<TestTextEllipsis text={TEXT} />);
+            expect(getVisibleText()).toBe('abcdefghi…');
+
+            // The first batch after mount: the sizes of the root and the full text as observed.
+            const recomputes = countRecomputes(() =>
+                act(() => getResizeObserver().trigger([screen.getByTestId('root'), getFullText()])),
+            );
+            expect(recomputes).toBe(0);
+            expect(getVisibleText()).toBe('abcdefghi…');
+        });
+
+        test('measures a replaced root', () => {
+            const {rerender} = render(<TestTextEllipsis text={TEXT} rootKey="first" />);
+            rerender(<TestTextEllipsis text={TEXT} rootKey="second" />);
+
+            const recomputes = countRecomputes(() =>
+                act(() => getResizeObserver().trigger([screen.getByTestId('root'), getFullText()])),
+            );
+            expect(recomputes).toBe(1);
+            expect(getVisibleText()).toBe('abcdefghi…');
+        });
+
+        test('measures a text mounted while it is not rendered', () => {
+            layout.rendered = false;
+            render(<TestTextEllipsis text={TEXT} />);
+            expect(getVisibleText()).toBe(TEXT);
+
+            layout.rendered = true;
+            act(() => getResizeObserver().trigger());
+            expect(getVisibleText()).toBe('abcdefghi…');
+        });
+
+        test('measures a text that changed while it was not rendered', () => {
+            const {rerender} = render(<TestTextEllipsis text={TEXT} />);
+            expect(getVisibleText()).toBe('abcdefghi…');
+
+            layout.rendered = false;
+            rerender(<TestTextEllipsis text={TEXT} position="start" />);
+            expect(getVisibleText()).toBe('abcdefghi…');
+
+            layout.rendered = true;
+            act(() => getResizeObserver().trigger());
+            expect(getVisibleText()).toBe('…lmnopqrst');
+        });
+    });
+
     describe('with a consumer ref that changes on every render', () => {
         let observe: jest.SpyInstance;
         let unobserve: jest.SpyInstance;
@@ -421,23 +479,29 @@ describe('useTextEllipsis', () => {
     });
 
     test('checks the shown string again when a resize gives the same string', () => {
+        // Kerning makes 'abcdefghi…' 3 px wider than its slices: 103 px fit in 105.
+        layout.overshoot = (text) => (text === 'abcdefghi…' ? 3 : 0);
+        layout.width = 105;
         render(<TestTextEllipsis text={TEXT} />);
         expect(getVisibleText()).toBe('abcdefghi…');
 
-        // The root keeps its width, but kerning now makes the same string 3 px wider.
-        layout.overshoot = (text) => (text === 'abcdefghi…' ? 3 : 0);
+        // The root narrows by less than a character: its slices still fit, the string does not.
+        layout.width = 101;
         act(() => getResizeObserver().trigger());
         expect(getVisibleText()).toBe('abcdefgh…');
     });
 
     test('stops the overshoot retries of a resize that gives the same string', () => {
+        layout.width = 105;
         render(<TestTextEllipsis text={TEXT} />);
         expect(getVisibleText()).toBe('abcdefghi…');
 
-        // Every string is now rendered 10 px wider than its box.
+        // The root narrows by less than a character, and every string is now rendered 10 px wider
+        // than its box.
+        layout.width = 101;
         layout.overshoot = (text) => layout.width + 10 - widthOf(text);
         act(() => getResizeObserver().trigger());
-        // Three retries: 90, 80 and 70 px.
+        // Three retries: 91, 81 and 71 px.
         expect(getVisibleText()).toBe('abcdef…');
     });
 
@@ -446,7 +510,9 @@ describe('useTextEllipsis', () => {
         render(<TestTextEllipsis text={TEXT} />);
         expect(getVisibleText()).toBe('abcdefgh…');
 
+        // With the 3 px of slack, 101 px would leave room for 'abcdefgh…' only.
         layout.overshoot = () => 0;
+        layout.width = 101;
         act(() => getResizeObserver().trigger());
         expect(getVisibleText()).toBe('abcdefghi…');
     });

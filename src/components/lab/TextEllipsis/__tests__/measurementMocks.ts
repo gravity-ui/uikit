@@ -116,6 +116,10 @@ export function mockMeasurements() {
                 if (this.classList.contains('g-text-ellipsis__probe')) {
                     return rect(layout.ellipsisWidth);
                 }
+                // The full text is an inline block as wide as the text.
+                if (this.parentElement?.classList.contains('g-text-ellipsis__full')) {
+                    return rect(widthOf(this.textContent ?? ''));
+                }
                 if (this.parentElement?.classList.contains('g-text-ellipsis__visible')) {
                     const text = this.textContent ?? '';
                     return rect(widthOf(text) + layout.overshoot(text));

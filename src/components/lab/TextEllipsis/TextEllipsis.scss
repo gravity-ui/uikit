@@ -35,11 +35,13 @@ $block: '.#{variables.$ns}text-ellipsis';
         user-select: none;
     }
 
-    // The visible string, drawn over the full text.
+    // The visible string, drawn over the full text: with the root's padding, its content box is the
+    // root's, where the full text is laid out and measured.
     &__visible {
         position: absolute;
         inset: 0;
         overflow: hidden;
+        padding: inherit;
         pointer-events: none;
         user-select: none;
     }

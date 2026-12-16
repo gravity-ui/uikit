@@ -37,7 +37,10 @@ async function setWidth(locator: Locator, width: number) {
     await settle(locator.page());
 }
 
-/** Geometry of the TextEllipsis inside `locator` (or of `locator` itself). */
+/**
+ * Geometry of the TextEllipsis inside `locator` (or of `locator` itself); the box of the string is
+ * the content box of the root.
+ */
 function measure(locator: Locator) {
     return locator.evaluate((element) => {
         const root =
@@ -48,13 +51,22 @@ function measure(locator: Locator) {
             throw new Error('No TextEllipsis');
         }
         const style = getComputedStyle(box);
-        const boxRect = box.getBoundingClientRect();
+        const rootStyle = getComputedStyle(root);
+        const rootRect = root.getBoundingClientRect();
+        const left =
+            rootRect.left +
+            parseFloat(rootStyle.borderLeftWidth) +
+            parseFloat(rootStyle.paddingLeft);
+        const right =
+            rootRect.right -
+            parseFloat(rootStyle.borderRightWidth) -
+            parseFloat(rootStyle.paddingRight);
         const textRect = visible.getBoundingClientRect();
         const alignedRight = (style.textAlign === 'end') !== (style.direction === 'rtl');
         return {
-            gap: alignedRight ? boxRect.right - textRect.right : textRect.left - boxRect.left,
+            gap: alignedRight ? right - textRect.right : textRect.left - left,
             measured: root.classList.contains('g-text-ellipsis_measured'),
-            overflow: textRect.width - boxRect.width,
+            overflow: textRect.width - (right - left),
             rootWidth: root.getBoundingClientRect().width,
             text: visible.textContent ?? '',
             textWidth: textRect.width,
@@ -153,6 +165,46 @@ test.describe('TextEllipsis', () => {
                 expect(result.text, `${qa} back from ${JSON.stringify(font)}`).toBe(
                     initial.get(qa)?.text,
                 );
+            }
+        }
+    });
+
+    test('padding of the root keeps the string in its content box', async ({mount, page}) => {
+        await mount(
+            <div style={{display: 'flex', flexDirection: 'column', gap: 8, padding: 8}}>
+                {(['ltr', 'rtl'] as const).map((dir) =>
+                    POSITIONS.map((position) =>
+                        ALIGNMENTS.map((alignment) => (
+                            <div
+                                key={`${dir}-${position}-${alignment}`}
+                                dir={dir}
+                                style={{width: 160, textAlign: alignment}}
+                            >
+                                <TextEllipsis
+                                    qa={`${dir}-${position}-${alignment}`}
+                                    position={position}
+                                    style={{paddingInline: 12}}
+                                >
+                                    {PATH}
+                                </TextEllipsis>
+                            </div>
+                        )),
+                    ),
+                )}
+            </div>,
+        );
+        await settle(page);
+
+        for (const dir of ['ltr', 'rtl']) {
+            for (const position of POSITIONS) {
+                for (const alignment of ALIGNMENTS) {
+                    const qa = `${dir}-${position}-${alignment}`;
+                    const result = await measure(page.getByTestId(qa));
+                    expect(result.truncated, qa).toBe(true);
+                    expectLogicalSides(result.text, PATH, position);
+                    expect(Math.abs(result.gap), qa).toBeLessThanOrEqual(EDGE_TOLERANCE);
+                    expect(result.overflow, qa).toBeLessThanOrEqual(FIT_TOLERANCE);
+                }
             }
         }
     });

@@ -1,11 +1,12 @@
 import * as React from 'react';
 
 import {faker} from '@faker-js/faker/locale/en';
-import type {Meta, StoryObj} from '@storybook/react-webpack5';
+import type {Meta, StoryContext, StoryObj} from '@storybook/react-webpack5';
 
 import {toaster} from '../../../toaster-singleton';
 import type {ButtonView} from '../../Button';
 import {BUTTON_VIEWS} from '../../Button/constants';
+import {Text} from '../../Text';
 import {ToasterProvider} from '../Provider/ToasterProvider';
 import {Toast} from '../Toast/Toast';
 import {ToasterComponent} from '../ToasterComponent/ToasterComponent';
@@ -69,11 +70,12 @@ export default {
     ],
 } as Meta<typeof Toast>;
 
-type Story = StoryObj<
-    React.ComponentProps<typeof Toast> & React.ComponentProps<typeof ToasterDemo>
->;
+type ToastStoryProps = React.ComponentProps<typeof Toast> &
+    React.ComponentProps<typeof ToasterDemo>;
+type ActionsStory = StoryObj<Extract<ToastStoryProps, {renderFooter?: never}>>;
+type FooterStory = StoryObj<Extract<ToastStoryProps, {actions?: never}>>;
 
-export const Default: Story = {
+export const Default: ActionsStory = {
     args: {
         setTitle: true,
         showCloseIcon: true,
@@ -89,6 +91,7 @@ export const Default: Story = {
         theme: disabledControl,
         isClosable: disabledControl,
         actions: disabledControl,
+        renderFooter: disabledControl,
         removeCallback: disabledControl,
         createSameName: booleanControl('Same name'),
         showCloseIcon: booleanControl('Show close icon'),
@@ -112,7 +115,7 @@ function getAction(): ToastAction {
     };
 }
 
-export const ToastPlayground: Story = {
+export const ToastPlayground: ActionsStory = {
     name: 'Toast (Playground)',
     args: {
         mobile: false,
@@ -127,26 +130,65 @@ export const ToastPlayground: Story = {
         name: disabledControl,
         addedAt: disabledControl,
         renderIcon: disabledControl,
+        renderFooter: disabledControl,
         removeCallback: disabledControl,
     },
-    render: (args, context) => {
-        const toaster = useToaster();
+    render: RenderToast,
+};
 
-        React.useEffect(() => {
-            const toastId = 'demo-toast';
-            toaster.add({
-                ...args,
-                name: toastId,
-            });
+function RenderToast(
+    args: React.ComponentProps<typeof Toast>,
+    context: Pick<StoryContext, 'globals'>,
+) {
+    const toaster = useToaster();
 
-            return () => toaster.remove(toastId);
-        }, [args, toaster]);
+    React.useEffect(() => {
+        const toastId = 'demo-toast';
+        toaster.add({
+            ...args,
+            name: toastId,
+        });
 
-        return (
-            <ToasterComponent
-                mobile={args.mobile}
-                hasPortal={context.globals.screenshotTests !== true}
-            />
-        );
+        return () => toaster.remove(toastId);
+    }, [args, toaster]);
+
+    return (
+        <ToasterComponent
+            mobile={args.mobile}
+            hasPortal={context.globals.screenshotTests !== true}
+        />
+    );
+}
+
+export const WithFooter: FooterStory = {
+    argTypes: ToastPlayground.argTypes,
+    render: RenderToast,
+    name: 'Toast with a footer',
+    args: {
+        mobile: false,
+        autoHiding: false,
+        title: 'Notification settings saved',
+        content: 'Your email preferences have been updated.',
+        theme: 'success',
+        isClosable: true,
+        renderFooter: ({renderActions}) => (
+            <React.Fragment>
+                {renderActions([
+                    {label: 'View settings', onClick: () => {}, removeAfterClick: false},
+                ])}
+                <Text
+                    as="div"
+                    variant="body-2"
+                    color="complementary"
+                    style={{
+                        borderBlockStart: '1px solid var(--g-color-line-generic)',
+                        marginBlockStart: 'var(--g-spacing-3)',
+                        paddingBlockStart: 'var(--g-spacing-2)',
+                    }}
+                >
+                    Changes apply to new notifications only.
+                </Text>
+            </React.Fragment>
+        ),
     },
 };

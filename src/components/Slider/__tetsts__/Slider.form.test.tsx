@@ -69,6 +69,27 @@ describe('Slider form', () => {
         ]);
     });
 
+    it('steps down from a fractional maximum without changing the other range handle', () => {
+        const mark = 7.5e-7;
+        render(
+            <form aria-label="Example form">
+                <Slider
+                    name="range"
+                    max={0.0000025}
+                    step={5e-7}
+                    marks={[mark]}
+                    defaultValue={[mark, 0.0000025]}
+                />
+            </form>,
+        );
+        const handle = screen.getAllByRole('slider')[1];
+        fireEvent.keyDown(handle, {key: 'ArrowLeft', code: 'ArrowLeft', keyCode: 37});
+
+        expect(handle).toHaveAttribute('aria-valuenow', '0.000002');
+        const form = screen.getByRole<HTMLFormElement>('form', {name: 'Example form'});
+        expect(new FormData(form).getAll('range')).toEqual([String(mark), '0.000002']);
+    });
+
     it('supports form reset', async () => {
         function Test() {
             const [value, setValue] = React.useState(5);

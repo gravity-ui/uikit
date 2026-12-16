@@ -311,8 +311,8 @@ describe('useTextEllipsis', () => {
 
         beforeEach(() => {
             ResizeObserverBefore = window.ResizeObserver;
-            // @ts-expect-error: old browsers have no ResizeObserver
-            delete window.ResizeObserver;
+            // Old browsers have no ResizeObserver
+            delete (window as {ResizeObserver?: unknown}).ResizeObserver;
         });
 
         afterEach(() => {

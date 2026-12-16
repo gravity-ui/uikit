@@ -382,6 +382,27 @@ describe('useTextEllipsis', () => {
         expect(getVisibleText()).toBe('abcdef…');
     });
 
+    test('checks the shown string again when a resize gives the same string', () => {
+        render(<TestTextEllipsis text={TEXT} />);
+        expect(getVisibleText()).toBe('abcdefghi…');
+
+        // The root keeps its width, but kerning now makes the same string 3 px wider.
+        layout.overshoot = (text) => (text === 'abcdefghi…' ? 3 : 0);
+        act(() => getResizeObserver().trigger());
+        expect(getVisibleText()).toBe('abcdefgh…');
+    });
+
+    test('stops the overshoot retries of a resize that gives the same string', () => {
+        render(<TestTextEllipsis text={TEXT} />);
+        expect(getVisibleText()).toBe('abcdefghi…');
+
+        // Every string is now rendered 10 px wider than its box.
+        layout.overshoot = (text) => layout.width + 10 - widthOf(text);
+        act(() => getResizeObserver().trigger());
+        // Three retries: 90, 80 and 70 px.
+        expect(getVisibleText()).toBe('abcdef…');
+    });
+
     test('measures again from no slack when the root resizes', () => {
         layout.overshoot = (text) => (text === 'abcdefghi…' ? 3 : 0);
         render(<TestTextEllipsis text={TEXT} />);

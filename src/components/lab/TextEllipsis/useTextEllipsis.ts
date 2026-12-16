@@ -78,8 +78,28 @@ export function useTextEllipsis({
     } | null>(null);
     const slackRef = React.useRef(0);
     const retriesRef = React.useRef(0);
+    // The committed recompute and the committed (shown) string, set by the first layout effect.
+    const recomputeRef = React.useRef<(() => void) | null>(null);
+    const shownRef = React.useRef<Measured | null>(null);
     const [measured, setMeasured] = React.useState<Measured | null>(null);
     const boundaries = React.useMemo(() => getGraphemeBoundaries(text), [text]);
+
+    // Slices are measured apart, and kerning at the joins can add a fraction of a pixel: read the
+    // shown string, and on overshoot recompute it with the overshoot as slack, a few times at most.
+    const verify = React.useCallback(() => {
+        const visible = visibleRef.current;
+        const container = fullRef.current?.parentElement;
+        if (!shownRef.current?.truncated || !visible || !container) {
+            return;
+        }
+        const overshoot =
+            visible.getBoundingClientRect().width - container.getBoundingClientRect().width;
+        if (overshoot > FIT_TOLERANCE && retriesRef.current < MAX_VERIFY_RETRIES) {
+            retriesRef.current += 1;
+            slackRef.current += overshoot;
+            recomputeRef.current?.();
+        }
+    }, []);
 
     // Reads only: the full text stays laid out, and the widths of its slices come from a Range.
     const recompute = React.useCallback(() => {
@@ -132,20 +152,25 @@ export function useTextEllipsis({
             position,
             text,
         });
-        update({dir, text: result.text, truncated: result.truncated});
-    }, [boundaries, keepEnd, keepStart, position, text]);
+        const next: Measured = {dir, text: result.text, truncated: result.truncated};
+        update(next);
+        // The DOM already shows this string, and no commit will follow to check it: check it now.
+        if (isSameMeasured(shownRef.current, next)) {
+            verify();
+        }
+    }, [boundaries, keepEnd, keepStart, position, text, verify]);
 
     // Set at commit, not during render: a render that React discards (a suspended transition)
     // must not hand the observer a text that is not in the DOM.
-    const recomputeRef = React.useRef(recompute);
     useLayoutEffect(() => {
         recomputeRef.current = recompute;
+        shownRef.current = measured;
     });
 
     const onResize = React.useCallback(() => {
         slackRef.current = 0;
         retriesRef.current = 0;
-        recomputeRef.current();
+        recomputeRef.current?.();
     }, []);
 
     // Observing follows the committed root: the ref only records it, so a consumer ref that changes
@@ -170,22 +195,10 @@ export function useTextEllipsis({
         recompute();
     }, [recompute]);
 
-    // Slices are measured apart, and kerning at the joins can add a fraction of a pixel: read the
-    // committed string once, and on overshoot recompute with the overshoot as slack.
+    // A new string is checked once it is committed.
     useLayoutEffect(() => {
-        const visible = visibleRef.current;
-        const container = fullRef.current?.parentElement;
-        if (!measured?.truncated || !visible || !container) {
-            return;
-        }
-        const overshoot =
-            visible.getBoundingClientRect().width - container.getBoundingClientRect().width;
-        if (overshoot > FIT_TOLERANCE && retriesRef.current < MAX_VERIFY_RETRIES) {
-            retriesRef.current += 1;
-            slackRef.current += overshoot;
-            recomputeRef.current();
-        }
-    }, [measured]);
+        verify();
+    }, [measured, verify]);
 
     const setRoot = React.useCallback((root: HTMLElement | null) => {
         rootRef.current = root;

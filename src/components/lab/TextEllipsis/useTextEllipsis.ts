@@ -1,0 +1,191 @@
+'use client';
+
+import * as React from 'react';
+
+import {mergeRefs} from '../../../hooks/useForkRef';
+import {useLayoutEffect} from '../../../hooks/useLayoutEffect';
+import {block} from '../../utils/cn';
+
+import {observeTextEllipsis} from './sharedResizeObserver';
+import type {TextEllipsisRootProps, UseTextEllipsisOptions, UseTextEllipsisResult} from './types';
+import {ELLIPSIS, computeTextEllipsis, getGraphemeBoundaries} from './utils';
+
+import './TextEllipsis.scss';
+
+const b = block('text-ellipsis');
+
+/** A string fits when it is at most this much wider than the space. */
+const FIT_TOLERANCE = 0.02;
+/** How many times an overshooting string is recomputed with more slack. */
+const MAX_VERIFY_RETRIES = 3;
+
+interface Measured {
+    dir: 'ltr' | 'rtl';
+    text: string;
+    truncated: boolean;
+}
+
+// One range for all measurements in a document: a live range costs on every DOM mutation.
+const ranges = new WeakMap<Document, Range>();
+
+function isSameMeasured(prev: Measured | null, next: Measured) {
+    return (
+        prev !== null &&
+        prev.dir === next.dir &&
+        prev.text === next.text &&
+        prev.truncated === next.truncated
+    );
+}
+
+function getRange(doc: Document) {
+    let range = ranges.get(doc);
+    if (!range) {
+        range = doc.createRange();
+        ranges.set(doc, range);
+    }
+    return range;
+}
+
+export function useTextEllipsis({
+    keepEnd = 0,
+    keepStart = 0,
+    position = 'end',
+    text,
+}: UseTextEllipsisOptions): UseTextEllipsisResult {
+    const unobserveRef = React.useRef<(() => void) | null>(null);
+    const fullRef = React.useRef<HTMLElement | null>(null);
+    const probeRef = React.useRef<HTMLElement | null>(null);
+    const visibleRef = React.useRef<HTMLElement | null>(null);
+    const mergedRootRef = React.useRef<{
+        merged: React.RefCallback<HTMLElement>;
+        ref: React.Ref<HTMLElement> | undefined;
+    } | null>(null);
+    const slackRef = React.useRef(0);
+    const retriesRef = React.useRef(0);
+    const [measured, setMeasured] = React.useState<Measured | null>(null);
+    const boundaries = React.useMemo(() => getGraphemeBoundaries(text), [text]);
+
+    // Reads only: the full text stays laid out, and the widths of its slices come from a Range.
+    const recompute = React.useCallback(() => {
+        const full = fullRef.current;
+        const probe = probeRef.current;
+        const container = full?.parentElement;
+        if (!full || !probe || !container) {
+            return;
+        }
+        const node = full.firstChild;
+        const dir = getComputedStyle(full).direction === 'rtl' ? 'rtl' : 'ltr';
+        const update = (next: Measured) => {
+            setMeasured((prev) => (isSameMeasured(prev, next) ? prev : next));
+        };
+        if (!node || node.nodeType !== Node.TEXT_NODE) {
+            update({dir, text, truncated: false});
+            return;
+        }
+        // Not rendered (display: none): keep what is shown.
+        if (full.getClientRects().length === 0) {
+            return;
+        }
+        // The full text sits in a block as wide as the root: that is the space there is.
+        const available = Math.max(0, container.getBoundingClientRect().width - slackRef.current);
+        const range = getRange(full.ownerDocument);
+        const measure = (start: number, end: number) => {
+            if (end <= start) {
+                return 0;
+            }
+            range.setStart(node, start);
+            range.setEnd(node, end);
+            const rects = range.getClientRects();
+            let width = 0;
+            for (let i = 0; i < rects.length; i++) {
+                width += rects[i].width;
+            }
+            return width;
+        };
+        const result = computeTextEllipsis({
+            available: available + FIT_TOLERANCE,
+            boundaries,
+            ellipsisWidth: probe.getBoundingClientRect().width,
+            keepEnd,
+            keepStart,
+            measure,
+            position,
+            text,
+        });
+        update({dir, text: result.text, truncated: result.truncated});
+    }, [boundaries, keepEnd, keepStart, position, text]);
+
+    const recomputeRef = React.useRef(recompute);
+    recomputeRef.current = recompute;
+
+    useLayoutEffect(() => {
+        slackRef.current = 0;
+        retriesRef.current = 0;
+        recompute();
+    }, [recompute]);
+
+    // Slices are measured apart, and kerning at the joins can add a fraction of a pixel: read the
+    // committed string once, and on overshoot recompute with the overshoot as slack.
+    useLayoutEffect(() => {
+        const visible = visibleRef.current;
+        const container = fullRef.current?.parentElement;
+        if (!measured?.truncated || !visible || !container) {
+            return;
+        }
+        const overshoot =
+            visible.getBoundingClientRect().width - container.getBoundingClientRect().width;
+        if (overshoot > FIT_TOLERANCE && retriesRef.current < MAX_VERIFY_RETRIES) {
+            retriesRef.current += 1;
+            slackRef.current += overshoot;
+            recomputeRef.current();
+        }
+    }, [measured]);
+
+    // A callback ref: a root that is replaced by another element is observed in its place.
+    const rootRef = React.useCallback((root: HTMLElement | null) => {
+        unobserveRef.current?.();
+        unobserveRef.current = root
+            ? observeTextEllipsis(root, () => {
+                  slackRef.current = 0;
+                  retriesRef.current = 0;
+                  recomputeRef.current();
+              })
+            : null;
+    }, []);
+
+    const truncated = measured?.truncated ?? false;
+    const visibleText = measured?.text ?? text;
+
+    const getRootProps = <P extends TextEllipsisRootProps = TextEllipsisRootProps>(props?: P) => {
+        const {className, ref, ...rest} = props ?? ({} as P);
+        // A new merged ref on every render would detach and attach the root each time.
+        if (!mergedRootRef.current || mergedRootRef.current.ref !== ref) {
+            mergedRootRef.current = {merged: mergeRefs(rootRef, ref), ref};
+        }
+        return {
+            ...rest,
+            className: b({measured: measured !== null, truncated}, className),
+            ref: mergedRootRef.current.merged,
+        };
+    };
+
+    const getFullTextProps = () => ({
+        children: [
+            React.createElement('bdi', {key: 'text', ref: fullRef}, text),
+            React.createElement(
+                'span',
+                {'aria-hidden': true, className: b('probe'), key: 'probe', ref: probeRef},
+                ELLIPSIS,
+            ),
+        ],
+        className: b('full'),
+    });
+
+    const getVisibleTextProps = () => ({
+        'aria-hidden': true as const,
+        children: React.createElement('bdi', {dir: measured?.dir, ref: visibleRef}, visibleText),
+        className: b('visible'),
+    });
+
+    return {getFullTextProps, getRootProps, getVisibleTextProps, truncated, visibleText};
+}

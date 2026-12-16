@@ -1,0 +1,331 @@
+import * as React from 'react';
+
+import {act, fireEvent, render, screen} from '../../../../../test-utils/utils';
+import type {TextEllipsisRootProps, UseTextEllipsisOptions, UseTextEllipsisResult} from '../types';
+import {useTextEllipsis} from '../useTextEllipsis';
+
+import {
+    fontsLoaded,
+    getResizeObserver,
+    layout,
+    mockMeasurements,
+    widthOf,
+} from './measurementMocks';
+
+mockMeasurements();
+
+// 20 characters, 200 px; the root is 100 px wide by default.
+const TEXT = 'abcdefghijklmnopqrst';
+
+interface TestTextEllipsisProps extends UseTextEllipsisOptions {
+    onResult?: (result: UseTextEllipsisResult) => void;
+    qa?: string;
+    rootProps?: TextEllipsisRootProps;
+}
+
+function TestTextEllipsis({onResult, qa = 'root', rootProps, ...options}: TestTextEllipsisProps) {
+    const result = useTextEllipsis(options);
+    onResult?.(result);
+    return (
+        <span {...result.getRootProps({...rootProps, 'data-qa': qa})}>
+            <span {...result.getFullTextProps()} />
+            <span {...result.getVisibleTextProps()} />
+        </span>
+    );
+}
+
+function getVisible(qa = 'root') {
+    const visible = screen.getByTestId(qa).querySelector('.g-text-ellipsis__visible');
+    if (!visible) {
+        throw new Error('No visible layer');
+    }
+    return visible;
+}
+
+function getVisibleText(qa = 'root') {
+    return getVisible(qa).textContent;
+}
+
+describe('useTextEllipsis', () => {
+    test('shows the full text with the CSS ellipsis until the text is measured', () => {
+        layout.rendered = false;
+        render(<TestTextEllipsis text={TEXT} />);
+
+        const root = screen.getByTestId('root');
+        expect(root).toHaveClass('g-text-ellipsis');
+        expect(root).not.toHaveClass('g-text-ellipsis_measured');
+        expect(root.querySelector('.g-text-ellipsis__full')).toHaveTextContent(TEXT);
+        expect(getVisibleText()).toBe(TEXT);
+        expect(getVisible()).toHaveAttribute('aria-hidden', 'true');
+    });
+
+    test('keeps the full text readable and hides the visible string from screen readers', () => {
+        render(<TestTextEllipsis text={TEXT} />);
+
+        const full = screen.getByTestId('root').querySelector('.g-text-ellipsis__full');
+        expect(full).not.toHaveAttribute('aria-hidden');
+        expect(full?.querySelector('bdi')).toHaveTextContent(TEXT, {normalizeWhitespace: false});
+        expect(full?.querySelector('.g-text-ellipsis__probe')).toHaveAttribute(
+            'aria-hidden',
+            'true',
+        );
+        expect(getVisible()).toHaveAttribute('aria-hidden', 'true');
+    });
+
+    test.each([
+        ['end', 'abcdefghi…'],
+        ['start', '…lmnopqrst'],
+        ['center', 'abcde…qrst'],
+    ] as const)('truncates at the %s', (position, expected) => {
+        let result: UseTextEllipsisResult | undefined;
+        render(
+            <TestTextEllipsis
+                text={TEXT}
+                position={position}
+                onResult={(value) => {
+                    result = value;
+                }}
+            />,
+        );
+
+        expect(getVisibleText()).toBe(expected);
+        expect(result?.visibleText).toBe(expected);
+        expect(result?.truncated).toBe(true);
+        expect(screen.getByTestId('root')).toHaveClass(
+            'g-text-ellipsis_measured',
+            'g-text-ellipsis_truncated',
+        );
+    });
+
+    test('truncates at the end by default', () => {
+        render(<TestTextEllipsis text={TEXT} />);
+
+        expect(getVisibleText()).toBe('abcdefghi…');
+    });
+
+    test('renders a text that fits as is', () => {
+        let result: UseTextEllipsisResult | undefined;
+        render(
+            <TestTextEllipsis
+                text="short"
+                onResult={(value) => {
+                    result = value;
+                }}
+            />,
+        );
+
+        expect(getVisibleText()).toBe('short');
+        expect(result?.truncated).toBe(false);
+        const root = screen.getByTestId('root');
+        expect(root).toHaveClass('g-text-ellipsis_measured');
+        expect(root).not.toHaveClass('g-text-ellipsis_truncated');
+    });
+
+    test('renders an empty text', () => {
+        render(<TestTextEllipsis text="" />);
+
+        expect(getVisibleText()).toBe('');
+        expect(screen.getByTestId('root')).toHaveClass('g-text-ellipsis_measured');
+    });
+
+    test('keeps the end and the start', () => {
+        const {rerender} = render(<TestTextEllipsis text="abcdefghijklmnop.tsx" keepEnd={4} />);
+        expect(getVisibleText()).toBe('abcde….tsx');
+
+        rerender(<TestTextEllipsis text="src/abcdefghijklmnop" keepStart={4} position="start" />);
+        expect(getVisibleText()).toBe('src/…lmnop');
+    });
+
+    test('cuts into the kept parts when they do not fit', () => {
+        render(
+            <TestTextEllipsis
+                text="abcdefghijklmnopqrst"
+                keepStart={8}
+                keepEnd={8}
+                position="center"
+            />,
+        );
+
+        // 9 graphemes fit besides the ellipsis: the kept parts lose 4 and 3 next to it.
+        expect(getVisibleText()).toBe('abcd…pqrst');
+    });
+
+    test('recomputes when the text, the position or the kept parts change', () => {
+        const {rerender} = render(<TestTextEllipsis text={TEXT} />);
+        expect(getVisibleText()).toBe('abcdefghi…');
+
+        rerender(<TestTextEllipsis text="ABCDEFGHIJKLMNOPQRST" />);
+        expect(getVisibleText()).toBe('ABCDEFGHI…');
+
+        rerender(<TestTextEllipsis text="ABCDEFGHIJKLMNOPQRST" position="start" />);
+        expect(getVisibleText()).toBe('…LMNOPQRST');
+
+        rerender(<TestTextEllipsis text="ABCDEFGHIJKLMNOPQRST" position="start" keepStart={2} />);
+        expect(getVisibleText()).toBe('AB…NOPQRST');
+
+        rerender(<TestTextEllipsis text="ABCDEFGHIJKLMNOPQRST" position="end" keepEnd={2} />);
+        expect(getVisibleText()).toBe('ABCDEFG…ST');
+
+        rerender(<TestTextEllipsis text="short" position="end" keepEnd={2} />);
+        expect(getVisibleText()).toBe('short');
+    });
+
+    test('recomputes when the root resizes, and restores the full text when it grows back', () => {
+        let result: UseTextEllipsisResult | undefined;
+        render(
+            <TestTextEllipsis
+                text={TEXT}
+                onResult={(value) => {
+                    result = value;
+                }}
+            />,
+        );
+        const observer = getResizeObserver();
+        expect(observer.observed).toContain(screen.getByTestId('root'));
+
+        layout.width = 60;
+        act(() => observer.trigger());
+        expect(getVisibleText()).toBe('abcde…');
+
+        layout.width = 300;
+        act(() => observer.trigger());
+        expect(getVisibleText()).toBe(TEXT);
+        expect(result?.truncated).toBe(false);
+        expect(screen.getByTestId('root')).not.toHaveClass('g-text-ellipsis_truncated');
+    });
+
+    test('uses one observer for every instance and recomputes them in one callback', () => {
+        render(
+            <React.Fragment>
+                <TestTextEllipsis qa="first" text={TEXT} />
+                <TestTextEllipsis qa="second" text={TEXT} position="start" />
+            </React.Fragment>,
+        );
+        const observer = getResizeObserver();
+        expect(observer.observed).toContain(screen.getByTestId('first'));
+        expect(observer.observed).toContain(screen.getByTestId('second'));
+
+        layout.width = 60;
+        act(() => observer.trigger());
+        expect(getVisibleText('first')).toBe('abcde…');
+        expect(getVisibleText('second')).toBe('…pqrst');
+    });
+
+    test('stops observing the root on unmount', () => {
+        const {unmount} = render(<TestTextEllipsis text={TEXT} />);
+        const observer = getResizeObserver();
+        const root = screen.getByTestId('root');
+        expect(observer.observed).toContain(root);
+
+        unmount();
+        expect(observer.observed).not.toContain(root);
+    });
+
+    test('recomputes when web fonts finish loading', () => {
+        render(<TestTextEllipsis text={TEXT} />);
+        expect(getVisibleText()).toBe('abcdefghi…');
+
+        layout.charWidth = 5;
+        act(() => fontsLoaded());
+        expect(getVisibleText()).toBe(TEXT);
+    });
+
+    test('recomputes with slack when the rendered string overshoots its box', () => {
+        // Kerning makes 'abcdefghi…' 3 px wider than its slices.
+        layout.overshoot = (text) => (text === 'abcdefghi…' ? 3 : 0);
+        render(<TestTextEllipsis text={TEXT} />);
+
+        expect(getVisibleText()).toBe('abcdefgh…');
+        expect(widthOf(getVisibleText() ?? '')).toBeLessThanOrEqual(layout.width);
+    });
+
+    test('stops the overshoot retries after a few attempts', () => {
+        // Every string is rendered 10 px wider than its box.
+        layout.overshoot = (text) => layout.width + 10 - widthOf(text);
+        render(<TestTextEllipsis text={TEXT} />);
+
+        // Three retries: 90, 80 and 70 px.
+        expect(getVisibleText()).toBe('abcdef…');
+    });
+
+    test('measures again from no slack when the root resizes', () => {
+        layout.overshoot = (text) => (text === 'abcdefghi…' ? 3 : 0);
+        render(<TestTextEllipsis text={TEXT} />);
+        expect(getVisibleText()).toBe('abcdefgh…');
+
+        layout.overshoot = () => 0;
+        act(() => getResizeObserver().trigger());
+        expect(getVisibleText()).toBe('abcdefghi…');
+    });
+
+    test('keeps what is shown while the text is not rendered', () => {
+        render(<TestTextEllipsis text={TEXT} />);
+        expect(getVisibleText()).toBe('abcdefghi…');
+
+        layout.rendered = false;
+        layout.width = 60;
+        act(() => getResizeObserver().trigger());
+        expect(getVisibleText()).toBe('abcdefghi…');
+    });
+
+    test('merges a consumer ref and className into the root props', () => {
+        const objectRef = React.createRef<HTMLElement>();
+        const callbackRef = jest.fn();
+        const {rerender} = render(
+            <TestTextEllipsis text={TEXT} rootProps={{className: 'custom', ref: objectRef}} />,
+        );
+
+        const root = screen.getByTestId('root');
+        expect(objectRef.current).toBe(root);
+        expect(root).toHaveClass('custom', 'g-text-ellipsis', 'g-text-ellipsis_truncated');
+        // The hook's own ref is attached too: the root is observed.
+        expect(getResizeObserver().observed).toContain(root);
+
+        rerender(
+            <TestTextEllipsis text={TEXT} rootProps={{className: 'custom', ref: callbackRef}} />,
+        );
+        expect(callbackRef).toHaveBeenCalledWith(root);
+        callbackRef.mockClear();
+
+        // The merged ref is cached: rerendering with the same ref does not attach the root again.
+        rerender(
+            <TestTextEllipsis
+                text="ABCDEFGHIJKLMNOPQRST"
+                rootProps={{className: 'custom', ref: callbackRef}}
+            />,
+        );
+        expect(callbackRef).not.toHaveBeenCalled();
+        expect(getVisibleText()).toBe('ABCDEFGHI…');
+    });
+
+    test('passes other root props through', () => {
+        render(<TestTextEllipsis text={TEXT} rootProps={{id: 'path', title: TEXT}} />);
+
+        const root = screen.getByTestId('root');
+        expect(root).toHaveAttribute('id', 'path');
+        expect(root).toHaveAttribute('title', TEXT);
+    });
+
+    describe('without ResizeObserver', () => {
+        let ResizeObserverBefore: typeof ResizeObserver;
+
+        beforeEach(() => {
+            ResizeObserverBefore = window.ResizeObserver;
+            // @ts-expect-error: old browsers have no ResizeObserver
+            delete window.ResizeObserver;
+        });
+
+        afterEach(() => {
+            window.ResizeObserver = ResizeObserverBefore;
+        });
+
+        test('recomputes on window resize', () => {
+            render(<TestTextEllipsis text={TEXT} />);
+            expect(getVisibleText()).toBe('abcdefghi…');
+
+            layout.width = 60;
+            fireEvent(window, new Event('resize'));
+            expect(getVisibleText()).toBe('abcde…');
+        });
+    });
+});

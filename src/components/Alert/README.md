@@ -267,6 +267,7 @@ SANDBOX-->
 | className     | Name of alert class                                                         |                                   `string`                                   |              |
 | icon          | Override default icon                                                       |                              `React.ReactNode`                               |              |
 | qa            | HTML `data-qa` attribute, used in tests.                                    |                                   `string`                                   |              |
+| ref           | React ref to the root `div`, including when `theme="clear"`.                |                         `React.Ref<HTMLDivElement>`                          |              |
 
 ## CSS API
 

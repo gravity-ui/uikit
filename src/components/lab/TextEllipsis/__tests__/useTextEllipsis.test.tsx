@@ -5,6 +5,7 @@ import type {TextEllipsisRootProps, UseTextEllipsisOptions, UseTextEllipsisResul
 import {useTextEllipsis} from '../useTextEllipsis';
 
 import {
+    FakeResizeObserver,
     fontsLoaded,
     getResizeObserver,
     layout,
@@ -19,15 +20,27 @@ const TEXT = 'abcdefghijklmnopqrst';
 
 interface TestTextEllipsisProps extends UseTextEllipsisOptions {
     onResult?: (result: UseTextEllipsisResult) => void;
+    /** Passed to the root as a new callback ref on every render. */
+    onRoot?: (root: HTMLElement | null) => void;
     qa?: string;
+    /** A new key replaces the root element. */
+    rootKey?: string;
     rootProps?: TextEllipsisRootProps;
 }
 
-function TestTextEllipsis({onResult, qa = 'root', rootProps, ...options}: TestTextEllipsisProps) {
+function TestTextEllipsis({
+    onResult,
+    onRoot,
+    qa = 'root',
+    rootKey,
+    rootProps,
+    ...options
+}: TestTextEllipsisProps) {
     const result = useTextEllipsis(options);
     onResult?.(result);
+    const ref = onRoot ? (root: HTMLElement | null) => onRoot(root) : rootProps?.ref;
     return (
-        <span {...result.getRootProps({...rootProps, 'data-qa': qa})}>
+        <span key={rootKey} {...result.getRootProps({...rootProps, 'data-qa': qa, ref})}>
             <span {...result.getFullTextProps()} />
             <span {...result.getVisibleTextProps()} />
         </span>
@@ -259,6 +272,87 @@ describe('useTextEllipsis', () => {
 
         unmount();
         expect(observer.observed).not.toContain(root);
+    });
+
+    describe('with a consumer ref that changes on every render', () => {
+        let observe: jest.SpyInstance;
+        let unobserve: jest.SpyInstance;
+
+        beforeEach(() => {
+            observe = jest.spyOn(FakeResizeObserver.prototype, 'observe');
+            unobserve = jest.spyOn(FakeResizeObserver.prototype, 'unobserve');
+        });
+
+        afterEach(() => {
+            observe.mockRestore();
+            unobserve.mockRestore();
+        });
+
+        function resizeSeveralTimes() {
+            for (const width of [60, 80, 50, 100]) {
+                layout.width = width;
+                act(() => getResizeObserver().trigger());
+            }
+        }
+
+        test('observes the root once and calls the consumer ref', () => {
+            const onRoot = jest.fn();
+            const {unmount} = render(<TestTextEllipsis text={TEXT} onRoot={onRoot} />);
+            const root = screen.getByTestId('root');
+
+            resizeSeveralTimes();
+            expect(getVisibleText()).toBe('abcdefghi…');
+            // Every render gives a new callback, and React calls each of them with the root.
+            expect(
+                onRoot.mock.calls.filter(([element]) => element === root).length,
+            ).toBeGreaterThan(4);
+            expect(onRoot).toHaveBeenLastCalledWith(root);
+            expect(observe.mock.calls.filter(([target]) => target === root)).toHaveLength(1);
+            expect(unobserve).not.toHaveBeenCalledWith(root);
+
+            unmount();
+            expect(unobserve).toHaveBeenCalledWith(root);
+            expect(getResizeObserver().observed).not.toContain(root);
+        });
+
+        test('observes the root once under StrictMode', () => {
+            const onRoot = jest.fn();
+            const {unmount} = render(
+                <React.StrictMode>
+                    <TestTextEllipsis text={TEXT} onRoot={onRoot} />
+                </React.StrictMode>,
+            );
+            const root = screen.getByTestId('root');
+            expect(getResizeObserver().observed).toContain(root);
+            observe.mockClear();
+            unobserve.mockClear();
+
+            resizeSeveralTimes();
+            expect(getVisibleText()).toBe('abcdefghi…');
+            expect(onRoot).toHaveBeenLastCalledWith(root);
+            expect(observe).not.toHaveBeenCalledWith(root);
+            expect(unobserve).not.toHaveBeenCalledWith(root);
+            expect(getResizeObserver().observed).toContain(root);
+
+            unmount();
+            expect(getResizeObserver().observed).not.toContain(root);
+        });
+    });
+
+    test('observes a root that replaces another one in its place', () => {
+        const {rerender} = render(<TestTextEllipsis text={TEXT} rootKey="first" />);
+        const first = screen.getByTestId('root');
+
+        rerender(<TestTextEllipsis text={TEXT} rootKey="second" />);
+        const second = screen.getByTestId('root');
+        expect(second).not.toBe(first);
+        const observer = getResizeObserver();
+        expect(observer.observed).toContain(second);
+        expect(observer.observed).not.toContain(first);
+
+        layout.width = 60;
+        act(() => observer.trigger());
+        expect(getVisibleText()).toBe('abcde…');
     });
 
     test('recomputes when web fonts finish loading', () => {

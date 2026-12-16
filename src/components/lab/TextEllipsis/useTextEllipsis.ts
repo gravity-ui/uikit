@@ -46,13 +46,29 @@ function getRange(doc: Document) {
     return range;
 }
 
+/** An observed element and the function that stops observing it. */
+interface Observation {
+    element: Element;
+    stop: () => void;
+}
+
+/** Observes `element` in place of the element of `observation`, unless it is the same element. */
+function follow(observation: Observation | null, element: Element | null, onResize: () => void) {
+    if (observation?.element === element) {
+        return observation;
+    }
+    observation?.stop();
+    return element ? {element, stop: observeTextEllipsis(element, onResize)} : null;
+}
+
 export function useTextEllipsis({
     keepEnd = 0,
     keepStart = 0,
     position = 'end',
     text,
 }: UseTextEllipsisOptions): UseTextEllipsisResult {
-    const unobserveRef = React.useRef<(() => void) | null>(null);
+    const rootRef = React.useRef<HTMLElement | null>(null);
+    const observationRef = React.useRef<{root: Observation | null}>({root: null});
     const fullRef = React.useRef<HTMLElement | null>(null);
     const probeRef = React.useRef<HTMLElement | null>(null);
     const visibleRef = React.useRef<HTMLElement | null>(null);
@@ -126,6 +142,28 @@ export function useTextEllipsis({
         recomputeRef.current = recompute;
     });
 
+    const onResize = React.useCallback(() => {
+        slackRef.current = 0;
+        retriesRef.current = 0;
+        recomputeRef.current();
+    }, []);
+
+    // Observing follows the committed root: the ref only records it, so a consumer ref that changes
+    // on every render detaches and attaches the root without observing it again, and a root that
+    // is replaced by another element is observed in its place.
+    useLayoutEffect(() => {
+        const observation = observationRef.current;
+        observation.root = follow(observation.root, rootRef.current, onResize);
+    });
+
+    useLayoutEffect(() => {
+        const observation = observationRef.current;
+        return () => {
+            observation.root?.stop();
+            observation.root = null;
+        };
+    }, []);
+
     useLayoutEffect(() => {
         slackRef.current = 0;
         retriesRef.current = 0;
@@ -149,16 +187,8 @@ export function useTextEllipsis({
         }
     }, [measured]);
 
-    // A callback ref: a root that is replaced by another element is observed in its place.
-    const rootRef = React.useCallback((root: HTMLElement | null) => {
-        unobserveRef.current?.();
-        unobserveRef.current = root
-            ? observeTextEllipsis(root, () => {
-                  slackRef.current = 0;
-                  retriesRef.current = 0;
-                  recomputeRef.current();
-              })
-            : null;
+    const setRoot = React.useCallback((root: HTMLElement | null) => {
+        rootRef.current = root;
     }, []);
 
     const truncated = measured?.truncated ?? false;
@@ -168,7 +198,7 @@ export function useTextEllipsis({
         const {className, ref, ...rest} = props ?? ({} as P);
         // A new merged ref on every render would detach and attach the root each time.
         if (!mergedRootRef.current || mergedRootRef.current.ref !== ref) {
-            mergedRootRef.current = {merged: mergeRefs(rootRef, ref), ref};
+            mergedRootRef.current = {merged: mergeRefs(setRoot, ref), ref};
         }
         return {
             ...rest,

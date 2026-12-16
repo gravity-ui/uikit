@@ -194,6 +194,46 @@ describe('useTextEllipsis', () => {
         expect(screen.getByTestId('root')).not.toHaveClass('g-text-ellipsis_truncated');
     });
 
+    test('measures the committed text when a render with another text is not committed', async () => {
+        const never = new Promise<never>(() => {});
+        function Suspend({suspend}: {suspend: boolean}) {
+            if (suspend) {
+                throw never;
+            }
+            return null;
+        }
+        const renderedTexts: string[] = [];
+        let setState: (state: {suspend: boolean; text: string}) => void = () => {};
+        function App() {
+            const [state, set] = React.useState({suspend: false, text: TEXT});
+            setState = set;
+            return (
+                <React.Suspense fallback={null}>
+                    <TestTextEllipsis
+                        text={state.text}
+                        onResult={() => renderedTexts.push(state.text)}
+                    />
+                    <Suspend suspend={state.suspend} />
+                </React.Suspense>
+            );
+        }
+        render(<App />);
+        expect(getVisibleText()).toBe('abcdefghi…');
+
+        // A longer text is rendered, but the transition suspends and is never committed.
+        const longer = TEXT.repeat(2);
+        await act(async () => {
+            React.startTransition(() => setState({suspend: true, text: longer}));
+        });
+        expect(renderedTexts).toContain(longer);
+        const full = screen.getByTestId('root').querySelector('.g-text-ellipsis__full bdi');
+        expect(full?.textContent).toBe(TEXT);
+
+        layout.width = 60;
+        act(() => getResizeObserver().trigger());
+        expect(getVisibleText()).toBe('abcde…');
+    });
+
     test('uses one observer for every instance and recomputes them in one callback', () => {
         render(
             <React.Fragment>

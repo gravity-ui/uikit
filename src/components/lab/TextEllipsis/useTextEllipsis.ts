@@ -74,11 +74,15 @@ export function useTextEllipsis({
             return;
         }
         const node = full.firstChild;
+        // The DOM holds another text: this closure comes from a render that was not committed.
+        if ((node?.nodeValue ?? '') !== text) {
+            return;
+        }
         const dir = getComputedStyle(full).direction === 'rtl' ? 'rtl' : 'ltr';
         const update = (next: Measured) => {
             setMeasured((prev) => (isSameMeasured(prev, next) ? prev : next));
         };
-        if (!node || node.nodeType !== Node.TEXT_NODE) {
+        if (!node) {
             update({dir, text, truncated: false});
             return;
         }
@@ -115,8 +119,12 @@ export function useTextEllipsis({
         update({dir, text: result.text, truncated: result.truncated});
     }, [boundaries, keepEnd, keepStart, position, text]);
 
+    // Set at commit, not during render: a render that React discards (a suspended transition)
+    // must not hand the observer a text that is not in the DOM.
     const recomputeRef = React.useRef(recompute);
-    recomputeRef.current = recompute;
+    useLayoutEffect(() => {
+        recomputeRef.current = recompute;
+    });
 
     useLayoutEffect(() => {
         slackRef.current = 0;

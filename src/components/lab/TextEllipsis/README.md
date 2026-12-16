@@ -50,7 +50,9 @@ truncated by CSS `text-overflow: ellipsis`.
 
 > [!NOTE]
 > For a truncation at the end of a text aligned to the start, [`Text` with `ellipsis`](../../Text/README.md#ellipsis)
-> is enough: it is CSS alone, with nothing computed in JavaScript.
+> is enough: it is CSS alone, with nothing computed in JavaScript. The `Text` needs a width limit,
+> for example `max-width: 100%` or `display: block`: it is an inline block as wide as its text, and
+> without a limit it overflows its container instead of truncating.
 
 ## Position
 
@@ -179,9 +181,12 @@ The component has no tooltip: to show the full text on hover, take `truncated` f
 The string is computed in JavaScript, which costs more than CSS. Measuring only reads the layout:
 the full text stays laid out, the widths of its parts come from a `Range`, and nothing is written to
 the DOM while measuring. One `ResizeObserver` serves every instance, and the strings of one resize
-are committed in one render, before the frame is painted. The cost of a resize grows linearly with
-the number of instances: measured in Chrome on a laptop, one resize took about 6 ms for 100
-instances with `position="center"` and about 50 ms for 1000.
+are committed in one render, before the frame is painted. The cost grows linearly with the number of
+instances. Measured in headless Chrome on an Apple M3 Pro laptop, with `position="center"`: a
+resize, the browser's layout included, takes about 4 ms for 100 instances and 40 ms for 1000 (CSS
+`text-overflow`: about 0.7 and 4 ms), and mounting takes about 11 ms for 100 instances and 120 ms
+for 1000. From about 400 instances a resize takes longer than one frame: in a long list, render only
+the rows in view.
 
 ## Properties
 

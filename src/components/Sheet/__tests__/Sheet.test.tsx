@@ -251,26 +251,38 @@ describe('Sheet', () => {
             expect(scrollContainer.style.transition).toBe('none');
         });
 
-        test('keeps the closing position when the content resizes during the exit transition', () => {
+        test('keeps the closing position and uses the resized content when reopening mid-exit', () => {
             const {rerender} = render(<Sheet open />);
             act(() => jest.advanceTimersToNextTimer());
             fireEvent.transitionEnd(screen.getByTestId(SheetQa.VEIL));
 
             const sheet = screen.getByRole('dialog');
-            const marginBox = screen.getByTestId(SheetQa.CONTENT_AREA).firstElementChild as Element;
+            const scrollContainer = screen.getByTestId(SheetQa.CONTENT_AREA);
+            const marginBox = scrollContainer.firstElementChild as Element;
+
+            jest.spyOn(sheet, 'getBoundingClientRect').mockImplementation(
+                () => ({height: parseFloat(scrollContainer.style.height)}) as DOMRect,
+            );
+
+            function resizeContent(height: number) {
+                jest.spyOn(marginBox, 'getBoundingClientRect').mockReturnValue({height} as DOMRect);
+                act(() => {
+                    resizeCallbacks.get(marginBox)?.();
+                });
+            }
+
+            resizeContent(200);
+            expect(scrollContainer.style.height).toBe('200px');
 
             rerender(<Sheet open={false} />);
-
             expect(sheet.style.transform).toBe('translate3d(0, 0, 0)');
 
-            jest.spyOn(marginBox, 'getBoundingClientRect').mockReturnValue({
-                height: 200,
-            } as DOMRect);
-            act(() => {
-                resizeCallbacks.get(marginBox)?.();
-            });
-
+            resizeContent(500);
             expect(sheet.style.transform).toBe('translate3d(0, 0, 0)');
+
+            rerender(<Sheet open />);
+            expect(scrollContainer.style.height).toBe('500px');
+            expect(sheet.style.transform).toBe('translate3d(0, -500px, 0)');
         });
     });
 

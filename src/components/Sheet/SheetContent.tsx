@@ -91,6 +91,8 @@ export function SheetContent(props: SheetContentProps) {
     const sheetRef = React.useRef<HTMLDivElement>(null);
     const veilRef = React.useRef<HTMLDivElement>(null);
     const isAnimatingRef = React.useRef(false);
+    const presenceStatusRef = React.useRef(presenceStatus);
+    presenceStatusRef.current = presenceStatus;
     const sheetTopRef = React.useRef<HTMLDivElement>(null);
     const sheetMarginBoxRef = React.useRef<HTMLDivElement>(null);
     const sheetScrollContainerRef = React.useRef<HTMLDivElement>(null);
@@ -100,7 +102,6 @@ export function SheetContent(props: SheetContentProps) {
 
     const prevSheetHeightRef = React.useRef(0);
     const inWindowResizeScopeRef = React.useRef(false);
-    const delayedResizeRef = React.useRef(false);
     const hashSetRef = React.useRef(false);
 
     const prevLocationRef = React.useRef(location);
@@ -164,12 +165,6 @@ export function SheetContent(props: SheetContentProps) {
         () => Boolean(window?.matchMedia('(prefers-reduced-motion: reduce)').matches),
         [],
     );
-
-    const setInitialStyles = React.useCallback((initialHeight: number) => {
-        if (sheetScrollContainerRef.current && sheetMarginBoxRef.current) {
-            sheetScrollContainerRef.current.style.height = `${initialHeight}px`;
-        }
-    }, []);
 
     const setStyles = React.useCallback(
         ({status, deltaHeight = 0}: {status: Status; deltaHeight?: number}) => {
@@ -279,10 +274,8 @@ export function SheetContent(props: SheetContentProps) {
         }
     }, [setStyles, removeHash]);
 
-    const getIsExitAnimating = React.useCallback(
-        () => presenceStatus === 'close',
-        [presenceStatus],
-    );
+    // Read through a ref so the resize handlers and observers survive presence status changes.
+    const getIsExitAnimating = React.useCallback(() => presenceStatusRef.current === 'close', []);
 
     const {
         deltaY,
@@ -339,7 +332,9 @@ export function SheetContent(props: SheetContentProps) {
     const activeGesture = dragging || swipeAreaTouched || contentTouched;
 
     const onResize = React.useCallback(() => {
-        if (!sheetRef.current || !sheetScrollContainerRef.current) {
+        // A resize during the exit transition (e.g. content that changes its height while
+        // closing) must not restore the open position.
+        if (!sheetRef.current || !sheetScrollContainerRef.current || getIsExitAnimating()) {
             return;
         }
 
@@ -353,7 +348,10 @@ export function SheetContent(props: SheetContentProps) {
         }
 
         const availableContentHeight = getAvailableContentHeight(sheetContentHeight);
-        const withTransition = isAnimatingRef.current;
+        // A viewport resize during the opening transition (e.g. an autofocused input showing
+        // the keyboard) is applied immediately; otherwise the sheet finishes opening at the old
+        // height and jumps again.
+        const withTransition = isAnimatingRef.current && !inWindowResizeScopeRef.current;
 
         sheetScrollContainerRef.current.style.transition =
             withTransition && prevSheetHeightRef.current > sheetContentHeight
@@ -375,30 +373,55 @@ export function SheetContent(props: SheetContentProps) {
 
         prevSheetHeightRef.current = sheetContentHeight;
         inWindowResizeScopeRef.current = false;
-    }, [getSheetContentHeight, getAvailableContentHeight, getSheetTopHeight, setMaxContentHeight]);
+    }, [
+        getSheetContentHeight,
+        getAvailableContentHeight,
+        getSheetTopHeight,
+        getIsExitAnimating,
+        setMaxContentHeight,
+    ]);
 
     const onResizeWindow = React.useCallback(() => {
-        if (isAnimatingRef.current) {
-            delayedResizeRef.current = true;
+        if (getIsExitAnimating()) {
             return;
         }
 
         inWindowResizeScopeRef.current = true;
         onResize();
-    }, [onResize]);
+    }, [getIsExitAnimating, onResize]);
 
     const {veilHandlers} = useVeil({
-        veilRef,
         isAnimatingRef,
-        delayedResizeRef,
         requestDismiss,
-        onResizeWindow,
     });
 
-    // --- componentDidMount / componentWillUnmount ---
+    const isVisible = presenceStatus !== 'unmounted';
+
     React.useEffect(() => {
+        // A hidden overlay measures zero. Showing it would look like a viewport resize.
+        if (!isVisible) {
+            return undefined;
+        }
+
         const overlay = sheetRef.current?.parentElement;
-        const overlayObserver = overlay ? new ResizeObserver(() => onResizeWindow()) : null;
+        let overlayWidth = overlay?.clientWidth;
+        let overlayHeight = overlay?.clientHeight;
+        const overlayObserver = overlay
+            ? new ResizeObserver(() => {
+                  // The initial notification is not a viewport change and must not cancel
+                  // the opening transition.
+                  if (
+                      overlay.clientWidth === overlayWidth &&
+                      overlay.clientHeight === overlayHeight
+                  ) {
+                      return;
+                  }
+
+                  overlayWidth = overlay.clientWidth;
+                  overlayHeight = overlay.clientHeight;
+                  onResizeWindow();
+              })
+            : null;
 
         if (overlay && overlayObserver) {
             overlayObserver.observe(overlay);
@@ -413,12 +436,10 @@ export function SheetContent(props: SheetContentProps) {
             observerRef.current.observe(sheetMarginBoxRef.current);
         }
 
-        setMaxContentHeight();
-
-        const initialHeight = getAvailableContentHeight(getSheetContentHeight());
-
-        setInitialStyles(initialHeight);
-        prevSheetHeightRef.current = initialHeight;
+        // Reapply changed height constraints to an already open sheet.
+        if (presenceStatusRef.current === 'open') {
+            onResizeWindow();
+        }
 
         return () => {
             overlayObserver?.disconnect();
@@ -427,20 +448,26 @@ export function SheetContent(props: SheetContentProps) {
                 observerRef.current.disconnect();
             }
         };
-    }, [
-        getAvailableContentHeight,
-        getSheetContentHeight,
-        onResize,
-        onResizeWindow,
-        setInitialStyles,
-        setMaxContentHeight,
-    ]);
+    }, [isVisible, onResize, onResizeWindow]);
 
     React.useEffect(() => {
-        if (presenceStatus === 'initial') {
+        if (presenceStatus === 'initial' && sheetScrollContainerRef.current) {
+            // An interrupted exit keeps the observers mounted and may have skipped resizes.
+            setMaxContentHeight();
+            const contentHeight = getSheetContentHeight();
+            resetScrollTransition();
+            sheetScrollContainerRef.current.style.height = `${getAvailableContentHeight(contentHeight)}px`;
+            prevSheetHeightRef.current = contentHeight;
             show();
         }
-    }, [presenceStatus, show]);
+    }, [
+        presenceStatus,
+        setMaxContentHeight,
+        getSheetContentHeight,
+        resetScrollTransition,
+        getAvailableContentHeight,
+        show,
+    ]);
 
     React.useEffect(() => {
         if (presenceStatus === 'close') {

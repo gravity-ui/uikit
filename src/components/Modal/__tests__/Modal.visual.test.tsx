@@ -28,6 +28,58 @@ test.describe('Modal', {tag: '@Modal'}, () => {
         });
     });
 
+    test('keeps the veil in place while the overlay scrolls', async ({
+        mount,
+        page,
+        expectScreenshot,
+    }) => {
+        await page.setViewportSize({width: 500, height: 500});
+
+        await mount(
+            <div>
+                <div>page content</div>
+                <Modal open qa={ModalQa.content}>
+                    <div style={{padding: 10, height: 1000}}>Tall modal content</div>
+                </Modal>
+            </div>,
+        );
+
+        const overlay = page.getByTestId(ModalQa.content);
+
+        await expect(overlay).toHaveAttribute('data-floating-ui-status', 'open');
+
+        const scrollTop = await overlay.evaluate((element) => {
+            const scrollElement = element;
+            scrollElement.scrollTop = scrollElement.scrollHeight;
+            return scrollElement.scrollTop;
+        });
+
+        expect(scrollTop).toBeGreaterThan(0);
+
+        await expectScreenshot({
+            locator: page,
+        });
+    });
+
+    // Not a screenshot: stabilizeFloatingUi resets `top` on the root before snapshots
+    test('keeps the veil within the overlay offsets', async ({mount, page}) => {
+        await mount(
+            <Modal open qa={ModalQa.content} style={{top: 50}}>
+                Modal content
+            </Modal>,
+        );
+
+        const overlay = page.getByTestId(ModalQa.content);
+
+        await expect(overlay).toHaveAttribute('data-floating-ui-status', 'open');
+
+        const veilTop = await overlay.evaluate(
+            (element) => getComputedStyle(element, '::before').top,
+        );
+
+        expect(veilTop).toBe('50px');
+    });
+
     test('constrains horizontally overflowing content to the overlay', async ({mount, page}) => {
         const modalMargin = 24;
 

@@ -8,6 +8,41 @@ import {Select} from '../../Select';
 import {Popover} from '../Popover';
 
 describe('Popover', () => {
+    test('names the dialog with aria-label', () => {
+        render(
+            <Popover open aria-label="Help" content="More information">
+                <Button>Open</Button>
+            </Popover>,
+        );
+
+        expect(screen.getByRole('dialog')).toHaveAccessibleName('Help');
+    });
+
+    test('labels and describes the dialog with visible content', () => {
+        render(
+            <Popover
+                open
+                aria-labelledby="popover-title"
+                aria-describedby="popover-description"
+                aria-details="popover-details"
+                content={
+                    <React.Fragment>
+                        <h2 id="popover-title">Help</h2>
+                        <p id="popover-description">More information</p>
+                        <p id="popover-details">Additional details</p>
+                    </React.Fragment>
+                }
+            >
+                <Button>Open</Button>
+            </Popover>,
+        );
+
+        const dialog = screen.getByRole('dialog');
+        expect(dialog).toHaveAccessibleName('Help');
+        expect(dialog).toHaveAccessibleDescription('More information');
+        expect(dialog).toHaveAttribute('aria-details', 'popover-details');
+    });
+
     test.each([
         ['click', 'click' as const],
         ['all', undefined],

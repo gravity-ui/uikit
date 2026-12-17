@@ -6,9 +6,9 @@ import {Popup} from '../../../Popup';
 import type {PopupPlacement} from '../../../Popup';
 import {Sheet} from '../../../Sheet';
 import {block} from '../../../utils/cn';
+import {getMiddlewares} from '../../../utils/popupMiddlewares';
 import {SelectQa} from '../../constants';
 
-import {getMiddlewares} from './middlewares';
 import type {SelectPopupProps} from './types';
 
 import './SelectPopup.scss';
@@ -20,7 +20,7 @@ const DEFAULT_PLACEMENT: PopupPlacement = ['bottom-start', 'bottom-end', 'top-st
 export const SelectPopup = React.forwardRef<HTMLDivElement, SelectPopupProps>(
     (
         {
-            handleClose,
+            onOpenChange,
             onAfterOpen,
             onAfterClose,
             width,
@@ -28,6 +28,7 @@ export const SelectPopup = React.forwardRef<HTMLDivElement, SelectPopupProps>(
             placement = DEFAULT_PLACEMENT,
             controlRef,
             children,
+            customContent,
             className,
             sheetClassName,
             sheetTitle,
@@ -35,6 +36,8 @@ export const SelectPopup = React.forwardRef<HTMLDivElement, SelectPopupProps>(
             virtualized,
             mobile,
             id,
+            sheetInitialFocus,
+            sheetLabelledBy,
         },
         ref,
     ) => {
@@ -44,18 +47,24 @@ export const SelectPopup = React.forwardRef<HTMLDivElement, SelectPopupProps>(
             setAnchorElement(ref && typeof ref !== 'function' ? ref.current : null);
         }, [ref]);
 
-        const handleOpenChange = (isOpen: boolean) => {
-            if (!isOpen) handleClose();
+        const handleOpenChange: SelectPopupProps['onOpenChange'] = (isOpen, event, reason) => {
+            if (!isOpen) {
+                onOpenChange(false, event, reason);
+            }
         };
 
         return mobile ? (
             <Sheet
                 qa={SelectQa.SHEET}
                 className={sheetClassName}
+                contentClassName={customContent ? undefined : b('sheet-content')}
                 title={sheetTitle}
                 open={Boolean(open)}
                 onOpenChange={handleOpenChange}
                 onTransitionOutComplete={onAfterClose}
+                initialFocus={sheetInitialFocus}
+                returnFocus={controlRef}
+                aria-labelledby={sheetLabelledBy}
             >
                 {children}
             </Sheet>
@@ -69,7 +78,7 @@ export const SelectPopup = React.forwardRef<HTMLDivElement, SelectPopupProps>(
                 onOpenChange={handleOpenChange}
                 disablePortal={disablePortal}
                 returnFocus={controlRef}
-                floatingMiddlewares={getMiddlewares({width, disablePortal, virtualized})}
+                floatingMiddlewares={getMiddlewares({width, placement, disablePortal, virtualized})}
                 id={id}
                 onTransitionIn={onAfterOpen}
                 onTransitionOutComplete={onAfterClose}

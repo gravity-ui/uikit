@@ -3,6 +3,19 @@ import userEvent from '@testing-library/user-event';
 import {fireEvent, render, screen, waitFor} from '../../../../../test-utils/utils';
 import {DropdownMenu} from '../DropdownMenu';
 
+test('group separators are excluded from menu actions and tab stops', () => {
+    render(
+        <DropdownMenu
+            open
+            items={[[{text: 'Rename', action: () => {}}], [{text: 'Delete', action: () => {}}]]}
+        />,
+    );
+
+    expect(screen.getAllByRole('menuitem')).toHaveLength(2);
+    expect(screen.getByRole('separator', {hidden: true})).toHaveAttribute('tabindex', '-1');
+    expect(screen.queryByRole('separator')).not.toBeInTheDocument();
+});
+
 describe('DropdownMenu keyboard navigation', () => {
     const mockAction = jest.fn();
     const mockSubAction = jest.fn();
@@ -291,6 +304,36 @@ describe('DropdownMenu keyboard navigation', () => {
             expect(screen.queryByText('Submenu item 1')).not.toBeInTheDocument();
         });
     });
+
+    test.each(['{Home}{Enter}', '{End}{Home}{Enter}'])(
+        'should activate the first enabled item in a grouped menu with %s',
+        async (keys) => {
+            const user = userEvent.setup();
+            const firstAction = jest.fn();
+            const lastAction = jest.fn();
+
+            render(
+                <DropdownMenu
+                    items={[
+                        [
+                            {text: 'First group', disabled: true, action: () => {}},
+                            {text: 'First action', action: firstAction},
+                        ],
+                        [
+                            {text: 'Second group', disabled: true, action: () => {}},
+                            {text: 'Last action', action: lastAction},
+                        ],
+                    ]}
+                />,
+            );
+
+            await user.click(screen.getByRole('button'));
+            await user.keyboard(keys);
+
+            expect(firstAction).toHaveBeenCalledTimes(1);
+            expect(lastAction).not.toHaveBeenCalled();
+        },
+    );
 
     test('should support arrow key navigation between menu items', async () => {
         const user = userEvent.setup();

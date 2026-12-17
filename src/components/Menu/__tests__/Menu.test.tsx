@@ -39,6 +39,44 @@ function ComplexMenu() {
     );
 }
 
+function LinkSubmenuMenu() {
+    return (
+        <Menu trigger={<Menu.Trigger qa={TRIGGER_QA} />} qa={MENU_QA}>
+            <Menu.Item>Item 1</Menu.Item>
+            <Menu.Item>Item 2</Menu.Item>
+            <Menu.Item href="#item-3">
+                Item 3
+                <Menu qa={SUBMENU_QA}>
+                    <Menu.Item>Item 4</Menu.Item>
+                    <Menu.Item>Item 4</Menu.Item>
+                </Menu>
+            </Menu.Item>
+        </Menu>
+    );
+}
+
+const NESTED_SUBMENU_QA = 'nested-submenu';
+
+function ThreeLevelMenu() {
+    return (
+        <Menu trigger={<Menu.Trigger qa={TRIGGER_QA} />} qa={MENU_QA}>
+            <Menu.Item>Item 1</Menu.Item>
+            <Menu.Item>
+                Item 2
+                <Menu qa={SUBMENU_QA}>
+                    <Menu.Item>Item 3</Menu.Item>
+                    <Menu.Item>
+                        Item 4
+                        <Menu qa={NESTED_SUBMENU_QA}>
+                            <Menu.Item>Item 5</Menu.Item>
+                        </Menu>
+                    </Menu.Item>
+                </Menu>
+            </Menu.Item>
+        </Menu>
+    );
+}
+
 const MENU_ICON_QA = 'menu-icon';
 
 const menuIconSizes: Array<[MenuSize, number]> = [
@@ -269,6 +307,20 @@ describe('Menu', () => {
         });
     });
 
+    test.each([
+        ['Popup', Popup],
+        ['Modal', Modal],
+    ])('should not give the trigger the menuitem role inside %s', (_name, Container) => {
+        render(
+            <Container open>
+                <SimpleMenu />
+            </Container>,
+        );
+        const trigger = screen.getByTestId(TRIGGER_QA);
+
+        expect(trigger).not.toHaveAttribute('role', 'menuitem');
+    });
+
     test('should close menu by selecting an item inside Popup', async () => {
         render(
             <Popup open>
@@ -372,6 +424,59 @@ describe('Menu', () => {
         });
     });
 
+    test('should have a single tab stop in an inline menu', async () => {
+        render(
+            <div>
+                <button>Before</button>
+                <Menu inline>
+                    <Menu.Item>One</Menu.Item>
+                    <Menu.Item>Two</Menu.Item>
+                    <Menu.Item>Three</Menu.Item>
+                </Menu>
+                <button>After</button>
+            </div>,
+        );
+        const user = userEvent.setup();
+        const items = screen.getAllByRole('menuitem');
+
+        expect(items.map((item) => item.tabIndex)).toEqual([0, -1, -1]);
+
+        await user.tab();
+        await user.tab();
+        expect(items[0]).toHaveFocus();
+
+        await user.keyboard('{ArrowDown}{ArrowDown}');
+        expect(items[2]).toHaveFocus();
+        expect(items.map((item) => item.tabIndex)).toEqual([-1, -1, 0]);
+
+        await user.tab({shift: true});
+        expect(screen.getByRole('button', {name: 'Before'})).toHaveFocus();
+    });
+
+    test('should move focus by Home/End in an inline menu', async () => {
+        render(
+            <Menu inline>
+                <Menu.Item>One</Menu.Item>
+                <Menu.Item>Two</Menu.Item>
+                <Menu.Item>Three</Menu.Item>
+                <Menu.Item disabled>Four</Menu.Item>
+            </Menu>,
+        );
+        const user = userEvent.setup();
+        const items = screen.getAllByRole('menuitem');
+
+        await user.tab();
+        expect(items[0]).toHaveFocus();
+
+        await user.keyboard('{End}');
+        expect(items[2]).toHaveFocus();
+        expect(items.map((item) => item.tabIndex)).toEqual([-1, -1, 0, -1]);
+
+        await user.keyboard('{Home}');
+        expect(items[0]).toHaveFocus();
+        expect(items.map((item) => item.tabIndex)).toEqual([0, -1, -1, -1]);
+    });
+
     test('should open/close submenu by keyboard', async () => {
         render(<ComplexMenu />);
         const user = userEvent.setup();
@@ -409,6 +514,131 @@ describe('Menu', () => {
             expect(screen.queryByTestId(SUBMENU_QA)).not.toBeInTheDocument();
         });
         expect(items[2]).toHaveClass(/active/);
+    });
+
+    test.each([
+        ['{ArrowRight}', <ComplexMenu key="button" />],
+        ['{Enter}', <ComplexMenu key="button" />],
+        ['{Enter}', <LinkSubmenuMenu key="link" />],
+        ['[Space]', <LinkSubmenuMenu key="link" />],
+    ])(
+        'should close only the submenu by Escape when it was opened by %s (%#)',
+        async (openKey, menu) => {
+            render(menu);
+            const user = userEvent.setup();
+
+            await user.click(screen.getByTestId(TRIGGER_QA));
+            await waitFor(() => {
+                expect(screen.getByTestId(MENU_QA)).toBeVisible();
+            });
+
+            const items = screen.getAllByRole('menuitem');
+            act(() => {
+                items[2].focus();
+            });
+            await user.keyboard(openKey);
+            await waitFor(() => {
+                expect(screen.getByTestId(SUBMENU_QA)).toBeVisible();
+            });
+            // Focus moves into the submenu on the next frame
+            // eslint-disable-next-line testing-library/prefer-screen-queries
+            const subitems = getAllByRole(screen.getByTestId(SUBMENU_QA), 'menuitem');
+            await waitFor(() => {
+                expect(subitems[0]).toHaveFocus();
+            });
+
+            await user.keyboard('{Escape}');
+            await waitFor(() => {
+                expect(screen.queryByTestId(SUBMENU_QA)).not.toBeInTheDocument();
+            });
+            expect(screen.getByTestId(MENU_QA)).toBeVisible();
+            await waitFor(() => {
+                expect(items[2]).toHaveFocus();
+            });
+        },
+    );
+
+    test('should close the keyboard-opened submenu with its hover-opened child by Escape', async () => {
+        render(<ThreeLevelMenu />);
+        const user = userEvent.setup();
+
+        await user.click(screen.getByTestId(TRIGGER_QA));
+        await waitFor(() => {
+            expect(screen.getByTestId(MENU_QA)).toBeVisible();
+        });
+
+        const items = screen.getAllByRole('menuitem');
+        act(() => {
+            items[1].focus();
+        });
+        await user.keyboard('{ArrowRight}');
+        await waitFor(() => {
+            expect(screen.getByTestId(SUBMENU_QA)).toBeVisible();
+        });
+        // eslint-disable-next-line testing-library/prefer-screen-queries
+        const subitems = getAllByRole(screen.getByTestId(SUBMENU_QA), 'menuitem');
+        await waitFor(() => {
+            expect(subitems[0]).toHaveFocus();
+        });
+
+        await user.hover(subitems[1]);
+        await waitFor(() => {
+            expect(screen.getByTestId(NESTED_SUBMENU_QA)).toBeVisible();
+        });
+
+        await user.keyboard('{Escape}');
+        await waitFor(() => {
+            expect(screen.queryByTestId(SUBMENU_QA)).not.toBeInTheDocument();
+        });
+        expect(screen.queryByTestId(NESTED_SUBMENU_QA)).not.toBeInTheDocument();
+        expect(screen.getByTestId(MENU_QA)).toBeVisible();
+    });
+
+    test('should close the whole menu by Escape when the submenu was opened by hover', async () => {
+        render(<ComplexMenu />);
+        const user = userEvent.setup();
+
+        await user.click(screen.getByTestId(TRIGGER_QA));
+        await waitFor(() => {
+            expect(screen.getByTestId(MENU_QA)).toBeVisible();
+        });
+
+        await user.hover(screen.getAllByRole('menuitem')[2]);
+        await waitFor(() => {
+            expect(screen.getByTestId(SUBMENU_QA)).toBeVisible();
+        });
+
+        await user.keyboard('{Escape}');
+        await waitFor(() => {
+            expect(screen.queryByTestId(MENU_QA)).not.toBeInTheDocument();
+        });
+        expect(screen.queryByTestId(SUBMENU_QA)).not.toBeInTheDocument();
+    });
+
+    test('should clear the highlight when focus leaves an inline menu', async () => {
+        render(
+            <div>
+                <Menu inline>
+                    <Menu.Item>One</Menu.Item>
+                    <Menu.Item>Two</Menu.Item>
+                    <Menu.Item>Three</Menu.Item>
+                </Menu>
+                <button>After</button>
+            </div>,
+        );
+        const user = userEvent.setup();
+        const items = screen.getAllByRole('menuitem');
+
+        await user.tab();
+        await user.keyboard('{ArrowDown}');
+        expect(items[1]).toHaveFocus();
+        expect(items[1]).toHaveClass(/active/);
+
+        await user.keyboard('{ArrowDown}');
+        expect(items[2]).toHaveClass(/active/);
+
+        await user.click(screen.getByRole('button', {name: 'After'}));
+        items.forEach((item) => expect(item).not.toHaveClass(/active/));
     });
 
     test('should not open by hover inside Popup', async () => {

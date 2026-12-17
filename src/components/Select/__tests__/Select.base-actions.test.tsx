@@ -3,7 +3,7 @@ import type * as React from 'react';
 import userEvent from '@testing-library/user-event';
 
 import {SelectQa} from '..';
-import {act, cleanup, render, screen} from '../../../../test-utils/utils';
+import {act, cleanup, render, screen, waitFor} from '../../../../test-utils/utils';
 import {mockLayout, preloadListVirtualizer} from '../../List/__tests__/helpers';
 import {TYPEAHEAD_TIMEOUT} from '../../List/utils';
 import {ListVirtualizer} from '../../Virtualizer/ListVirtualizer';
@@ -219,9 +219,9 @@ describe('Select base actions', () => {
             setup({onOpenChange});
 
             await toggleSelectPopup();
-            expect(onOpenChange).toHaveBeenCalledWith(true);
+            expect(onOpenChange).toHaveBeenCalledWith(true, expect.any(MouseEvent), 'click');
             await toggleSelectPopup();
-            expect(onOpenChange).toHaveBeenCalledWith(false);
+            expect(onOpenChange).toHaveBeenCalledWith(false, expect.any(MouseEvent), 'click');
             expect(onOpenChange).toHaveBeenCalledTimes(2);
         });
         test('should call onOpenChange whith controlled open', async () => {
@@ -230,7 +230,7 @@ describe('Select base actions', () => {
 
             await toggleSelectPopup();
 
-            expect(onOpenChange).toHaveBeenCalledWith(false);
+            expect(onOpenChange).toHaveBeenCalledWith(false, expect.any(MouseEvent), 'click');
             expect(onOpenChange).toHaveBeenCalledTimes(1);
         });
     });
@@ -369,6 +369,9 @@ describe('Select base actions', () => {
             const {getByTestId} = setup({options: generateOptions(40), filterable: true});
             const user = userEvent.setup();
             await user.click(getByTestId(TEST_QA));
+            await waitFor(() =>
+                expect(screen.getByRole('combobox', {name: 'Filter'})).toHaveFocus(),
+            );
 
             await user.keyboard('3');
 

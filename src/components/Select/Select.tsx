@@ -4,8 +4,8 @@ import * as React from 'react';
 
 import {KeyCode} from '../../constants';
 import {useControlledState, useFocusWithin, useForkRef, useUniqId} from '../../hooks';
-import {useOpenState} from '../../hooks/useSelect/useOpenState';
 import {useListFocusOwner} from '../List';
+import type {ListItemActionEvent} from '../List';
 import {useListVirtualization} from '../List/VirtualizationContext';
 import {OuterAdditionalContent} from '../controls/common/OuterAdditionalContent/OuterAdditionalContent';
 import {useMobile} from '../mobile';
@@ -26,7 +26,7 @@ import {VIRTUALIZATION_HINT_OPTIONS_COUNT, selectBlock} from './constants';
 import {useActiveItemId} from './hooks';
 import {getSelectFilteredOptions, useSelectOptions} from './hooks-public';
 import {Option, OptionGroup} from './tech-components';
-import type {SelectProps, SelectRenderPopup} from './types';
+import type {SelectOpenChangeReason, SelectProps, SelectRenderPopup} from './types';
 import type {SelectFilterRef} from './types-misc';
 import type {FlattenOption} from './utils';
 import {
@@ -128,6 +128,10 @@ export const Select = React.forwardRef<HTMLButtonElement, InnerSelectProps>(func
     // One owner for two elements: the trigger and the filter input. The list is mounted only while
     // the popup is open, so the owner is connected exactly then
     const focusOwner = useListFocusOwner();
+    // The mobile sheet hides the trigger, and without a filter there is no input left to own the
+    // list: the list takes the focus itself, and the sheet is a dialog with a listbox in it
+    const listOwnsFocus = mobile && !filterable;
+    const activeItemRef = React.useRef<HTMLElement | null>(null);
 
     const [value, setValueState] = useControlledState(propsValue, defaultValue, onUpdate);
     const getKey = React.useCallback(
@@ -135,12 +139,21 @@ export const Select = React.forwardRef<HTMLButtonElement, InnerSelectProps>(func
         [getValueKey],
     );
     const selectedKeys = React.useMemo(() => value.map(getKey), [value, getKey]);
-    const {open, toggleOpen} = useOpenState({
-        defaultOpen,
-        onClose,
-        onOpenChange,
-        open: propsOpen,
-    });
+    const handleOpenChange = React.useCallback(
+        (nextOpen: boolean, event?: Event, reason?: SelectOpenChangeReason) => {
+            onOpenChange?.(nextOpen, event, reason);
+
+            if (!nextOpen) {
+                onClose?.();
+            }
+        },
+        [onOpenChange, onClose],
+    );
+    const [open, setOpen] = useControlledState<
+        boolean,
+        boolean,
+        [event?: Event, reason?: SelectOpenChangeReason]
+    >(propsOpen, defaultOpen ?? false, handleOpenChange);
 
     const setValue = React.useCallback(
         (nextValue: unknown[]) => {
@@ -257,11 +270,14 @@ export const Select = React.forwardRef<HTMLButtonElement, InnerSelectProps>(func
     const isErrorIconVisible =
         isErrorStateVisible && Boolean(errorMessage) && errorPlacement === 'inside';
 
-    const handleOptionAction = React.useCallback(() => {
-        if (!multiple) {
-            toggleOpen(false);
-        }
-    }, [multiple, toggleOpen]);
+    const handleOptionAction = React.useCallback(
+        (event: ListItemActionEvent) => {
+            if (!multiple) {
+                setOpen(false, event.nativeEvent, 'option-action');
+            }
+        },
+        [multiple, setOpen],
+    );
 
     const mods: CnMods = {
         ...(width === 'max' && {width}),
@@ -272,7 +288,6 @@ export const Select = React.forwardRef<HTMLButtonElement, InnerSelectProps>(func
         inlineStyles.width = width;
     }
 
-    const handleClose = React.useCallback(() => toggleOpen(false), [toggleOpen]);
     const {onFocus, onBlur} = props;
     const {focusWithinProps} = useFocusWithin({
         onFocusWithin: onFocus,
@@ -281,16 +296,28 @@ export const Select = React.forwardRef<HTMLButtonElement, InnerSelectProps>(func
                 onBlur?.(e);
 
                 if (!mobile) {
-                    handleClose();
+                    setOpen(false, e.nativeEvent, 'focus-out');
                 }
             },
-            [handleClose, mobile, onBlur],
+            [mobile, onBlur, setOpen],
         ),
     });
 
     const uniqId = useUniqId();
     const selectId = id ?? uniqId;
     const popupId = `select-popup-${selectId}`;
+    const labelId = useUniqId();
+    // `aria-labelledby` overrides `aria-label`, so the trigger references itself to keep it in the
+    // name. A custom control does not render the label
+    const triggerLabelledBy =
+        label && !renderControl
+            ? [props['aria-label'] && selectId, props['aria-labelledby'], labelId]
+                  .filter(Boolean)
+                  .join(' ')
+            : props['aria-labelledby'];
+    // The list repeats the references of the trigger instead of pointing at it: a name is not
+    // computed through two references in a row, so the label of the trigger would be lost
+    const listLabelledBy = triggerLabelledBy || selectId;
 
     const [activeItemId, setActiveItemId] = useActiveItemId({
         options: filteredOptions,
@@ -314,13 +341,16 @@ export const Select = React.forwardRef<HTMLButtonElement, InnerSelectProps>(func
             }
             if ([KeyCode.ARROW_DOWN, KeyCode.ARROW_UP].includes(e.key) && !open) {
                 e.preventDefault();
-                toggleOpen();
+                setOpen(true, e.nativeEvent, 'list-navigation');
             }
+            // The trigger closes on Escape itself: in a dialog the key does not reach the popup. It
+            // keeps the key from going further, as the popup does, so a press is reported once
             if (e.key === KeyCode.ESCAPE && open) {
-                toggleOpen(false);
+                e.stopPropagation();
+                setOpen(false, e.nativeEvent, 'escape-key');
             }
         },
-        [open, toggleOpen],
+        [open, setOpen],
     );
 
     const handleFilterKeyDown = React.useCallback((e: React.KeyboardEvent<HTMLElement>) => {
@@ -373,11 +403,12 @@ export const Select = React.forwardRef<HTMLButtonElement, InnerSelectProps>(func
                     loading={props.loading}
                     onLoadMore={props.onLoadMore}
                     id={popupId}
-                    labelledBy={selectId}
+                    labelledBy={listLabelledBy}
                     // The Sheet and the Popup keep the list mounted while they animate out: a list
                     // the Select has already closed must not keep the keyboard of the trigger
-                    focusOwner={open ? focusOwner : undefined}
+                    focusOwner={open && !listOwnsFocus ? focusOwner : undefined}
                     activeItemId={activeItemId}
+                    activeItemRef={activeItemRef}
                     onActiveItemUpdate={handleActiveItemUpdate}
                 />
             );
@@ -396,7 +427,7 @@ export const Select = React.forwardRef<HTMLButtonElement, InnerSelectProps>(func
             <div ref={anchorRef} className={selectBlock('anchor')}>
                 <SelectControl
                     {...filterDOMProps(props, {labelable: true})}
-                    toggleOpen={toggleOpen}
+                    onOpenChange={setOpen}
                     hasClear={hasClear}
                     clearValue={handleClearValue}
                     ref={handleControlRef}
@@ -418,6 +449,8 @@ export const Select = React.forwardRef<HTMLButtonElement, InnerSelectProps>(func
                     selectedCount={selectedValues.length}
                     popupId={popupId}
                     selectId={selectId}
+                    labelId={labelId}
+                    labelledBy={triggerLabelledBy}
                     focusOwner={focusOwner}
                     hasCounter={multiple && hasCounter}
                     renderCounter={renderCounter}
@@ -427,16 +460,24 @@ export const Select = React.forwardRef<HTMLButtonElement, InnerSelectProps>(func
             <SelectPopup
                 ref={anchorRef}
                 className={popupClassName}
+                // Only the built-in popup lets the list scroll on its own in the sheet: a custom one
+                // may clip or size the list in ways the sheet cannot know of
+                customContent={renderPopup !== DEFAULT_RENDER_POPUP}
                 sheetClassName={sheetClassName}
                 sheetTitle={label}
                 controlRef={controlRef}
                 width={popupWidth}
                 open={open}
-                handleClose={handleClose}
+                onOpenChange={setOpen}
                 disablePortal={disablePortal}
                 virtualized={virtualized}
                 mobile={mobile}
                 placement={popupPlacement}
+                // The keyboard acts on the active row right away; with a filter the sheet focuses
+                // itself, since focusing the input would open the on-screen keyboard
+                sheetInitialFocus={listOwnsFocus ? activeItemRef : undefined}
+                // The sheet is named like the trigger: without a label it has no title
+                sheetLabelledBy={listLabelledBy}
                 onAfterOpen={
                     filterable
                         ? () => {

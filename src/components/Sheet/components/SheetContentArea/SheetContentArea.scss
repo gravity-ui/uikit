@@ -19,11 +19,14 @@ $block: '.#{variables.$ns}sheet-content-area';
     }
 
     &__margin-box {
+        box-sizing: border-box;
+        display: flex;
+        flex-direction: column;
+        max-height: var(--_--max-content-height);
         // prevents margin escape from container
         border: 1px solid transparent;
 
         &_always-full-height {
-            box-sizing: border-box;
             height: 100%;
 
             #{$block}__margin-box-border-compensation {
@@ -33,6 +36,9 @@ $block: '.#{variables.$ns}sheet-content-area';
     }
 
     &__margin-box-border-compensation {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
         // compensate for border of margin box
         margin: -1px;
     }
@@ -48,6 +54,8 @@ $block: '.#{variables.$ns}sheet-content-area';
     }
 
     &__content-title {
+        // In a content laid out as a flex column, the part that scrolls gives up the space
+        flex-shrink: 0;
         padding-block-end: 8px;
         font-size: var(--g-text-body-2-font-size);
         line-height: 28px;

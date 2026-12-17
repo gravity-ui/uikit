@@ -282,7 +282,8 @@ export function Menu(rawProps: MenuProps) {
                     index >= 0
                 ) {
                     element.focus();
-                    handleInlineNavigate(index);
+                    setActiveIndex(index);
+                    setNavigationIndex(index);
                 } else {
                     setActiveIndex(null);
                 }
@@ -301,7 +302,7 @@ export function Menu(rawProps: MenuProps) {
                 onPointerLeave: handleItemPointerLeave,
             };
         },
-        [handleInlineNavigate],
+        [],
     );
 
     const contextValue = React.useMemo(

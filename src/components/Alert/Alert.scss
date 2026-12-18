@@ -68,6 +68,8 @@ $block: '.#{variables.$ns}alert';
         margin-inline-end: var(--g-alert-icon-margin-inline-end, var(--_--icon-margin-inline-end));
 
         &_align_baseline {
+            position: relative;
+            inset-block-start: -1px;
             display: flex;
             align-items: center;
 

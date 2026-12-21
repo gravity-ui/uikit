@@ -52,11 +52,11 @@ When `value` changes, it takes precedence over the current input. If the parent 
 
 ## Allowed values
 
-`SliderInput` rounds `min`, `max`, `step` and values in the `marks` array to three decimal places. The smallest positive step is `0.001`.
+`SliderInput` rounds `min`, `max`, `step` and mark values to two decimal places. The smallest positive step is `0.01`.
 
 - `SliderInput` rounds `value` and `defaultValue` to the nearest allowed value.
 - Marks and endpoints are always selectable. With `step={null}`, they are the only choices.
-- Set `marks` to a number to space that many marks evenly. As in `Slider`, marks use two decimal places unless a third is needed to preserve the bounds or keep adjacent marks distinct.
+- Set `marks` to a number to space that many marks evenly.
 
 `markFormat` changes only the label. Returning an empty string keeps the mark selectable.
 

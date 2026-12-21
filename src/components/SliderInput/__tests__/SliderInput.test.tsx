@@ -386,12 +386,12 @@ describe('SliderInput', () => {
     });
 
     it.each([
-        {min: 0, max: 0.003, step: 0.001, first: 0.001, second: 0.002},
-        {min: 0, max: 1, step: 5e-7, first: 0.001, second: 0.002},
-        {min: -0.0016, max: 1, step: 0.0016, first: 0, second: 0.002},
-        {min: 0.0006, max: 1, step: 0.1, first: 0.101, second: 0.201},
+        {min: 0, max: 0.03, step: 0.01, first: 0.01, second: 0.02},
+        {min: 0, max: 1, step: 5e-7, first: 0.01, second: 0.02},
+        {min: -0.016, max: 1, step: 0.016, first: 0, second: 0.02},
+        {min: 0.006, max: 1, step: 0.1, first: 0.11, second: 0.21},
         {min: 2e15, max: 2e15 + 10, step: 1, first: 2e15 + 1, second: 2e15 + 2},
-        {min: 5e-7, max: 1e308, step: 5e-7, first: 0.001, second: 0.002},
+        {min: 5e-7, max: 1e308, step: 5e-7, first: 0.01, second: 0.02},
     ])(
         'advances one step of $step from $min with either control',
         ({min, max, step, first, second}) => {
@@ -441,13 +441,13 @@ describe('SliderInput', () => {
 
         const handleValue = getSlider().getAttribute('aria-valuenow');
         expect(handleValue).toBe('0.3');
-        expect(getSlider()).toHaveAttribute('aria-valuemax', '0.367');
+        expect(getSlider()).toHaveAttribute('aria-valuemax', '0.37');
         expect(getInput()).toHaveValue(handleValue);
         const form = screen.getByRole<HTMLFormElement>('form', {name: 'Example form'});
         expect(new FormData(form).get('amount')).toBe(handleValue);
     });
 
-    it('collapses a range whose bounds round to the same thousandth', () => {
+    it('collapses a range whose bounds round to the same hundredth', () => {
         render(
             <form aria-label="Example form">
                 <SliderInput
@@ -471,7 +471,7 @@ describe('SliderInput', () => {
         ).toBe('0');
     });
 
-    it.each(['Enter', 'blur'])('rounds a typed decimal to thousandths on %s', (end) => {
+    it.each(['Enter', 'blur'])('rounds a typed decimal to hundredths on %s', (end) => {
         const onUpdate = jest.fn();
         const onUpdateComplete = jest.fn();
         render(
@@ -486,29 +486,29 @@ describe('SliderInput', () => {
             </form>,
         );
         const form = screen.getByRole<HTMLFormElement>('form');
-        expect(getInput()).toHaveValue('0.124');
+        expect(getInput()).toHaveValue('0.12');
         fireEvent.input(getInput(), {target: {value: '0,4567'}});
         expect(getInput()).toHaveValue('0.4567');
-        expect(new FormData(form).get('amount')).toBe('0.124');
+        expect(new FormData(form).get('amount')).toBe('0.12');
         expect(onUpdate).not.toHaveBeenCalled();
         if (end === 'Enter') {
             fireEvent.keyDown(getInput(), {key: 'Enter'});
         } else {
             fireEvent.blur(getInput());
         }
-        expect(getInput()).toHaveValue('0.457');
-        expect(getSlider()).toHaveAttribute('aria-valuenow', '0.457');
-        expect(new FormData(form).get('amount')).toBe('0.457');
-        expect(onUpdate.mock.calls).toEqual([[0.457]]);
-        expect(onUpdateComplete.mock.calls).toEqual([[0.457]]);
+        expect(getInput()).toHaveValue('0.46');
+        expect(getSlider()).toHaveAttribute('aria-valuenow', '0.46');
+        expect(new FormData(form).get('amount')).toBe('0.46');
+        expect(onUpdate.mock.calls).toEqual([[0.46]]);
+        expect(onUpdateComplete.mock.calls).toEqual([[0.46]]);
     });
 
     it.each([
         {min: 0, max: 100, marks: 4, next: '33.33'},
-        {min: 0.001, max: 0.003, marks: 1, next: '0.002'},
-        {min: 0, max: 0.01, marks: 3, next: '0.005'},
-        {min: 0.001, max: 0.101, marks: 3, next: '0.051'},
-    ])('steps to the first automatic mark at $next', ({min, max, marks, next}) => {
+        {min: 0.001, max: 0.003, marks: 1, next: '0'},
+        {min: 0, max: 0.01, marks: 3, next: '0.01'},
+        {min: 0.001, max: 0.101, marks: 3, next: '0.05'},
+    ])('uses $next after rounding bounds and automatic marks', ({min, max, marks, next}) => {
         render(<SliderInput min={min} max={max} step={null} marks={marks} />);
 
         pressArrowRight();
@@ -522,7 +522,7 @@ describe('SliderInput', () => {
         const onUpdate = jest.fn();
         render(
             <SliderInput
-                min={-0.0006}
+                min={-0.006}
                 max={1}
                 step={null}
                 marks={[0.1239, 0.1241, 0.5678]}
@@ -531,12 +531,12 @@ describe('SliderInput', () => {
                 onUpdate={onUpdate}
             />,
         );
-        expect(getSlider()).toHaveAttribute('aria-valuemin', '-0.001');
-        expect(getInput()).toHaveValue('0.124');
-        expect(screen.getAllByText('0.124')).toHaveLength(1);
-        expect(markFormat).toHaveBeenCalledWith(0.568);
+        expect(getSlider()).toHaveAttribute('aria-valuemin', '-0.01');
+        expect(getInput()).toHaveValue('0.12');
+        expect(screen.getAllByText('0.12')).toHaveLength(1);
+        expect(markFormat).toHaveBeenCalledWith(0.57);
         pressArrowRight();
-        expect(onUpdate.mock.calls).toEqual([[0.568]]);
+        expect(onUpdate.mock.calls).toEqual([[0.57]]);
     });
 
     it('resolves a tie between a mark and a step like Slider', () => {
@@ -1016,13 +1016,13 @@ describe('SliderInput', () => {
         expect(getInput()).toHaveValue('50');
     });
 
-    it.each([1, 3])('filters rounded numeric marks outside a tiny domain (marks=%s)', (marks) => {
+    it.each([1, 3])('keeps rounded marks within a 0.01 range (marks=%s)', (marks) => {
         const markFormat = jest.fn(String);
         render(
             <SliderInput
-                min={0.001}
-                max={0.002}
-                defaultValue={0.001}
+                min={0.01}
+                max={0.02}
+                defaultValue={0.01}
                 step={null}
                 marks={marks}
                 markFormat={markFormat}
@@ -1031,8 +1031,8 @@ describe('SliderInput', () => {
 
         expect(markFormat).not.toHaveBeenCalledWith(0);
         pressArrowRight();
-        expect(getInput()).toHaveValue('0.002');
-        expect(getSlider()).toHaveAttribute('aria-valuenow', '0.002');
+        expect(getInput()).toHaveValue('0.02');
+        expect(getSlider()).toHaveAttribute('aria-valuenow', '0.02');
     });
 
     it('submits a fixed domain value while disabling only the slider', () => {

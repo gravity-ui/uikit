@@ -40,8 +40,8 @@ export const Decimal: Story = {
     args: {
         min: 0,
         max: 1,
-        step: 0.001,
-        defaultValue: 0.125,
+        step: 0.01,
+        defaultValue: 0.25,
     },
 };
 

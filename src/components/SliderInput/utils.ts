@@ -116,13 +116,3 @@ export function getAdjacentSliderInputValue(
         domain.min,
     );
 }
-
-export function parseSliderInputDraft(value: string) {
-    const normalized = value.trim().replace(',', '.');
-    if (!/^[+-]?(?:\d+|\d*\.\d+)(?:e[+-]?\d+)?$/i.test(normalized)) {
-        return undefined;
-    }
-
-    const parsed = Number(normalized);
-    return Number.isFinite(parsed) ? parsed : undefined;
-}

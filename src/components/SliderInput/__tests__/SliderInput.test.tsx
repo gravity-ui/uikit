@@ -32,6 +32,7 @@ describe('SliderInput', () => {
                 defaultProps={{
                     SliderInput: {defaultValue: 35},
                     Slider: {validationState: 'invalid', errorMessage: 'Slider error'},
+                    NumberInput: {name: 'other', readOnly: true, min: 60},
                     TextInput: {readOnly: true, validationState: 'invalid'},
                 }}
             >
@@ -41,6 +42,8 @@ describe('SliderInput', () => {
 
         expect(getInput()).toHaveValue('35');
         expect(getInput()).not.toHaveAttribute('readonly');
+        expect(getInput()).not.toHaveAttribute('name');
+        expect(getInput()).toHaveAttribute('aria-valuemin', '0');
         expect(getInput()).not.toHaveAttribute('aria-invalid');
         expect(getSlider()).not.toHaveAttribute('aria-invalid');
         expect(screen.queryByText('Slider error')).not.toBeInTheDocument();
@@ -54,6 +57,7 @@ describe('SliderInput', () => {
         fireEvent.change(getInput(), {target: {value: '35'}});
 
         expect(handleUpdate).toHaveBeenCalledWith(35);
+        fireEvent.keyDown(getInput(), {key: 'Enter'});
         expect(getInput()).toHaveValue('20');
         expect(getSlider()).toHaveAttribute('aria-valuenow', '20');
 
@@ -63,7 +67,7 @@ describe('SliderInput', () => {
         expect(getSlider()).toHaveAttribute('aria-valuenow', '35');
     });
 
-    it('keeps typing while the controlled parent accepts earlier digits', async () => {
+    it('keeps the draft on rerender but gives priority to a late parent update', async () => {
         const user = userEvent.setup();
         const onUpdate = jest.fn();
         const onUpdateComplete = jest.fn();
@@ -76,14 +80,14 @@ describe('SliderInput', () => {
         expect(input).toHaveValue('12');
         expect(getSlider()).toHaveAttribute('aria-valuenow', '0');
 
-        rerender(<SliderInput {...props} value={1} />);
+        rerender(<SliderInput {...props} value={0} />);
         expect(input).toHaveValue('12');
-        await user.keyboard('3');
-        expect(onUpdate.mock.calls).toEqual([[1], [12], [123]]);
-        rerender(<SliderInput {...props} value={123} />);
+        rerender(<SliderInput {...props} value={1} />);
+        expect(input).toHaveValue('1');
+        expect(getSlider()).toHaveAttribute('aria-valuenow', '1');
         await user.tab();
-        expect(input).toHaveValue('123');
-        expect(onUpdateComplete.mock.calls).toEqual([[123]]);
+        expect(onUpdate.mock.calls).toEqual([[1], [12]]);
+        expect(onUpdateComplete).not.toHaveBeenCalled();
     });
 
     it('restores a rejected draft on blur and accepts a late value without completion', async () => {
@@ -101,7 +105,7 @@ describe('SliderInput', () => {
         expect(onUpdateComplete).not.toHaveBeenCalled();
     });
 
-    it('cancels pending digits when the controlled value changes externally', async () => {
+    it('discards the draft when the controlled value changes externally', async () => {
         const user = userEvent.setup();
         const onUpdateComplete = jest.fn();
         const form = (value: number) => (
@@ -120,7 +124,7 @@ describe('SliderInput', () => {
         expect(onUpdateComplete).not.toHaveBeenCalled();
     });
 
-    it('publishes a return to the controlled value while an earlier edit is pending', async () => {
+    it('publishes a return to the controlled value during editing', async () => {
         const user = userEvent.setup();
         const onUpdate = jest.fn();
         render(<SliderInput value={10} onUpdate={onUpdate} />);
@@ -157,6 +161,42 @@ describe('SliderInput', () => {
 
         expect(handleUpdate.mock.calls).toEqual([[35]]);
         expect(handleUpdateComplete.mock.calls).toEqual([[35]]);
+    });
+
+    it('keeps intermediate digits local until a mark is reached', async () => {
+        const user = userEvent.setup();
+        const onUpdate = jest.fn();
+        render(
+            <form aria-label="Amount">
+                <SliderInput name="amount" step={null} marks={[0, 50, 100]} onUpdate={onUpdate} />
+            </form>,
+        );
+        const form = screen.getByRole<HTMLFormElement>('form');
+        await user.clear(getInput());
+        await user.keyboard('5');
+        expect(getInput()).toHaveValue('5');
+        expect(getSlider()).toHaveAttribute('aria-valuenow', '0');
+        expect(new FormData(form).get('amount')).toBe('0');
+        expect(onUpdate).not.toHaveBeenCalled();
+
+        await user.keyboard('0');
+        expect(getInput()).toHaveValue('50');
+        expect(getSlider()).toHaveAttribute('aria-valuenow', '50');
+        expect(new FormData(form).getAll('amount')).toEqual(['50']);
+        expect(onUpdate.mock.calls).toEqual([[50]]);
+    });
+
+    it.each(['12kg', '1e2'])('uses NumberInput filtering when pasting %s', async (text) => {
+        const user = userEvent.setup();
+        const onChange = jest.fn();
+        const onUpdate = jest.fn();
+        render(<SliderInput onChange={onChange} onUpdate={onUpdate} />);
+        await user.clear(getInput());
+        onChange.mockClear();
+        await user.paste(text);
+        expect(getInput()).toHaveValue('12');
+        expect(onChange).toHaveBeenCalledTimes(1);
+        expect(onUpdate.mock.calls).toEqual([[12]]);
     });
 
     it('keeps typed decimals in the draft and commits them', async () => {
@@ -287,15 +327,16 @@ describe('SliderInput', () => {
         expect(handleUpdateComplete).not.toHaveBeenCalled();
     });
 
-    it('exposes an uncommitted draft through aria-valuetext', () => {
+    it('exposes the draft on the field and the accepted value on the handle', () => {
         render(<SliderInput min={0} max={100} step={10} defaultValue={0} />);
 
         expect(getInput()).not.toHaveAttribute('aria-valuetext');
 
         fireEvent.change(getInput(), {target: {value: '49'}});
 
-        expect(getInput()).toHaveAttribute('aria-valuetext', '49');
-        expect(getInput()).toHaveAttribute('aria-valuenow', '0');
+        expect(getInput()).not.toHaveAttribute('aria-valuetext');
+        expect(getInput()).toHaveAttribute('aria-valuenow', '49');
+        expect(getSlider()).toHaveAttribute('aria-valuenow', '0');
 
         fireEvent.keyDown(getInput(), {key: 'ArrowUp'});
 
@@ -303,31 +344,35 @@ describe('SliderInput', () => {
         expect(getInput()).toHaveAttribute('aria-valuenow', '50');
     });
 
-    it('shares the note and error between both controls without repeating them on the group', () => {
-        render(
-            <SliderInput
-                aria-describedby="external-description"
-                note="Note text"
-                validationState="invalid"
-                errorMessage="Error text"
-                defaultValue={50}
-            />,
-        );
+    it.each(['inside', 'outside'] as const)(
+        'shares the note and %s error between both controls',
+        (errorPlacement) => {
+            render(
+                <SliderInput
+                    aria-describedby="external-description"
+                    note="Note text"
+                    validationState="invalid"
+                    errorPlacement={errorPlacement}
+                    errorMessage="Error text"
+                    defaultValue={50}
+                />,
+            );
 
-        expect(screen.getByRole('group')).not.toHaveAttribute('aria-describedby');
+            expect(screen.getByRole('group')).not.toHaveAttribute('aria-describedby');
 
-        const ids = getInput().getAttribute('aria-describedby')?.split(' ') ?? [];
-        expect(ids).toEqual(
-            expect.arrayContaining([
-                'external-description',
-                screen.getByText('Note text').getAttribute('id'),
-                screen.getByText('Error text').getAttribute('id'),
-            ]),
-        );
-        expect(getSlider()).toHaveAttribute('aria-describedby', ids.join(' '));
-        expect(getInput()).toHaveAttribute('aria-invalid', 'true');
-        expect(getSlider()).toHaveAttribute('aria-invalid', 'true');
-    });
+            const ids = getInput().getAttribute('aria-describedby')?.split(' ') ?? [];
+            expect(ids).toEqual(
+                expect.arrayContaining([
+                    'external-description',
+                    screen.getByText('Note text').getAttribute('id'),
+                    screen.getByText('Error text').getAttribute('id'),
+                ]),
+            );
+            expect(getSlider()).toHaveAttribute('aria-describedby', ids.join(' '));
+            expect(getInput()).toHaveAttribute('aria-invalid', 'true');
+            expect(getSlider()).toHaveAttribute('aria-invalid', 'true');
+        },
+    );
 
     it('does not publish a value that is only approximately aligned to the step', () => {
         const handleUpdate = jest.fn();
@@ -442,8 +487,8 @@ describe('SliderInput', () => {
         );
         const form = screen.getByRole<HTMLFormElement>('form');
         expect(getInput()).toHaveValue('0.124');
-        fireEvent.change(getInput(), {target: {value: '0,4567'}});
-        expect(getInput()).toHaveValue('0,4567');
+        fireEvent.input(getInput(), {target: {value: '0,4567'}});
+        expect(getInput()).toHaveValue('0.4567');
         expect(new FormData(form).get('amount')).toBe('0.124');
         expect(onUpdate).not.toHaveBeenCalled();
         if (end === 'Enter') {
@@ -634,6 +679,54 @@ describe('SliderInput', () => {
         expect(handleUpdateComplete.mock.calls).toEqual([[25]]);
     });
 
+    it('steps from the accepted number when the field is empty and respects both bounds', async () => {
+        const user = userEvent.setup();
+        const onUpdate = jest.fn();
+        render(<SliderInput min={5} max={23} step={5} defaultValue={15} onUpdate={onUpdate} />);
+        await user.clear(getInput());
+        await user.keyboard('{ArrowDown}{End}{Home}');
+        expect(onUpdate.mock.calls).toEqual([[10], [23], [5]]);
+        expect(getInput()).toHaveValue('5');
+        expect(getSlider()).toHaveAttribute('aria-valuenow', '5');
+    });
+
+    it.each([
+        {step: null, marks: [0, 20, 60, 100], next: 60},
+        {step: 10, marks: [0, 24, 100], next: 24},
+    ])('steps to $next once and lets keyboard events bubble', ({step, marks, next}) => {
+        const onKeyDown = jest.fn();
+        const onKeyUp = jest.fn();
+        const onUpdate = jest.fn();
+        const onUpdateComplete = jest.fn();
+        const onParentKeyDown = jest.fn();
+        render(
+            <form aria-label="Amount">
+                <SliderInput
+                    name="amount"
+                    defaultValue={20}
+                    step={step}
+                    marks={marks}
+                    onKeyDown={onKeyDown}
+                    onKeyUp={onKeyUp}
+                    onUpdate={onUpdate}
+                    onUpdateComplete={onUpdateComplete}
+                />
+            </form>,
+        );
+        const form = screen.getByRole<HTMLFormElement>('form');
+        document.addEventListener('keydown', onParentKeyDown, {once: true});
+        fireEvent.keyDown(getInput(), {key: 'ArrowUp'});
+        fireEvent.keyUp(getInput(), {key: 'ArrowUp'});
+        fireEvent.blur(getInput());
+        expect(onKeyDown).toHaveBeenCalledTimes(1);
+        expect(onKeyUp).toHaveBeenCalledTimes(1);
+        expect(onParentKeyDown).toHaveBeenCalledTimes(1);
+        expect(onUpdate.mock.calls).toEqual([[next]]);
+        expect(onUpdateComplete.mock.calls).toEqual([[next]]);
+        expect(getInput()).toHaveValue(String(next));
+        expect(new FormData(form).getAll('amount')).toEqual([String(next)]);
+    });
+
     it('submits one canonical value without naming the visible input', async () => {
         const submittedEntries: Array<[string, FormDataEntryValue]> = [];
         const handleSubmit: React.FormEventHandler<HTMLFormElement> = (event) => {
@@ -647,55 +740,54 @@ describe('SliderInput', () => {
             </form>,
         );
 
-        expect(getInput()).toHaveAttribute('name', '');
+        expect(getInput()).not.toHaveAttribute('name');
 
         await userEvent.click(screen.getByRole('button', {name: 'Submit'}));
 
         expect(submittedEntries).toEqual([['amount', '35']]);
     });
 
-    it.each(['controlled', 'uncontrolled'])(
-        'submits the current value from %s change handlers',
-        (mode) => {
-            const submitted: Array<FormDataEntryValue | null> = [];
-            const formRef = React.createRef<HTMLFormElement>();
-            function Example() {
-                const [value, setValue] = React.useState(35);
-                return (
-                    <form
-                        ref={formRef}
-                        onSubmit={(event) => {
-                            event.preventDefault();
-                            submitted.push(new FormData(event.currentTarget).get('amount'));
-                        }}
-                    >
-                        <SliderInput
-                            name="amount"
-                            defaultValue={35}
-                            value={mode === 'controlled' ? value : undefined}
-                            step={5}
-                            onUpdate={(nextValue) => {
-                                if (mode === 'controlled') {
-                                    setValue(nextValue);
-                                }
-                                formRef.current?.requestSubmit();
-                            }}
-                            controlProps={{
-                                onChange: (event) => event.currentTarget.form?.requestSubmit(),
-                            }}
-                        />
-                    </form>
-                );
-            }
-            render(<Example />);
+    it.each([undefined, ''])('does not submit or reset without a name (%p)', (name) => {
+        render(
+            <form aria-label="Amount">
+                <SliderInput name={name} defaultValue={35} />
+            </form>,
+        );
+        const form = screen.getByRole<HTMLFormElement>('form');
+        fireEvent.change(getInput(), {target: {value: '40'}});
+        fireEvent.reset(form);
+        expect(getInput()).toHaveValue('40');
+        expect(getSlider()).toHaveAttribute('aria-valuenow', '40');
+        expect([...new FormData(form)]).toEqual([]);
+    });
 
-            fireEvent.change(getInput(), {target: {value: '40'}});
-            expect(submitted).toEqual(['40', '40']);
-
-            fireEvent.change(getInput(), {target: {value: '43'}});
-            expect(submitted).toEqual(['40', '40', '40']);
-        },
-    );
+    it.each(['readOnly', 'disabled'] as const)('blocks edits when %s', (mode) => {
+        const onUpdate = jest.fn();
+        const onUpdateComplete = jest.fn();
+        render(
+            <form aria-label="Amount">
+                <SliderInput
+                    name="amount"
+                    defaultValue={35}
+                    readOnly={mode === 'readOnly'}
+                    disabled={mode === 'disabled'}
+                    onUpdate={onUpdate}
+                    onUpdateComplete={onUpdateComplete}
+                />
+            </form>,
+        );
+        for (const key of ['ArrowUp', 'ArrowDown', 'Home', 'End', 'Enter']) {
+            fireEvent.keyDown(getInput(), {key});
+            fireEvent.keyUp(getInput(), {key});
+        }
+        pressArrowRight();
+        expect(getInput()).toHaveValue('35');
+        expect(getSlider()).toHaveAttribute('aria-valuenow', '35');
+        expect(onUpdate).not.toHaveBeenCalled();
+        expect(onUpdateComplete).not.toHaveBeenCalled();
+        const form = screen.getByRole<HTMLFormElement>('form');
+        expect(new FormData(form).getAll('amount')).toEqual(mode === 'readOnly' ? ['35'] : []);
+    });
 
     it('restores the form value when a controlled update is rejected', () => {
         render(
@@ -842,27 +934,62 @@ describe('SliderInput', () => {
     );
 
     it.each([
-        {mode: 'accepted', nextValue: 35, completed: [[35]]},
-        {mode: 'rejected', nextValue: 20, completed: []},
-        {mode: 'replaced externally', nextValue: 60, completed: []},
+        {mode: 'accepted', nextValue: 50, completed: [[50]]},
+        {mode: 'rejected', nextValue: 35, completed: []},
+        {mode: 'replaced externally', nextValue: 45, completed: []},
     ])('completes only an accepted controlled edit: $mode', ({nextValue, completed}) => {
-        const handleUpdate = jest.fn();
-        const handleUpdateComplete = jest.fn();
-        const props = {onUpdate: handleUpdate, onUpdateComplete: handleUpdateComplete};
-        const {rerender} = render(<SliderInput {...props} value={20} />);
-
-        fireEvent.change(getInput(), {target: {value: '35'}});
-        expect(getInput()).toHaveValue('20');
-        expect(handleUpdateComplete).not.toHaveBeenCalled();
-
-        rerender(<SliderInput {...props} value={nextValue} />);
-        expect(getInput()).toHaveValue(String(nextValue));
-        expect(handleUpdateComplete).not.toHaveBeenCalled();
+        const onUpdate = jest.fn();
+        const onUpdateComplete = jest.fn();
+        function Example() {
+            const [value, setValue] = React.useState(35);
+            return (
+                <SliderInput
+                    name="amount"
+                    step={5}
+                    value={value}
+                    onUpdate={(next) => {
+                        onUpdate(next);
+                        setValue(nextValue);
+                    }}
+                    onUpdateComplete={onUpdateComplete}
+                />
+            );
+        }
+        render(
+            <form aria-label="Amount">
+                <Example />
+            </form>,
+        );
+        const form = screen.getByRole<HTMLFormElement>('form');
+        fireEvent.change(getInput(), {target: {value: '49'}});
+        expect(new FormData(form).get('amount')).toBe('35');
         fireEvent.keyDown(getInput(), {key: 'Enter'});
         fireEvent.blur(getInput());
+        expect(getInput()).toHaveValue(String(nextValue));
+        expect(getSlider()).toHaveAttribute('aria-valuenow', String(nextValue));
+        expect(new FormData(form).getAll('amount')).toEqual([String(nextValue)]);
+        expect(onUpdate.mock.calls).toEqual([[50]]);
+        expect(onUpdateComplete.mock.calls).toEqual(completed);
+    });
 
-        expect(handleUpdate.mock.calls).toEqual([[35]]);
-        expect(handleUpdateComplete.mock.calls).toEqual(completed);
+    it('cancels a draft when the bounds change without publishing a value', () => {
+        const onUpdate = jest.fn();
+        const onUpdateComplete = jest.fn();
+        const props = {defaultValue: 35, step: 5, name: 'amount', onUpdate, onUpdateComplete};
+        const field = (max: number) => (
+            <form aria-label="Amount">
+                <SliderInput {...props} max={max} />
+            </form>
+        );
+        const {rerender} = render(field(100));
+        fireEvent.change(getInput(), {target: {value: '49'}});
+        rerender(field(30));
+        fireEvent.blur(getInput());
+        expect(getInput()).toHaveValue('30');
+        expect(getSlider()).toHaveAttribute('aria-valuenow', '30');
+        expect(new FormData(screen.getByRole<HTMLFormElement>('form')).get('amount')).toBe('30');
+        expect(onUpdate).not.toHaveBeenCalled();
+        expect(onUpdateComplete).not.toHaveBeenCalled();
     });
 
     it.each([
@@ -949,16 +1076,16 @@ describe('SliderInput', () => {
                             }
                         }}
                         onUpdateComplete={handleUpdateComplete}
-                        controlProps={{
-                            onKeyDown:
-                                callback === 'onKeyDown'
-                                    ? (event) => event.currentTarget.blur()
-                                    : undefined,
-                            onChange:
-                                callback === 'onChange'
-                                    ? (event) => event.currentTarget.blur()
-                                    : undefined,
-                        }}
+                        onKeyDown={
+                            callback === 'onKeyDown'
+                                ? (event) => event.currentTarget.blur()
+                                : undefined
+                        }
+                        onChange={
+                            callback === 'onChange'
+                                ? (event) => event.currentTarget.blur()
+                                : undefined
+                        }
                     />
                 );
             }

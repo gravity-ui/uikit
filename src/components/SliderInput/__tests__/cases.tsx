@@ -36,12 +36,10 @@ export function ControlledSliderInputWithSynchronousBlur(props: SliderInputProps
     return (
         <ControlledSliderInput
             {...props}
-            controlProps={{
-                onKeyDown: (event) => {
-                    if (event.key === 'ArrowUp') {
-                        event.currentTarget.blur();
-                    }
-                },
+            onKeyDown={(event) => {
+                if (event.key === 'ArrowUp') {
+                    event.currentTarget.blur();
+                }
             }}
         />
     );

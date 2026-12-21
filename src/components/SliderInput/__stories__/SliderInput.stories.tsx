@@ -36,6 +36,15 @@ export const Controlled: Story = {
     render: (args) => <ControlledSliderInput {...args} />,
 };
 
+export const Decimal: Story = {
+    args: {
+        min: 0,
+        max: 1,
+        step: 0.001,
+        defaultValue: 0.125,
+    },
+};
+
 export const Sizes: Story = {
     render: (args) => (
         <Showcase>
@@ -73,9 +82,14 @@ export const FixedValue: Story = {
 };
 
 export const States: Story = {
+    args: {errorPlacement: 'outside'},
+    argTypes: {
+        errorPlacement: {control: 'radio', options: ['outside', 'inside']},
+    },
     render: (args) => (
         <Showcase>
             <SliderInput {...args} defaultValue={30} />
+            <SliderInput {...args} defaultValue={40} readOnly />
             <SliderInput {...args} defaultValue={50} disabled />
             <SliderInput
                 {...args}

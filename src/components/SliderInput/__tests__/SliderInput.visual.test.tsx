@@ -6,6 +6,7 @@ import {test as componentTest, expect} from '@playwright/experimental-ct-react';
 import {test} from '~playwright/core';
 
 import {Slider} from '../../Slider';
+import {CONTROL_ERROR_ICON_QA} from '../../controls/utils';
 import {DefaultPropsProvider, ThemeProvider} from '../../theme';
 import {SliderInput} from '../SliderInput';
 import type {SliderInputProps, SliderInputSize} from '../SliderInput';
@@ -595,9 +596,27 @@ test.describe('SliderInput', {tag: '@SliderInput'}, () => {
         });
 
         await input.fill('49');
+        expect(
+            await form.evaluate((element) =>
+                Array.from(new FormData(element as HTMLFormElement).entries()),
+            ),
+        ).toEqual([['amount', '35']]);
         await input.press('Enter');
         await expect(input).toHaveValue('50');
         await expect(form).toHaveAttribute('data-submitted', JSON.stringify([['amount', '50']]));
+
+        await input.fill('5.');
+        expect(
+            await input.evaluate((element: HTMLInputElement) => element.validity.patternMismatch),
+        ).toBe(false);
+        await input.press('Enter');
+        await expect(form).toHaveAttribute('data-submitted', JSON.stringify([['amount', '5']]));
+
+        await form.evaluate((element) => element.removeAttribute('data-submitted'));
+        await input.fill('-');
+        await input.press('Enter');
+        await expect(input).toHaveValue('5');
+        await expect(form).toHaveAttribute('data-submitted', JSON.stringify([['amount', '5']]));
 
         await input.fill('-');
         await form.evaluate((element) => (element as HTMLFormElement).reset());
@@ -609,6 +628,79 @@ test.describe('SliderInput', {tag: '@SliderInput'}, () => {
             ),
         ).toEqual([['amount', '35']]);
     });
+
+    test('shares one error description when the tooltip opens and closes', async ({
+        mount,
+        page,
+    }) => {
+        const component = await mount(
+            <SliderInput
+                validationState="invalid"
+                errorMessage="Invalid amount"
+                errorPlacement="inside"
+            />,
+        );
+        const input = component.getByRole('spinbutton');
+        const handle = component.getByRole('slider');
+        const message = page.getByText('Invalid amount', {exact: true});
+        await expect(message).toBeHidden();
+        await expect(input).toHaveAccessibleDescription('Invalid amount');
+        await expect(handle).toHaveAccessibleDescription('Invalid amount');
+
+        await component.getByTestId(CONTROL_ERROR_ICON_QA).hover();
+        await expect(message).toBeVisible();
+        await expect(input).toHaveAccessibleDescription('Invalid amount');
+        await expect(handle).toHaveAccessibleDescription('Invalid amount');
+
+        await input.hover();
+        await expect(message).toBeHidden();
+        await expect(input).toHaveAccessibleDescription('Invalid amount');
+        await expect(handle).toHaveAccessibleDescription('Invalid amount');
+    });
+
+    test('respects a custom pattern on the visible field', async ({mount}) => {
+        const component = await mount(<SliderInput controlProps={{pattern: '[0-9]{2}'}} />);
+        const input = component.getByRole('spinbutton');
+        await input.fill('5');
+        expect(
+            await input.evaluate((element: HTMLInputElement) => element.validity.patternMismatch),
+        ).toBe(true);
+    });
+
+    componentTest(
+        'keeps both read-only controls focusable and resets the named value',
+        async ({mount}) => {
+            const renderField = (readOnly: boolean) => (
+                <form>
+                    <SliderInput name="amount" defaultValue={35} readOnly={readOnly} />
+                </form>
+            );
+            const form = await mount(renderField(false));
+            const input = form.getByRole('spinbutton');
+            const handle = form.getByRole('slider');
+            await input.fill('40');
+            await input.blur();
+            await form.update(renderField(true));
+
+            await input.focus();
+            await input.press('ArrowUp');
+            await input.press('End');
+            await expect(input).toHaveValue('40');
+            await input.press('Tab');
+            await expect(handle).toBeFocused();
+            await handle.press('ArrowRight');
+            await expect(handle).toHaveAttribute('aria-valuenow', '40');
+            expect(
+                await form.evaluate((element) =>
+                    Array.from(new FormData(element as HTMLFormElement).entries()),
+                ),
+            ).toEqual([['amount', '40']]);
+
+            await form.evaluate((element) => (element as HTMLFormElement).reset());
+            await expect(input).toHaveValue('35');
+            await expect(handle).toHaveAttribute('aria-valuenow', '35');
+        },
+    );
 
     // The base mount keeps the same component tree when updating the form prop.
     componentTest('rebinds native reset when the form owner changes', async ({mount}) => {

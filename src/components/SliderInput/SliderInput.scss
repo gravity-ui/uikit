@@ -74,19 +74,19 @@ $block: '.#{variables.$ns}slider-input';
 
     &__slider {
         // Only the slider parts should intercept clicks where the controls overlap.
-        --_--slider-part-pointer-events: auto;
+        --g-slider-part-pointer-events: auto;
         --g-slider-handle-size: var(--_--slider-input-handle-size);
         --g-slider-edge-offset: calc(
             var(--_--slider-input-handle-size) / 2 - var(--_--slider-input-track-start-inset)
         );
         // Paint the cap and fill together, including when the track is translucent.
-        --_--slider-track-body-color: transparent;
-        --_--slider-track-paint-width: calc(100% + var(--g-slider-edge-offset));
-        --_--slider-mark-offset: calc(
+        --g-slider-track-body-color: transparent;
+        --g-slider-track-paint-width: calc(100% + var(--g-slider-edge-offset));
+        --g-slider-mark-offset: calc(
             var(--_--slider-input-handle-size) /
                 2 - var(--_--slider-input-slider-overlap) - var(--_--slider-input-mark-gap)
         );
-        --_--slider-mark-line-height: var(--_--slider-input-mark-line-height);
+        --g-slider-mark-line-height: var(--_--slider-input-mark-line-height);
         --g-slider-rail-size: var(--_--slider-input-track-size);
         --g-slider-dot-size: 2px;
         --g-slider-mark-space: var(--_--slider-input-mark-space);
@@ -123,10 +123,10 @@ $block: '.#{variables.$ns}slider-input';
     }
 
     &:not(#{$block}_fixed) &__slider {
-        --_--slider-track-visibility: visible;
+        --g-slider-track-visibility: visible;
     }
 
     &_fixed &__slider {
-        --_--slider-handle-inset: 0px;
+        --g-slider-handle-inset: 0px;
     }
 }

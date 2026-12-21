@@ -459,4 +459,4 @@ SANDBOX-->
 | `--g-slider-mark-offset`                      | Отступ контейнера меток от нижней границы слайдера                                                                      |
 | `--g-slider-mark-line-height`                 | Высота строки подписи метки                                                                                             |
 | `--g-slider-track-visibility`                 | Видимость заливки в состояниях `disabled` и `invalid`                                                                   |
-| `--g-slider-handle-inset`                     | Отступ ползунка от начала строки, когда слайдер не задаёт его позицию                                                   |
+| `--g-slider-handle-inset`                     | Отступ ползунка и тултипа от начала строки при равных `min` и `max`                                                     |

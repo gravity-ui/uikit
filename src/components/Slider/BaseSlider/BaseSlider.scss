@@ -42,80 +42,31 @@ $track-border-radius: 4px;
     );
 }
 
-@mixin input-control($size) {
+@mixin input-control($handle-size, $rail-size) {
+    $offset: edge-offset($handle-size);
+
     position: absolute;
     content: '';
     background-color: var(--g-slider-track-color, #{slider-variables.$slider-color});
-    $width: null;
     border-start-start-radius: $track-border-radius;
     border-end-start-radius: $track-border-radius;
-
-    @if $size == 's' {
-        $width: edge-offset($handle-s-size);
-        height: var(--g-slider-rail-size, #{$rail-s-size});
-    }
-    @if $size == 'm' {
-        $width: edge-offset($handle-m-size);
-        height: var(--g-slider-rail-size, #{$rail-m-size});
-    }
-    @if $size == 'l' {
-        $width: edge-offset($handle-l-size);
-        height: var(--g-slider-rail-size, #{$rail-l-size});
-    }
-    @if $size == 'xl' {
-        $width: edge-offset($handle-xl-size);
-        height: var(--g-slider-rail-size, #{$rail-xl-size});
-    }
-
-    width: var(--g-slider-track-paint-width, #{$width});
-    inset-inline: calc($width * -1);
+    height: var(--g-slider-rail-size, #{$rail-size});
+    width: var(--g-slider-track-paint-width, #{$offset});
+    inset-inline: calc($offset * -1);
 }
 
-@mixin slider-outer-style($size) {
-    @if $size == 's' {
-        $handle-size: var(--g-slider-handle-size, #{$handle-s-size});
-        $rail-size: var(--g-slider-rail-size, #{$rail-s-size});
-        $common-padding: calc(($handle-size - $rail-size) / 2);
-        $bottom-margin: var(--g-slider-mark-space, var(--g-text-body-1-line-height));
-        padding: $common-padding 0 $common-padding;
+@mixin slider-outer-style(
+    $default-handle-size,
+    $default-rail-size,
+    $mark-line-height: var(--g-text-body-1-line-height)
+) {
+    $handle-size: var(--g-slider-handle-size, #{$default-handle-size});
+    $rail-size: var(--g-slider-rail-size, #{$default-rail-size});
+    $common-padding: calc(($handle-size - $rail-size) / 2);
 
-        height: $handle-size;
-        //add left and right offsets for edge position of the handler
-        margin: 0 calc($handle-size / 2) $bottom-margin;
-    }
-    @if $size == 'm' {
-        $handle-size: var(--g-slider-handle-size, #{$handle-m-size});
-        $rail-size: var(--g-slider-rail-size, #{$rail-m-size});
-        $common-padding: calc(($handle-size - $rail-size) / 2);
-        $bottom-margin: var(--g-slider-mark-space, var(--g-text-body-1-line-height));
-        padding: $common-padding 0 $common-padding;
-
-        height: $handle-size;
-        //add left and right offsets for edge position of the handler
-        margin: 0 calc($handle-size / 2) $bottom-margin;
-    }
-    @if $size == 'l' {
-        $handle-size: var(--g-slider-handle-size, #{$handle-l-size});
-        $rail-size: var(--g-slider-rail-size, #{$rail-l-size});
-        $common-padding: calc(($handle-size - $rail-size) / 2);
-        $bottom-margin: var(--g-slider-mark-space, var(--g-text-body-1-line-height));
-        padding: $common-padding 0 $common-padding;
-
-        height: $handle-size;
-        //add left and right offsets for edge position of the handler
-        margin: 0 calc($handle-size / 2) $bottom-margin;
-    }
-    @if $size == 'xl' {
-        $handle-size: var(--g-slider-handle-size, #{$handle-xl-size});
-        $rail-size: var(--g-slider-rail-size, #{$rail-xl-size});
-        $common-padding: calc(($handle-size - $rail-size) / 2);
-        $bottom-margin: var(--g-slider-mark-space, var(--g-text-body-2-line-height));
-        padding: $common-padding 0 $common-padding;
-
-        height: $handle-size;
-        //add left and right offsets for edge position of the handler
-        margin: 0 calc($handle-size / 2) $bottom-margin;
-    }
+    padding: $common-padding 0;
+    height: $handle-size;
+    margin: 0 calc($handle-size / 2) var(--g-slider-mark-space, #{$mark-line-height});
 }
 
 @mixin dot-style($handle-size, $rail-size) {
@@ -125,23 +76,9 @@ $track-border-radius: 4px;
     width: $diameter;
 }
 
-@mixin rail-size-style($size) {
-    @if $size == 's' {
-        height: var(--g-slider-rail-size, #{$rail-s-size});
-        inset-inline: calc(edge-offset($handle-s-size) * -1);
-    }
-    @if $size == 'm' {
-        height: var(--g-slider-rail-size, #{$rail-m-size});
-        inset-inline: calc(edge-offset($handle-m-size) * -1);
-    }
-    @if $size == 'l' {
-        height: var(--g-slider-rail-size, #{$rail-l-size});
-        inset-inline: calc(edge-offset($handle-l-size) * -1);
-    }
-    @if $size == 'xl' {
-        height: var(--g-slider-rail-size, #{$rail-xl-size});
-        inset-inline: calc(edge-offset($handle-xl-size) * -1);
-    }
+@mixin rail-size-style($handle-size, $rail-size) {
+    height: var(--g-slider-rail-size, #{$rail-size});
+    inset-inline: calc(edge-offset($handle-size) * -1);
 }
 
 #{$block} {
@@ -158,7 +95,7 @@ $track-border-radius: 4px;
 
     &_size {
         &_s {
-            @include slider-outer-style(s);
+            @include slider-outer-style($handle-s-size, $rail-s-size);
 
             #{$mark} {
                 @include mixins.text-body-1;
@@ -182,7 +119,7 @@ $track-border-radius: 4px;
         }
 
         &_m {
-            @include slider-outer-style(m);
+            @include slider-outer-style($handle-m-size, $rail-m-size);
 
             #{$mark} {
                 @include mixins.text-body-1;
@@ -204,7 +141,7 @@ $track-border-radius: 4px;
         }
 
         &_l {
-            @include slider-outer-style(l);
+            @include slider-outer-style($handle-l-size, $rail-l-size);
 
             #{$mark} {
                 @include mixins.text-body-1;
@@ -226,7 +163,11 @@ $track-border-radius: 4px;
         }
 
         &_xl {
-            @include slider-outer-style(xl);
+            @include slider-outer-style(
+                $handle-xl-size,
+                $rail-xl-size,
+                var(--g-text-body-2-line-height)
+            );
 
             #{$mark} {
                 @include mixins.text-body-2;
@@ -267,19 +208,19 @@ $track-border-radius: 4px;
 
         &_size {
             &_s {
-                @include rail-size-style(s);
+                @include rail-size-style($handle-s-size, $rail-s-size);
             }
 
             &_m {
-                @include rail-size-style(m);
+                @include rail-size-style($handle-m-size, $rail-m-size);
             }
 
             &_l {
-                @include rail-size-style(l);
+                @include rail-size-style($handle-l-size, $rail-l-size);
             }
 
             &_xl {
-                @include rail-size-style(xl);
+                @include rail-size-style($handle-xl-size, $rail-xl-size);
             }
         }
 
@@ -306,28 +247,28 @@ $track-border-radius: 4px;
             &_s {
                 height: var(--g-slider-rail-size, #{$rail-s-size});
                 &::before {
-                    @include input-control(s);
+                    @include input-control($handle-s-size, $rail-s-size);
                 }
             }
 
             &_m {
                 height: var(--g-slider-rail-size, #{$rail-m-size});
                 &::before {
-                    @include input-control(m);
+                    @include input-control($handle-m-size, $rail-m-size);
                 }
             }
 
             &_l {
                 height: var(--g-slider-rail-size, #{$rail-l-size});
                 &::before {
-                    @include input-control(l);
+                    @include input-control($handle-l-size, $rail-l-size);
                 }
             }
 
             &_xl {
                 height: var(--g-slider-rail-size, #{$rail-xl-size});
                 &::before {
-                    @include input-control(xl);
+                    @include input-control($handle-xl-size, $rail-xl-size);
                 }
             }
         }
@@ -367,7 +308,6 @@ $track-border-radius: 4px;
         border-style: solid;
         border-color: var(--g-slider-handle-border-color, #{slider-variables.$slider-color});
         inset-block-start: 0;
-        inset-inline-start: var(--g-slider-handle-inset, auto);
 
         &_size {
             &_s {
@@ -440,30 +380,6 @@ $track-border-radius: 4px;
         }
     }
 
-    &__step {
-        position: absolute;
-        width: 100%;
-        background: transparent;
-
-        &_size {
-            &_s {
-                height: var(--g-slider-rail-size, #{$rail-s-size});
-            }
-
-            &_m {
-                height: var(--g-slider-rail-size, #{$rail-m-size});
-            }
-
-            &_l {
-                height: var(--g-slider-rail-size, #{$rail-l-size});
-            }
-
-            &_xl {
-                height: var(--g-slider-rail-size, #{$rail-xl-size});
-            }
-        }
-    }
-
     #{$mark} {
         position: absolute;
         inset-inline-start: 0;
@@ -482,9 +398,17 @@ $track-border-radius: 4px;
         inset-block-start: 0;
     }
 
-    &_read-only &__handle,
-    &_read-only #{$mark-text} {
-        cursor: default;
+    &_read-only {
+        touch-action: auto;
+
+        #{$block}__handle {
+            cursor: default;
+            touch-action: auto;
+        }
+
+        #{$mark-text} {
+            cursor: default;
+        }
     }
 
     &_disabled #{$mark-text} {

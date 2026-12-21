@@ -458,4 +458,4 @@ Sliders with a missing or empty `name` do not reset when the form resets. If you
 | `--g-slider-mark-offset`                      | Vertical offset of the mark container from the bottom of the slider                                             |
 | `--g-slider-mark-line-height`                 | Line height of mark labels                                                                                      |
 | `--g-slider-track-visibility`                 | Visibility of the fill in disabled and invalid states                                                           |
-| `--g-slider-handle-inset`                     | Inline start offset of the handle when its position is not set by the slider                                    |
+| `--g-slider-handle-inset`                     | Inline start offset of the handle and tooltip when `min` equals `max`                                           |

@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 
-import {useControlledState} from '../../hooks';
+import {useControlledState, useUniqId} from '../../hooks';
 import {useFormResetHandler} from '../../hooks/private';
 import {useDirection} from '../theme';
 import {useDefaultProps} from '../theme/useDefaultProps';
@@ -57,6 +57,7 @@ export const Slider = React.forwardRef(function Slider(
         ...restProps
     } = useDefaultProps('Slider', rawProps);
     const direction = useDirection();
+    const errorMessageId = useUniqId();
     const readOnly = readOnlyProp && !disabled;
 
     const innerState = prepareSliderInnerState({
@@ -103,23 +104,41 @@ export const Slider = React.forwardRef(function Slider(
             innerState.startPoint !== innerState.min,
         ),
     };
+    const hasErrorMessage = stateModifiers.error && Boolean(errorMessage);
+    const sliderStyles =
+        innerState.min === innerState.max
+            ? {
+                  handle: {
+                      [stateModifiers.rtl ? 'right' : 'left']: 'var(--g-slider-handle-inset, auto)',
+                  },
+              }
+            : undefined;
+
+    const handleReadOnlyMouseDown = (event: React.MouseEvent<HTMLDivElement>) => {
+        event.stopPropagation();
+        if (event.target instanceof Element && !event.target.closest('[role="slider"]')) {
+            event.preventDefault();
+        }
+    };
 
     const handleRender = (
         originHandle: HandleWithTooltipProps['originHandle'],
         originHandleProps: HandleWithTooltipProps['originHandleProps'],
     ) => {
+        const handleDescription = Array.isArray(ariaDescribedByForHandle)
+            ? ariaDescribedByForHandle[originHandleProps.index]
+            : ariaDescribedByForHandle;
+        const ariaDescribedBy = [handleDescription, hasErrorMessage ? errorMessageId : undefined]
+            .filter(Boolean)
+            .join(' ');
         const handleWithAria = React.cloneElement(originHandle, {
-            'aria-describedby': Array.isArray(ariaDescribedByForHandle)
-                ? ariaDescribedByForHandle[originHandleProps.index]
-                : ariaDescribedByForHandle,
+            'aria-describedby': ariaDescribedBy || undefined,
             'aria-invalid': stateModifiers.error || undefined,
             'aria-readonly': readOnly || undefined,
             // rc-slider can focus the other handle even when the value change is ignored.
             ...(readOnly && {
                 onKeyDown: undefined,
                 onTouchStart: undefined,
-                // Keep the rail from starting a drag while allowing the handle to receive focus.
-                onMouseDown: (event) => event.stopPropagation(),
             }),
         });
         const handle =
@@ -153,7 +172,13 @@ export const Slider = React.forwardRef(function Slider(
     };
 
     return (
-        <div {...filterDOMProps(restProps)} className={b(null, className)} style={style} ref={ref}>
+        <div
+            {...filterDOMProps(restProps)}
+            className={b(null, className)}
+            style={style}
+            ref={ref}
+            onMouseDownCapture={readOnly ? handleReadOnlyMouseDown : undefined}
+        >
             <div className={b('top', {size, 'tooltip-display': tooltipDisplay})}>
                 {/* use this block to reserve place for tooltip */}
             </div>
@@ -172,6 +197,7 @@ export const Slider = React.forwardRef(function Slider(
                 onChange={readOnly ? undefined : setValue}
                 onChangeComplete={readOnly ? undefined : onUpdateComplete}
                 stateModifiers={stateModifiers}
+                styles={sliderStyles}
                 autoFocus={autoFocus}
                 tabIndex={tabIndex}
                 data-qa={qa}
@@ -180,8 +206,10 @@ export const Slider = React.forwardRef(function Slider(
                 ariaLabelForHandle={ariaLabelForHandle}
                 ariaLabelledByForHandle={ariaLabelledByForHandle}
             />
-            {stateModifiers.error && errorMessage && (
-                <div className={b('error', {size})}>{errorMessage}</div>
+            {hasErrorMessage && (
+                <div id={errorMessageId} className={b('error', {size})}>
+                    {errorMessage}
+                </div>
             )}
         </div>
     );

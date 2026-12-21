@@ -47,12 +47,10 @@ export function calculateMarksArray({
     count = 0,
     max,
     min,
-    round = (value) => Math.round(value * 100) / 100,
 }: {
     min: number;
     max: number;
     count?: number;
-    round?: (value: number) => number;
 }) {
     if (!count) {
         return [];
@@ -63,14 +61,14 @@ export function calculateMarksArray({
 
     if (count === 1) {
         const step = Math.abs(max - min) / 2;
-        return [round(min + step)];
+        return [Math.round((min + step) * 100) / 100];
     }
     if (count > 2) {
         const points = [];
         const step = Math.abs(max - min) / (count - 1);
 
         for (let i = 0; i < count; i++) {
-            points.push(round(min + step * i));
+            points.push(Math.round((min + step * i) * 100) / 100);
         }
         return points;
     }

@@ -73,6 +73,25 @@ test.describe('Slider', {tag: '@Slider'}, () => {
         }
     });
 
+    test('describes invalid range handles with their help text and the error', async ({mount}) => {
+        const descriptions: [string, string] = ['lower-help', 'upper-help'];
+        const component = await mount(
+            <div>
+                <span id="lower-help">Minimum value</span>
+                <span id="upper-help">Maximum value</span>
+                <Slider
+                    defaultValue={[20, 40]}
+                    aria-describedby={descriptions}
+                    validationState="invalid"
+                    errorMessage="Value out of range"
+                />
+            </div>,
+        );
+        const [lower, upper] = await component.getByRole('slider').all();
+        await expect(lower).toHaveAccessibleDescription('Minimum value Value out of range');
+        await expect(upper).toHaveAccessibleDescription('Maximum value Value out of range');
+    });
+
     test('keeps a read-only handle in place on keyboard, rail, mark and drag input', async ({
         mount,
         page,
@@ -114,10 +133,18 @@ test.describe('Slider', {tag: '@Slider'}, () => {
             <Slider style={defaultWrapStyle} readOnly defaultValue={[20, 40]} step={20} />,
         );
         const [lower, upper] = await component.getByRole('slider').all();
+        await expect(component.locator('.g-base-slider')).toHaveCSS('touch-action', 'auto');
+        await expect(lower).toHaveCSS('touch-action', 'auto');
         await page.keyboard.press('Tab');
         await expect(lower).toBeFocused();
         await page.keyboard.press('ArrowRight');
         await expect(lower).toBeFocused();
+
+        await component.locator('.g-base-slider__rail').hover({position: {x: 220, y: 2}});
+        await page.mouse.down();
+        await expect(lower).toBeFocused();
+        await expect(component.locator('.rc-slider-handle-dragging')).toHaveCount(0);
+        await page.mouse.up();
 
         await lower.dragTo(upper);
         await expect(lower).toBeFocused();
@@ -149,10 +176,13 @@ test.describe('Slider', {tag: '@Slider'}, () => {
         await expect(component.getByText('0', {exact: true})).toHaveCSS('line-height', '19px');
     });
 
-    test('uses the handle inset when the range has a single value', async ({mount}) => {
+    test('aligns the handle and tooltip when min and max match', async ({mount}) => {
         const style = {width: 300, '--g-slider-handle-inset': '7px'} as React.CSSProperties;
-        const component = await mount(<Slider style={style} min={42} max={42} disabled />);
+        const component = await mount(
+            <Slider style={style} min={42} max={42} disabled tooltipDisplay="on" />,
+        );
         await expect(component.getByRole('slider')).toHaveCSS('inset-inline-start', '7px');
+        await expect(component.locator('.g-slider-tooltip')).toHaveCSS('inset-inline-start', '7px');
     });
 
     test('smoke', {tag: ['@smoke']}, async ({mount, expectScreenshot}) => {

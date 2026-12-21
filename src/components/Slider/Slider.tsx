@@ -36,6 +36,7 @@ export const Slider = React.forwardRef(function Slider(
         errorMessage,
         validationState,
         disabled = false,
+        readOnly: readOnlyProp = false,
         startPoint,
         inverted,
         onBlur,
@@ -50,11 +51,13 @@ export const Slider = React.forwardRef(function Slider(
         apiRef,
         'aria-label': ariaLabelForHandle,
         'aria-labelledby': ariaLabelledByForHandle,
+        'aria-describedby': ariaDescribedByForHandle,
         name,
         form,
         ...restProps
     } = useDefaultProps('Slider', rawProps);
     const direction = useDirection();
+    const readOnly = readOnlyProp && !disabled;
 
     const innerState = prepareSliderInnerState({
         defaultValue,
@@ -88,6 +91,7 @@ export const Slider = React.forwardRef(function Slider(
         size,
         error: validationState === 'invalid' && !disabled,
         disabled,
+        'read-only': readOnly,
         'tooltip-display': innerState.tooltipDisplay,
         rtl: direction === 'rtl',
         'no-marks': Array.isArray(marks) ? marks.length === 0 : marks === 0,
@@ -104,12 +108,26 @@ export const Slider = React.forwardRef(function Slider(
         originHandle: HandleWithTooltipProps['originHandle'],
         originHandleProps: HandleWithTooltipProps['originHandleProps'],
     ) => {
+        const handleWithAria = React.cloneElement(originHandle, {
+            'aria-describedby': Array.isArray(ariaDescribedByForHandle)
+                ? ariaDescribedByForHandle[originHandleProps.index]
+                : ariaDescribedByForHandle,
+            'aria-invalid': stateModifiers.error || undefined,
+            'aria-readonly': readOnly || undefined,
+            // rc-slider can focus the other handle even when the value change is ignored.
+            ...(readOnly && {
+                onKeyDown: undefined,
+                onTouchStart: undefined,
+                // Keep the rail from starting a drag while allowing the handle to receive focus.
+                onMouseDown: (event) => event.stopPropagation(),
+            }),
+        });
         const handle =
             innerState.tooltipDisplay === 'off' ? (
-                originHandle
+                handleWithAria
             ) : (
                 <HandleWithTooltip
-                    originHandle={originHandle}
+                    originHandle={handleWithAria}
                     originHandleProps={originHandleProps}
                     stateModifiers={stateModifiers}
                     className={b('tooltip')}
@@ -120,14 +138,16 @@ export const Slider = React.forwardRef(function Slider(
         return (
             <React.Fragment>
                 {handle}
-                <input
-                    ref={inputRef}
-                    type="hidden"
-                    name={name}
-                    form={form}
-                    value={originHandleProps.value}
-                    disabled={disabled}
-                />
+                {name ? (
+                    <input
+                        ref={inputRef}
+                        type="hidden"
+                        name={name}
+                        form={form}
+                        value={originHandleProps.value}
+                        disabled={disabled}
+                    />
+                ) : null}
             </React.Fragment>
         );
     };
@@ -149,8 +169,8 @@ export const Slider = React.forwardRef(function Slider(
                 startPoint={innerState.startPoint}
                 onBlur={onBlur}
                 onFocus={onFocus}
-                onChange={setValue}
-                onChangeComplete={onUpdateComplete}
+                onChange={readOnly ? undefined : setValue}
+                onChangeComplete={readOnly ? undefined : onUpdateComplete}
                 stateModifiers={stateModifiers}
                 autoFocus={autoFocus}
                 tabIndex={tabIndex}

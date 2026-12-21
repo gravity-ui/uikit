@@ -86,9 +86,13 @@ SANDBOX-->
 
 <!--/GITHUB_BLOCK-->
 
+### Read-only
+
+Use `readOnly` to keep the handles focusable while preventing changes by mouse, touch or keyboard. Each handle gets `aria-readonly="true"`. The slider still reflects changes to `value`. If both `disabled` and `readOnly` are set, `disabled` takes precedence.
+
 ### Error
 
-This `Slider` state is for incorrect user input. To change the `Slider` appearance, use the `validationState` property with the `"invalid"` value. Optionally, you can provide an error message through the `errorMessage` property. This message text will be rendered under the slider.
+This `Slider` state is for incorrect user input. To change the `Slider` appearance, use the `validationState` property with the `"invalid"` value. Each enabled handle then receives `aria-invalid="true"`. Optionally, you can provide an error message through the `errorMessage` property. This message text will be rendered under the slider.
 
 <!--SANDBOX
 import {Box, Slider} from '@gravity-ui/uikit';
@@ -389,24 +393,34 @@ SANDBOX-->
 
 You are able to change display format of tooltip value by using `tooltipFormat` property. If you don't specify `tooltipformat` then will be used `marksFormat` to display the value in tooltip.
 
+## Forms
+
+Set a non-empty `name` to submit the slider value and restore its initial value on form reset. A range submits two values under the same name. Use `form` to associate the slider with a form by ID. Read-only sliders submit their values. Disabled sliders are omitted.
+
+Sliders with a missing or empty `name` no longer reset when the form resets. Give the slider a name if you rely on that behavior.
+
 ## Properties
 
 | Name                               | Description                                                                                                                                                                              |                         Type                         | Default |
 | :--------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------: | :-----: |
 | apiRef                             | Ref to Slider's component props of focus and blur                                                                                                                                        |                `RefObject<SliderRef>`                |         |
+| aria-describedby                   | ID of the element that describes the handle, or IDs for range handles                                                                                                                    |             `string` `[string, string]`              |         |
 | autoFocus                          | The control's `autofocus` attribute                                                                                                                                                      |                      `boolean`                       |         |
 | className                          | The control's wrapper class name                                                                                                                                                         |                       `string`                       |         |
 | [defaultValue](#slider-variations) | The control's default value, used when the component is not controlled. It uses the minimal `Slider` value by default.                                                                   |             `number` `[number, number]`              |         |
 | [disabled](#disabled)              | Indicates that the user cannot interact with the control                                                                                                                                 |                      `boolean`                       | `false` |
 | [errorMessage](#error)             | Text of an error to show                                                                                                                                                                 |                       `string`                       |         |
+| form                               | ID of the associated form                                                                                                                                                                |                       `string`                       |         |
 | [marks](#marks)                    | Text marks under the slider. Could be set to the amount of the slider's marks, or could be set to the array of values which should have marks. `0` or empty array value hides all marks. |                 `number` `number[]`                  |   `2`   |
 | [marksFormat](#marks)              | Formatter for the mark's displayed value                                                                                                                                                 |             `(value: number) => string`              |         |
 | [max](#minimum-and-maximum-value)  | The maximum value of the component.                                                                                                                                                      |                       `number`                       |  `100`  |
 | [min](#minimum-and-maximum-value)  | The minimum value of the component.                                                                                                                                                      |                       `number`                       |   `0`   |
+| name                               | Name for form submission and reset                                                                                                                                                       |                       `string`                       |         |
 | onBlur                             | Fires when the control lost focus. Provides focus event as a callback's argument                                                                                                         | `((e: FocusEvent<HTMLDivElement, Element>) => void)` |         |
 | onUpdate                           | Fires when the slider’s value is changed by the user. Provides change event as an callback's argument                                                                                    |   `((value: number \| [number, number]) => void)`    |         |
 | onUpdateComplete                   | Fires when ontouchend or onmouseup is triggered. Provides change event as an callback's argument                                                                                         |   `((value: number \| [number, number]) => void)`    |         |
 | onFocus                            | Fires when the control gets focus. Provides focus event as a callback's argument                                                                                                         | `((e: FocusEvent<HTMLDivElement, Element>) => void)` |         |
+| readOnly                           | Keeps handles focusable and prevents user changes                                                                                                                                        |                      `boolean`                       | `false` |
 | [size](#size)                      | The size of the control                                                                                                                                                                  |               `"s"` `"m"` `"l"` `"xl"`               |  `"m"`  |
 | [step](#step)                      | Value to be added or subtracted on each step the slider makes. Can be set to `null` to make `marks` as steps.                                                                            |                   `number` `null`                    |   `1`   |
 | [startPoint](#start-point)         | Start point of the track. Ignored for range slider and for inverted slider.                                                                                                              |                       `number`                       |         |
@@ -416,3 +430,32 @@ You are able to change display format of tooltip value by using `tooltipFormat` 
 | [tooltipFormat](#tooltip)          | Formatter for the tooltip's displayed value. Uses `marksFormat` if not set                                                                                                               |             `(value: number) => string`              |         |
 | [validationState](#error)          | Validation state                                                                                                                                                                         |                     `"invalid"`                      |         |
 | [value](#slider-variations)        | The value of the control                                                                                                                                                                 |             `number` `[number, number]`              |         |
+
+## CSS API
+
+| Name                                          | Description                                                                                                     |
+| :-------------------------------------------- | :-------------------------------------------------------------------------------------------------------------- |
+| `--g-slider-rail-size`                        | Height (thickness) of the rail and the filled track                                                             |
+| `--g-slider-rail-color`                       | Rail background color                                                                                           |
+| `--g-slider-rail-disabled-color`              | Rail background color in the disabled state                                                                     |
+| `--g-slider-rail-error-color`                 | Rail background color in the invalid state                                                                      |
+| `--g-slider-track-color`                      | Filled track color                                                                                              |
+| `--g-slider-handle-size`                      | Handle diameter                                                                                                 |
+| `--g-slider-handle-background-color`          | Handle center color                                                                                             |
+| `--g-slider-handle-border-color`              | Handle border color                                                                                             |
+| `--g-slider-handle-border-width`              | Handle border width                                                                                             |
+| `--g-slider-handle-disabled-background-color` | Handle center color in the disabled state                                                                       |
+| `--g-slider-handle-error-background-color`    | Handle center color in the invalid state                                                                        |
+| `--g-slider-handle-focus-color`               | Handle focus ring color                                                                                         |
+| `--g-slider-handle-focus-error-color`         | Handle focus ring color in the invalid state                                                                    |
+| `--g-slider-dot-size`                         | Mark dot diameter                                                                                               |
+| `--g-slider-dot-color`                        | Mark dot color                                                                                                  |
+| `--g-slider-edge-offset`                      | Distance the rail and fill extend past the handle center at each end (defaults to half the custom handle size). |
+| `--g-slider-mark-space`                       | Vertical space reserved under the rail for the marks                                                            |
+| `--g-slider-part-pointer-events`              | Pointer events on the rail, fill, handles, mark labels and dots                                                 |
+| `--g-slider-track-body-color`                 | Background of the filled track, excluding its edge extension                                                    |
+| `--g-slider-track-paint-width`                | Width of the fill painted by the track’s `::before` element                                                     |
+| `--g-slider-mark-offset`                      | Vertical offset of the mark container from the bottom of the slider                                             |
+| `--g-slider-mark-line-height`                 | Line height of mark labels                                                                                      |
+| `--g-slider-track-visibility`                 | Visibility of the fill in disabled and invalid states                                                           |
+| `--g-slider-handle-inset`                     | Inline start offset of the handle when its position is not set by the slider                                    |

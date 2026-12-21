@@ -397,7 +397,7 @@ You are able to change display format of tooltip value by using `tooltipFormat` 
 
 Set a non-empty `name` to submit the slider value and restore its initial value on form reset. A range submits two values under the same name. Use `form` to associate the slider with a form by ID. Read-only sliders submit their values. Disabled sliders are omitted.
 
-Sliders with a missing or empty `name` no longer reset when the form resets. Give the slider a name if you rely on that behavior.
+Sliders with a missing or empty `name` do not reset when the form resets. If you need the slider to reset, give it a name.
 
 ## Properties
 

@@ -4,7 +4,7 @@
 
 <!--/GITHUB_BLOCK-->
 
-Tabs components is used to explore, organize content and switch between different views.
+Tabs components let users switch between related views on the same page.
 
 ```tsx
 import {TabProvider, TabList, Tab, TabPanel} from '@gravity-ui/uikit';
@@ -106,7 +106,7 @@ export default function () {
             </TabList>
             <TabList value="second" size="xl">
                 <Tab value="first">XL Size first</Tab>
-                <Tab value="second">v Size second</Tab>
+                <Tab value="second">XL Size second</Tab>
             </TabList>
         </>
     );
@@ -126,7 +126,7 @@ SANDBOX-->
 </TabList>
 <TabList value="second" size="xl">
     <Tab value="first">XL Size first</Tab>
-    <Tab value="second">v Size second</Tab>
+    <Tab value="second">XL Size second</Tab>
 </TabList>
 ```
 
@@ -196,6 +196,7 @@ export default function () {
     return (
         <TabList value="first">
             <Tab value="first">First Tab</Tab>
+            <Tab value="inactive">Another tab</Tab>
             <Tab value="second" disabled>
                 Disabled Tab
             </Tab>
@@ -209,6 +210,7 @@ SANDBOX-->
 ```tsx
 <TabList value="first">
   <Tab value="first">First Tab</Tab>
+  <Tab value="inactive">Another tab</Tab>
   <Tab value="second" disabled>
     Disabled Tab
   </Tab>
@@ -289,9 +291,9 @@ SANDBOX-->
 
 <!--/GITHUB_BLOCK-->
 
-### Сontent overflow
+### Content overflow
 
-Used if you need to collapse tabs item.
+Set `contentOverflow="collapse"` on `TabList` to move tabs that do not fit in the row into the **More** menu.
 
 <!--LANDING_BLOCK
 <ExampleBlock
@@ -339,7 +341,7 @@ LANDING_BLOCK-->
 | title     | Tab title                               |      `string`       |         |
 | icon      | Icon displayed at the start             |  `React.ReactNode`  |         |
 | counter   | Content displayed at the end            |  `number` `string`  |         |
-| href      | A URL to link to.                       |      `string `      |         |
+| href      | A URL to link to.                       |      `string`       |         |
 | label     | `<Label>` displayed at the end          |  `React.ReactNode`  |         |
 | disabled  | Inactive state                          |      `boolean`      |         |
 | component | Overrides the root component            | `React.ElementType` |         |

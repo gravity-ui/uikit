@@ -124,6 +124,8 @@ It accepts the `toastOptions` argument with the ongoing notification details:
 | actions    | `ToastAction[] \| () => ReactElement`   |          | `undefined` | Array of [actions](./types.ts#L9) that are displayed after `content`, or callback, that returned required actions                                                                                                                                        |
 | renderIcon | `(toastProps: ToastProps) => ReactNode` |          | `undefined` | Used to customize the toast icon. Type-based behavior is used by default                                                                                                                                                                                 |
 
+To find the close button in tests, use `[data-qa="toast-close-button"]` within the target `[data-toast]` element.
+
 Every `action` is an object with following parameters:
 
 | Parameter        | Type                                           | Required | Default    | Description                                                              |

@@ -15,6 +15,7 @@ import {Button} from '../../Button';
 import {Icon} from '../../Icon';
 import type {IconProps} from '../../Icon';
 import {block} from '../../utils/cn';
+import {ToastQa} from '../constants';
 import i18n from '../i18n';
 import type {InternalToastProps, ToastAction, ToastTheme} from '../types';
 
@@ -146,6 +147,7 @@ export const Toast = React.forwardRef<HTMLDivElement, ToastUnitedProps>(function
                         className={b('btn-close')}
                         onClick={handleClose}
                         aria-label={t('label_close-button')}
+                        qa={ToastQa.CLOSE_BUTTON}
                     >
                         <Icon data={Xmark} />
                     </Button>

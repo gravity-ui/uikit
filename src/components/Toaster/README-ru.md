@@ -112,6 +112,8 @@ const FoobarWithToaster = withToaster()(FoobarComponent);
 | actions    | `ToastAction[] \| () => ReactElement`   |              | `undefined`           | Массив [действий](./types.ts#L9), отображаемых после `content`, или коллбек, возвращающий элемент React.                                                                                                                                                |
 | renderIcon | `(toastProps: ToastProps) => ReactNode` |              | `undefined`           | Используется для кастомизации иконки тоста. По умолчанию используется поведение на основе типа.                                                                                                                                                         |
 
+Чтобы найти кнопку закрытия в тестах, используйте селектор `[data-qa="toast-close-button"]` внутри нужного уведомления `[data-toast]`.
+
 Каждое действие (`action`) — это объект со следующими параметрами:
 
 | Параметр         | Тип                                             | Обязательное | Значение по умолчанию | Описание                                                             |

@@ -7,6 +7,7 @@ import {ToasterComponent} from '../ToasterComponent/ToasterComponent';
 import {fireAnimationEndEvent} from '../__mocks__/fireAnimationEndEvent';
 import {getToast} from '../__mocks__/getToast';
 import {tick} from '../__mocks__/tick';
+import {ToastQa} from '../constants';
 import {Toaster} from '../index';
 
 let toasterInstance: Toaster;
@@ -41,6 +42,32 @@ afterEach(() => {
 });
 
 describe('api.add', () => {
+    it('should identify the close button when the toast also has an action', () => {
+        setup();
+
+        act(() => {
+            toasterInstance.add({
+                ...toastProps,
+                actions: [{label: 'Retry', onClick: jest.fn()}],
+            });
+        });
+
+        const toast = within(getToast());
+        expect(toast.getByTestId(ToastQa.CLOSE_BUTTON)).toBe(
+            toast.getByRole('button', {name: 'Close'}),
+        );
+    });
+
+    it('should omit the close button when isClosable is false', () => {
+        setup();
+
+        act(() => {
+            toasterInstance.add({...toastProps, isClosable: false});
+        });
+
+        expect(within(getToast()).queryByTestId(ToastQa.CLOSE_BUTTON)).not.toBeInTheDocument();
+    });
+
     // We test that after adding toast the next add will remove
     // previous toast from DOM and add it again
     it('should override already added toast', async function () {

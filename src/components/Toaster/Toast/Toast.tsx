@@ -49,7 +49,7 @@ function renderActions({actions, onClose}: RenderActionsProps) {
 
     if (Array.isArray(actions)) {
         component = actions.map(
-            ({label, onClick, view = 'outlined', removeAfterClick = true}, index) => {
+            ({label, onClick, view = 'outlined', removeAfterClick = true, qa}, index) => {
                 const onActionClick = () => {
                     onClick();
                     if (removeAfterClick) {
@@ -65,6 +65,7 @@ function renderActions({actions, onClose}: RenderActionsProps) {
                         size="l"
                         view={view}
                         width="auto"
+                        qa={qa}
                     >
                         {label}
                     </Button>
@@ -109,6 +110,7 @@ export const Toast = React.forwardRef<HTMLDivElement, ToastUnitedProps>(function
         renderIcon,
         autoHiding: timeoutProp = DEFAULT_TIMEOUT,
         isClosable = true,
+        closeButtonQa = ToastQa.CLOSE_BUTTON,
         mobile = false,
         onClose,
         removeCallback,
@@ -147,7 +149,7 @@ export const Toast = React.forwardRef<HTMLDivElement, ToastUnitedProps>(function
                         className={b('btn-close')}
                         onClick={handleClose}
                         aria-label={t('label_close-button')}
-                        qa={ToastQa.CLOSE_BUTTON}
+                        qa={closeButtonQa}
                     >
                         <Icon data={Xmark} />
                     </Button>

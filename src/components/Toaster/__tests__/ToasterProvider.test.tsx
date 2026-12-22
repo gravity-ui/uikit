@@ -58,6 +58,44 @@ describe('api.add', () => {
         );
     });
 
+    it('should use a custom QA selector for the close button', () => {
+        setup();
+
+        act(() => {
+            toasterInstance.add({...toastProps, closeButtonQa: 'dismiss-toast'});
+        });
+
+        const toast = within(getToast());
+        expect(toast.getByTestId('dismiss-toast')).toHaveAccessibleName('Close');
+        expect(toast.queryByTestId(ToastQa.CLOSE_BUTTON)).not.toBeInTheDocument();
+    });
+
+    it('should forward each action QA selector to its own button', () => {
+        setup();
+
+        const onApply = jest.fn();
+        const onUndo = jest.fn();
+
+        act(() => {
+            toasterInstance.add({
+                ...toastProps,
+                actions: [
+                    {label: 'Apply', qa: 'apply', onClick: onApply, removeAfterClick: false},
+                    {label: 'Undo', qa: 'undo', onClick: onUndo},
+                ],
+            });
+        });
+
+        const toast = within(getToast());
+        fireEvent.click(toast.getByTestId('apply'));
+        expect(onApply).toHaveBeenCalledTimes(1);
+        expect(toasterInstance.has(toastProps.name)).toBe(true);
+
+        fireEvent.click(toast.getByTestId('undo'));
+        expect(onUndo).toHaveBeenCalledTimes(1);
+        expect(toasterInstance.has(toastProps.name)).toBe(false);
+    });
+
     it('should omit the close button when isClosable is false', () => {
         setup();
 

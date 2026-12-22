@@ -4,16 +4,15 @@
 
 <!--/GITHUB_BLOCK-->
 
+`Popup` показывает содержимое поверх страницы и располагает его относительно элемента-якоря. Компонент построен на базе [Floating UI](https://floating-ui.com) и служит основой для всплывающих подсказок, поповеров и меню. Свойство `open` управляет видимостью `Popup`. По умолчанию дочерние элементы `Popup` отображаются внутри компонента [`Portal`](../Portal). Чтобы отключить это поведение, задайте свойство `disablePortal`.
+
 ```tsx
 import {Popup} from '@gravity-ui/uikit';
 ```
 
-You can use a `Popup` to display floating content above the page. Technically, it is a wrapper around [Floating UI](https://floating-ui.com) with some default values. To manage `Popup` visibility, use the `open` property.
-The `Popup` child components are rendered inside the [`Portal`](../Portal) component. To disable this behavior, use the `disablePortal` property.
+## Элемент-якорь
 
-## Anchor
-
-To specify the anchor of a floating element, you can use the `anchorElement` property.
+Передайте в свойство `anchorElement` элемент, к которому нужно привязать `Popup`.
 
 <!--SANDBOX
 import {useState} from 'react';
@@ -45,21 +44,21 @@ const [buttonElement, setButtonElement] = React.useState(null);
 const [open, setOpen] = React.useState(false);
 
 <Button ref={setButtonElement} onClick={() => setOpen((prevOpen) => !prevOpen)}>
-    Toggle Popup
+  Toggle Popup
 </Button>
 <Popup anchorElement={buttonElement} open={open} placement="bottom">
-    Content
+  Content
 </Popup>
 ```
 
 <!--/GITHUB_BLOCK-->
 
-## Placement
+## Расположение
 
-Use the `placement` property to manage the `Popup` position around the anchor element.
-By default, `Popup` uses [flip middleware](https://floating-ui.com/docs/flip) to prevent overflow.
-If the property is set to an array, the first element will be used as the default placement value, the rest will be used as [fallback placements](https://floating-ui.com/docs/flip#fallbackplacements).
-It is also acceptable to use the values `auto`, `auto-start`, `auto-end` to use [autoPlacement middleware](https://floating-ui.com/docs/autoPlacement) instead of flip.
+Свойство `placement` задаёт положение `Popup` относительно элемента-якоря.
+По умолчанию `Popup` использует [функцию `flip`](https://floating-ui.com/docs/flip), которая меняет сторону размещения, если для компонента не хватает места.
+Если передать массив, первый элемент задаст основное положение, а остальные — [запасные варианты](https://floating-ui.com/docs/flip#fallbackplacements).
+При значениях `auto`, `auto-start` и `auto-end` положение автоматически выбирает [функция `autoPlacement`](https://floating-ui.com/docs/autoPlacement).
 
 <!--SANDBOX
 import {Popup, PopupProps} from '@gravity-ui/uikit';
@@ -133,52 +132,54 @@ export default function () {
 };
 SANDBOX-->
 
-## Properties
+## Свойства
 
-| Name                    | Description                                                                                |                             Type                              |     Default     |
-| :---------------------- | :----------------------------------------------------------------------------------------- | :-----------------------------------------------------------: | :-------------: |
-| anchorElement           | Anchor element. Can also be a `VirtualElement`                                             |                     `PopupAnchorElement`                      |                 |
-| aria-describedby        | `aria-describedby` attribute. Use it if you have both label and description nodes          |                           `string`                            |                 |
-| aria-label              | `aria-label` attribute. Use it only if you do not have any visible caption                 |                           `string`                            |                 |
-| aria-labelledby         | `aria-labelledby` attribute. Preferable if you have visible caption                        |                           `string`                            |                 |
-| children                | Any React content                                                                          |                       `React.ReactNode`                       |                 |
-| className               | `class` HTML attribute for the root node                                                   |                           `string`                            |                 |
-| container               | DOM element to which component is mounted via `Portal`                                     |                         `HTMLElement`                         | `document.body` |
-| disableEscapeKeyDown    | Disables triggering close on `Esc`                                                         |                           `boolean`                           |     `false`     |
-| disableFocusOut         | Disables triggering close on focusout                                                      |                           `boolean`                           |     `false`     |
-| disableOutsideClick     | Disables triggering close on outside clicks                                                |                           `boolean`                           |     `false`     |
-| disablePortal           | Disables using `Portal`                                                                    |                           `boolean`                           |     `false`     |
-| disableTransition       | Disables animation of popup appearing/disappearing                                         |                           `boolean`                           |     `false`     |
-| floatingClassName       | Additional class to apply to the `Floating UI` element                                     |                           `string`                            |                 |
-| floatingContext         | `Floating UI` context to provide interactions                                              |                     `FloatingRootContext`                     |                 |
-| floatingInteractions    | Override `Floating UI` interactions                                                        |                     `Array<ElementProps>`                     |                 |
-| floatingMiddlewares     | `Floating UI` middlewares. If set, they will completely overwrite the default middlewares. |                      `Array<Middleware>`                      |                 |
-| floatingStyles          | Styles to apply to the `Floating UI` element                                               |                     `React.CSSProperties`                     |                 |
-| focusOrder              | The order in which focus circle                                                            |        `Array<'reference' \| 'floating' \| 'content'>`        |  `['content']`  |
-| hasArrow                | Renders arrow pointing to the anchor                                                       |                           `boolean`                           |     `false`     |
-| id                      | `id` HTML attribute                                                                        |                           `string`                            |                 |
-| initialFocus            | Initial element to be focused. Positive number is the index of tabbable element.           |               `number` `React.Ref<HTMLElement>`               |                 |
-| keepMounted             | `Popup` will not be removed from the DOM upon hiding                                       |                           `boolean`                           |     `false`     |
-| modal                   | Enables focus trapping behaviour                                                           |                           `boolean`                           |     `false`     |
-| offset                  | `Floating UI` offset value                                                                 |                         `PopupOffset`                         |       `4`       |
-| onOpenChange            | Handles `Popup` open change event                                                          |                          `Function`                           |                 |
-| onTransitionIn          | On start open popup animation                                                              |                          `Function`                           |                 |
-| onTransitionInComplete  | On finish open popup animation                                                             |                          `Function`                           |                 |
-| onTransitionOut         | On start close popup animation                                                             |                          `Function`                           |                 |
-| onTransitionOutComplete | On finish close popup animation                                                            |                          `Function`                           |                 |
-| open                    | Manages `Popup` visibility                                                                 |                           `boolean`                           |     `false`     |
-| placement               | `Floating UI` placement                                                                    | `Placement` `Array<Placement>` `auto` `auto-start` `auto-end` |                 |
-| qa                      | Test attribute (`data-qa`)                                                                 |                           `string`                            |                 |
-| returnFocus             | Element to be focused on closing                                                           |              `boolean` `React.Ref<HTMLElement>`               |     `true`      |
-| role                    | Accessibility role for popup                                                               |                           `string`                            |                 |
-| strategy                | `Floating UI` positioning strategy                                                         |                      `absolute` `fixed`                       |   `absolute`    |
-| style                   | `style` HTML attribute for root node                                                       |                     `React.CSSProperties`                     |                 |
+| Имя                          | Описание                                                                                                           |                              Тип                              | Значение по умолчанию |
+| :--------------------------- | :----------------------------------------------------------------------------------------------------------------- | :-----------------------------------------------------------: | :-------------------: |
+| anchorElement                | Элемент-якорь. Можно также передать `VirtualElement`.                                                              |                     `PopupAnchorElement`                      |                       |
+| aria-describedby             | Атрибут `aria-describedby`. Используйте, если у компонента есть отдельные элементы с подписью и описанием.         |                           `string`                            |                       |
+| aria-label                   | Атрибут `aria-label`. Используйте только при отсутствии видимой подписи.                                           |                           `string`                            |                       |
+| aria-labelledby              | Атрибут `aria-labelledby`. Предпочтителен, если у компонента есть видимая подпись.                                 |                           `string`                            |                       |
+| children                     | Любое содержимое, которое может отобразить React.                                                                  |                       `React.ReactNode`                       |                       |
+| className                    | HTML-атрибут `class` корневого элемента.                                                                           |                           `string`                            |                       |
+| container                    | DOM-элемент, в который компонент монтируется с помощью `Portal`.                                                   |                         `HTMLElement`                         |    `document.body`    |
+| disableEscapeKeyDown         | Отключает закрытие по нажатию клавиши `Esc`.                                                                       |                           `boolean`                           |        `false`        |
+| disableFocusOut              | Отключает закрытие при потере фокуса.                                                                              |                           `boolean`                           |        `false`        |
+| disableOutsideClick          | Отключает закрытие при щелчке за пределами компонента.                                                             |                           `boolean`                           |        `false`        |
+| disableVisuallyHiddenDismiss | Отключает визуально скрытые кнопки закрытия для пользователей экранных дикторов.                                   |                           `boolean`                           |       `!modal`        |
+| disablePortal                | Отключает использование `Portal`.                                                                                  |                           `boolean`                           |        `false`        |
+| disableTransition            | Отключает анимацию появления и исчезновения `Popup`.                                                               |                           `boolean`                           |        `false`        |
+| floatingClassName            | Дополнительный CSS-класс для плавающего элемента `Floating UI`.                                                    |                           `string`                            |                       |
+| floatingContext              | Контекст `Floating UI` для обработки взаимодействий с элементом.                                                   |                     `FloatingRootContext`                     |                       |
+| floatingInteractions         | Переопределяет обработчики взаимодействий `Floating UI`.                                                           |                     `Array<ElementProps>`                     |                       |
+| floatingMiddlewares          | Функции промежуточной обработки `Floating UI`. Полностью заменяют стандартный набор функций.                       |                      `Array<Middleware>`                      |                       |
+| floatingStyles               | Стили плавающего элемента `Floating UI`.                                                                           |                     `React.CSSProperties`                     |                       |
+| focusOrder                   | Порядок циклического перемещения фокуса.                                                                           |        `Array<'reference' \| 'floating' \| 'content'>`        |     `['content']`     |
+| hasArrow                     | Показывает стрелку, направленную на элемент-якорь.                                                                 |                           `boolean`                           |        `false`        |
+| id                           | HTML-атрибут `id`.                                                                                                 |                           `string`                            |                       |
+| initialFocus                 | Элемент, который получает фокус при открытии. Числом можно задать индекс элемента в порядке обхода клавишей `Tab`. |               `number` `React.Ref<HTMLElement>`               |                       |
+| keepMounted                  | Сохраняет `Popup` в DOM после скрытия.                                                                             |                           `boolean`                           |        `false`        |
+| modal                        | Удерживает фокус внутри компонента.                                                                                |                           `boolean`                           |        `false`        |
+| offset                       | Смещение относительно элемента-якоря в `Floating UI`.                                                              |                         `PopupOffset`                         |          `4`          |
+| onOpenChange                 | Функция, которая вызывается при изменении состояния `open`.                                                        |                          `Function`                           |                       |
+| onTransitionIn               | Вызывается в начале анимации открытия `Popup`.                                                                     |                          `Function`                           |                       |
+| onTransitionInComplete       | Вызывается в конце анимации открытия `Popup`.                                                                      |                          `Function`                           |                       |
+| onTransitionOut              | Вызывается в начале анимации закрытия `Popup`.                                                                     |                          `Function`                           |                       |
+| onTransitionOutComplete      | Вызывается в конце анимации закрытия `Popup`.                                                                      |                          `Function`                           |                       |
+| open                         | Управляет видимостью `Popup`.                                                                                      |                           `boolean`                           |        `false`        |
+| placement                    | Положение относительно элемента-якоря в `Floating UI`.                                                             | `Placement` `Array<Placement>` `auto` `auto-start` `auto-end` |                       |
+| qa                           | HTML-атрибут `data-qa` для тестирования.                                                                           |                           `string`                            |                       |
+| returnFocus                  | Определяет, куда вернуть фокус при закрытии `Popup`.                                                               |              `boolean` `React.Ref<HTMLElement>`               |        `true`         |
+| role                         | Роль `Popup` для вспомогательных технологий.                                                                       |                           `string`                            |                       |
+| strategy                     | Стратегия позиционирования в `Floating UI`.                                                                        |                      `absolute` `fixed`                       |      `absolute`       |
+| style                        | HTML-атрибут `style` корневого элемента.                                                                           |                     `React.CSSProperties`                     |                       |
+| zIndex                       | Значение CSS-свойства `z-index`.                                                                                   |                           `number`                            |                       |
 
 ## CSS API
 
-| Name                         | Description      |
-| :--------------------------- | :--------------- |
-| `--g-popup-background-color` | Background color |
-| `--g-popup-border-color`     | Border color     |
-| `--g-popup-border-radius`    | Border radius    |
-| `--g-popup-border-width`     | Border width     |
+| Имя                          | Описание                 |
+| :--------------------------- | :----------------------- |
+| `--g-popup-background-color` | Цвет фона.               |
+| `--g-popup-border-color`     | Цвет границы.            |
+| `--g-popup-border-radius`    | Радиус скругления углов. |
+| `--g-popup-border-width`     | Толщина границы.         |

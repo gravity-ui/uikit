@@ -173,7 +173,7 @@ SANDBOX-->
 | role                         | Роль `Popup` для вспомогательных технологий.                                                                       |                           `string`                            |                       |
 | strategy                     | Стратегия позиционирования в `Floating UI`.                                                                        |                      `absolute` `fixed`                       |      `absolute`       |
 | style                        | HTML-атрибут `style` корневого элемента.                                                                           |                     `React.CSSProperties`                     |                       |
-| zIndex                       | Значение CSS-свойства `z-index`.                                                                                   |                           `number`                            |                       |
+| zIndex                       | Значение CSS-свойства `z-index`.                                                                                   |                           `number`                            |        `1000`         |
 
 ## CSS API
 

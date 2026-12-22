@@ -76,7 +76,7 @@ $block: '.#{variables.$ns}alert';
             // This zero-width line supplies the baseline for the centered icon.
             &::before {
                 font-size: var(--g-alert-message-font-size, var(--_--message-font-size));
-                font-weight: var(--g-alert-message-font-weight, var(--_--message-font-weight));
+                line-height: var(--g-alert-message-line-height, var(--_--message-line-height));
                 content: '\200b';
             }
 

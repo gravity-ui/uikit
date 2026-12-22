@@ -4,11 +4,11 @@
 
 <!--/GITHUB_BLOCK-->
 
+`TextInput` lets users enter a single line of text, numbers or symbols in forms, dialogs, search fields and filters.
+
 ```tsx
 import {TextInput} from '@gravity-ui/uikit';
 ```
-
-TextInput allow users to enter text into a UI.
 
 ## Appearance
 
@@ -169,10 +169,10 @@ SANDBOX-->
 
 ## Label
 
-Allows you to set the label to the left of control.
+Use `label` to add a label before the input value.
 
-- label occupies the leftmost position relative to the control. That is, the elements added via `startContent` property will be located to the right.
-- label can take up no more than half the width of the entire TextInput's space.
+- If you provide `startContent`, the label appears after it.
+- The label can occupy up to half the width of the field.
 
 <!--SANDBOX
 import {TextInput} from '@gravity-ui/uikit';
@@ -199,7 +199,7 @@ SANDBOX-->
 
 ### Start content
 
-Allows you to add content to the left of the control (or to the right in case of using [rtl](https://developer.mozilla.org/en-US/docs/Glossary/RTL)). Located to the left (or to the right in case of using rtl) of the label added via `label` property.
+Use `startContent` to insert content before the label and input, on the left in left-to-right layouts and on the right in [RTL](https://developer.mozilla.org/en-US/docs/Glossary/RTL) layouts.
 
 <!--SANDBOX
 import {Label, TextInput} from '@gravity-ui/uikit';
@@ -259,8 +259,8 @@ SANDBOX-->
 | controlProps    | The control's html attributes                                                                                           |             `React.InputHTMLAttributes<HTMLInputElement>`             |                 |
 | controlRef      | React ref provided to the control                                                                                       |                     `React.Ref<HTMLInputElement>`                     |                 |
 | defaultValue    | The control's default value, used when the component is not controlled                                                  |                               `string`                                |                 |
-| disabled        | Indicates that the user cannot interact with the control                                                                |                           `React.ReactNode`                           |                 |
-| endContent      | User`s node rendered after input node, clear button and error icon                                                      |                               `string`                                |                 |
+| disabled        | Prevents interaction with the control                                                                                   |                               `boolean`                               |     `false`     |
+| endContent      | Content rendered after the input, clear button and error icon                                                           |                           `React.ReactNode`                           |                 |
 | errorMessage    | Error text                                                                                                              |                               `string`                                |                 |
 | errorPlacement  | Error placement                                                                                                         |                          `outside` `inside`                           |    `outside`    |
 | hasClear        | Shows the icon for clearing control's value                                                                             |                               `boolean`                               |     `false`     |
@@ -279,7 +279,7 @@ SANDBOX-->
 | qa              | Test ID attribute (`data-qa`)                                                                                           |                               `string`                                |
 | readOnly        | Indicates that the user cannot change control's value                                                                   |                               `boolean`                               |     `false`     |
 | size            | The size of the control                                                                                                 |                       `"s"` `"m"` `"l"` `"xl"`                        |      `"m"`      |
-| startContent    | User`s node rendered before label and input node                                                                        |                           `React.ReactNode`                           |                 |
+| startContent    | Content rendered before the label and input                                                                             |                           `React.ReactNode`                           |                 |
 | tabIndex        | The `tabindex` attribute of the control                                                                                 |                               `string`                                |                 |
 | type            | The type of the control                                                                                                 | `"email"` `"number"` `"password"` `"search"` `"tel"` `"text"` `"url"` |                 |
 | validationState | Validation state                                                                                                        |                              `"invalid"`                              |                 |

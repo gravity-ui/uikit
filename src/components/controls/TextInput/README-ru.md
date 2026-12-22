@@ -4,11 +4,11 @@
 
 <!--/GITHUB_BLOCK-->
 
+`TextInput` — поле для ввода одной строки текста.
+
 ```tsx
 import {TextInput} from '@gravity-ui/uikit';
 ```
-
-`TextInput` — поле для ввода одной строки текста.
 
 ## Внешний вид
 

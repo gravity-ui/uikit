@@ -4,11 +4,11 @@
 
 <!--/GITHUB_BLOCK-->
 
+`TextArea` — поле для ввода многострочного текста.
+
 ```tsx
 import {TextArea} from '@gravity-ui/uikit';
 ```
-
-`TextArea` — поле для ввода многострочного текста.
 
 ## Внешний вид
 

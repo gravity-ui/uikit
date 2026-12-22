@@ -4,11 +4,11 @@
 
 <!--/GITHUB_BLOCK-->
 
+`TextArea` lets users enter multiple lines of text, such as a description or a message, in a form or dialog.
+
 ```tsx
 import {TextArea} from '@gravity-ui/uikit';
 ```
-
-`TextArea` allow users to enter text into a UI.
 
 ## Appearance
 
@@ -256,7 +256,6 @@ SANDBOX-->
 | rows            | The number of visible text lines for the control. If unspecified, the hight will be calculated automatically based on the content |                      `number`                       |                 |
 | size            | The control's size                                                                                                                |              `"s"` `"m"` `"l"` `"xl"`               |      `"m"`      |
 | tabIndex        | The control's `tabindex` attribute                                                                                                |                      `string`                       |                 |
-| type            | The control's type                                                                                                                |                      `string`                       |                 |
 | validationState | Validation state                                                                                                                  |                     `"invalid"`                     |                 |
 | value           | The control's value                                                                                                               |                      `string`                       |                 |
 | view            | The control's view                                                                                                                |                `"normal"` `"clear"`                 |   `"normal"`    |

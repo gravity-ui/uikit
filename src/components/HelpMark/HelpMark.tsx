@@ -73,8 +73,9 @@ export const HelpMark = React.forwardRef<HTMLButtonElement, HelpMarkProps>(
                 type="button"
                 className={b({size}, className)}
                 data-qa={qa}
-                aria-expanded={mobile ? sheetOpen : undefined}
-                aria-haspopup={mobile ? 'dialog' : undefined}
+                {...(mobile
+                    ? {'aria-expanded': sheetOpen, 'aria-haspopup': 'dialog' as const}
+                    : {})}
                 onClick={mobile ? handleMobileButtonClick : onClick}
             >
                 <Icon data={CircleQuestion} size={ICON_SIZE_MAP[size]} className={b('icon')} />

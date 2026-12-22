@@ -1,7 +1,7 @@
 import * as React from 'react';
 
 import {faker} from '@faker-js/faker/locale/en';
-import type {Meta, StoryContext, StoryObj} from '@storybook/react-webpack5';
+import type {Meta, StoryObj} from '@storybook/react-webpack5';
 
 import {toaster} from '../../../toaster-singleton';
 import type {ButtonView} from '../../Button';
@@ -70,12 +70,12 @@ export default {
     ],
 } as Meta<typeof Toast>;
 
-type ToastStoryProps = React.ComponentProps<typeof Toast> &
-    React.ComponentProps<typeof ToasterDemo>;
-type ActionsStory = StoryObj<Extract<ToastStoryProps, {renderFooter?: never}>>;
-type FooterStory = StoryObj<Extract<ToastStoryProps, {actions?: never}>>;
+type DemoStory = StoryObj<
+    React.ComponentProps<typeof Toast> & React.ComponentProps<typeof ToasterDemo>
+>;
+type ToastStory = StoryObj<typeof Toast>;
 
-export const Default: ActionsStory = {
+export const Default: DemoStory = {
     args: {
         setTitle: true,
         showCloseIcon: true,
@@ -103,7 +103,7 @@ export const Default: ActionsStory = {
         action1View: viewSelect('Action 1 view'),
         action2View: viewSelect('Action 2 view'),
     },
-    render: (props) => <ToasterDemo {...props} />,
+    render: (props: React.ComponentProps<typeof ToasterDemo>) => <ToasterDemo {...props} />,
 };
 
 function getAction(): ToastAction {
@@ -115,7 +115,7 @@ function getAction(): ToastAction {
     };
 }
 
-export const ToastPlayground: ActionsStory = {
+export const ToastPlayground: ToastStory = {
     name: 'Toast (Playground)',
     args: {
         mobile: false,
@@ -133,36 +133,30 @@ export const ToastPlayground: ActionsStory = {
         renderFooter: disabledControl,
         removeCallback: disabledControl,
     },
-    render: RenderToast,
+    render: (args, context) => {
+        const toaster = useToaster();
+
+        React.useEffect(() => {
+            const toastId = 'demo-toast';
+            toaster.add({
+                ...args,
+                name: toastId,
+            });
+
+            return () => toaster.remove(toastId);
+        }, [args, toaster]);
+
+        return (
+            <ToasterComponent
+                mobile={args.mobile}
+                hasPortal={context.globals.screenshotTests !== true}
+            />
+        );
+    },
 };
 
-function RenderToast(
-    args: React.ComponentProps<typeof Toast>,
-    context: Pick<StoryContext, 'globals'>,
-) {
-    const toaster = useToaster();
-
-    React.useEffect(() => {
-        const toastId = 'demo-toast';
-        toaster.add({
-            ...args,
-            name: toastId,
-        });
-
-        return () => toaster.remove(toastId);
-    }, [args, toaster]);
-
-    return (
-        <ToasterComponent
-            mobile={args.mobile}
-            hasPortal={context.globals.screenshotTests !== true}
-        />
-    );
-}
-
-export const WithFooter: FooterStory = {
-    argTypes: ToastPlayground.argTypes,
-    render: RenderToast,
+export const WithFooter: ToastStory = {
+    ...ToastPlayground,
     name: 'Toast with a footer',
     args: {
         mobile: false,

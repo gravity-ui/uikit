@@ -4,11 +4,11 @@
 
 <!--/GITHUB_BLOCK-->
 
-`TextArea` — поле для ввода многострочного текста в форме или диалоге, например описания или сообщения.
-
 ```tsx
 import {TextArea} from '@gravity-ui/uikit';
 ```
+
+`TextArea` — поле для ввода многострочного текста в форме или диалоге, например описания или сообщения.
 
 ## Внешний вид
 
@@ -236,26 +236,26 @@ SANDBOX-->
 | controlRef      | React-ссылка на поле                                               |          `React.Ref<HTMLTextAreaElement>`           |                 |
 | defaultValue    | Начальное значение неуправляемого поля                             |                      `string`                       |                 |
 | disabled        | Блокирует взаимодействие с полем                                   |                      `boolean`                      |     `false`     |
-| errorMessage    | Текст ошибки                                                       |                      `string`                       |                 |
+| errorMessage    | Содержимое сообщения об ошибке                                     |                  `React.ReactNode`                  |                 |
 | hasClear        | Показывает кнопку очистки поля                                     |                      `boolean`                      |     `false`     |
 | id              | Атрибут `id` поля                                                  |                      `string`                       |                 |
 | maxRows         | Максимальное число видимых строк. Игнорируется, если задано `rows` |                      `number`                       |                 |
 | minRows         | Минимальное число видимых строк. Игнорируется, если задано `rows`  |                      `number`                       |                 |
-| name            | Атрибут `name` поля. По умолчанию генерируется автоматически       |                      `string`                       |                 |
+| name            | Атрибут `name` поля                                                |                      `string`                       |                 |
 | note            | Примечание справа под полем, в одной строке с сообщением об ошибке |                  `React.ReactNode`                  |                 |
 | onBlur          | Получает событие потери фокуса                                     |                     `function`                      |                 |
 | onChange        | Получает событие изменения значения поля пользователем             |                     `function`                      |                 |
 | onFocus         | Получает событие получения фокуса                                  |                     `function`                      |                 |
 | onKeyDown       | Получает событие нажатия клавиши                                   |                     `function`                      |                 |
 | onKeyUp         | Получает событие отпускания клавиши                                |                     `function`                      |                 |
-| onUpdate        | Получает новое значение поля при вводе                             |                     `function`                      |                 |
+| onUpdate        | Получает значение, когда пользователь меняет или очищает поле      |                     `function`                      |                 |
 | pin             | Форма краёв поля                                                   |                      `string`                       | `"round-round"` |
 | placeholder     | Подсказка в пустом поле                                            |                      `string`                       |                 |
 | qa              | Атрибут `data-qa` для тестов                                       |                      `string`                       |                 |
 | readOnly        | Запрещает редактирование значения                                  |                      `boolean`                      |     `false`     |
 | rows            | Число видимых строк. По умолчанию высота зависит от содержимого    |                      `number`                       |                 |
 | size            | Размер поля                                                        |              `"s"` `"m"` `"l"` `"xl"`               |      `"m"`      |
-| tabIndex        | Атрибут `tabindex` поля                                            |                      `string`                       |                 |
+| tabIndex        | Атрибут `tabindex` поля                                            |                      `number`                       |                 |
 | validationState | Результат проверки значения                                        |                     `"invalid"`                     |                 |
 | value           | Значение поля                                                      |                      `string`                       |                 |
 | view            | Вид поля                                                           |                `"normal"` `"clear"`                 |   `"normal"`    |

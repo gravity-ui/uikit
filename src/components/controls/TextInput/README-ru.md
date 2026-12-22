@@ -4,11 +4,11 @@
 
 <!--/GITHUB_BLOCK-->
 
-`TextInput` — поле для ввода текста, чисел и символов в одну строку. Подходит для форм, диалогов, поиска и фильтрации.
-
 ```tsx
 import {TextInput} from '@gravity-ui/uikit';
 ```
+
+`TextInput` — поле для ввода текста, чисел и символов в одну строку. Подходит для форм, диалогов, поиска и фильтрации.
 
 ## Внешний вид
 
@@ -261,26 +261,26 @@ SANDBOX-->
 | defaultValue    | Начальное значение неуправляемого поля                             |                               `string`                                |                 |
 | disabled        | Блокирует взаимодействие с полем                                   |                               `boolean`                               |     `false`     |
 | endContent      | Содержимое после поля, кнопки очистки и иконки ошибки              |                           `React.ReactNode`                           |                 |
-| errorMessage    | Текст ошибки                                                       |                               `string`                                |                 |
+| errorMessage    | Содержимое сообщения об ошибке                                     |                           `React.ReactNode`                           |                 |
 | errorPlacement  | Расположение сообщения об ошибке                                   |                          `outside` `inside`                           |    `outside`    |
 | hasClear        | Показывает кнопку очистки поля                                     |                               `boolean`                               |     `false`     |
 | id              | Атрибут `id` поля                                                  |                               `string`                                |                 |
 | label           | Подпись перед вводимым значением                                   |                               `string`                                |                 |
-| name            | Атрибут `name` поля. По умолчанию генерируется автоматически       |                               `string`                                |                 |
+| name            | Атрибут `name` поля                                                |                               `string`                                |                 |
 | note            | Примечание справа под полем, в одной строке с сообщением об ошибке |                           `React.ReactNode`                           |                 |
 | onBlur          | Получает событие потери фокуса                                     |                              `function`                               |                 |
 | onChange        | Получает событие изменения значения поля пользователем             |                              `function`                               |                 |
 | onFocus         | Получает событие получения фокуса                                  |                              `function`                               |                 |
 | onKeyDown       | Получает событие нажатия клавиши                                   |                              `function`                               |                 |
 | onKeyUp         | Получает событие отпускания клавиши                                |                              `function`                               |                 |
-| onUpdate        | Получает новое значение поля при вводе                             |                              `function`                               |                 |
+| onUpdate        | Получает значение, когда пользователь меняет или очищает поле      |                              `function`                               |                 |
 | pin             | Форма краёв поля                                                   |                               `string`                                | `'round-round'` |
 | placeholder     | Подсказка в пустом поле                                            |                               `string`                                |                 |
 | qa              | Атрибут `data-qa` для тестов                                       |                               `string`                                |
 | readOnly        | Запрещает редактирование значения                                  |                               `boolean`                               |     `false`     |
 | size            | Размер поля                                                        |                       `"s"` `"m"` `"l"` `"xl"`                        |      `"m"`      |
 | startContent    | Содержимое перед подписью и полем ввода                            |                           `React.ReactNode`                           |                 |
-| tabIndex        | Атрибут `tabindex` поля                                            |                               `string`                                |                 |
+| tabIndex        | Атрибут `tabindex` поля                                            |                               `number`                                |                 |
 | type            | Тип поля                                                           | `"email"` `"number"` `"password"` `"search"` `"tel"` `"text"` `"url"` |                 |
 | validationState | Результат проверки значения                                        |                              `"invalid"`                              |                 |
 | value           | Значение поля                                                      |                               `string`                                |                 |

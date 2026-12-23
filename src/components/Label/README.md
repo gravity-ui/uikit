@@ -65,6 +65,8 @@ The `type` property adds various options to a `Label`:
 
 `info`: Adds an info icon to the label.
 
+`link`: Renders the label as a link, see [Link](#link).
+
 <!--SANDBOX
 import {Label} from '@gravity-ui/uikit';
 
@@ -93,6 +95,43 @@ SANDBOX-->
 <Label type="close" onCloseClick={() => alert('On click close')} size="s">Closable</Label>
 <Label type="copy" copyText="Copy" onCopy={() => alert('On copy')} size="s">Copy</Label>
 <Label type="info" size="s">Info</Label>
+```
+
+<!--/GITHUB_BLOCK-->
+
+### Link
+
+`type="link"` renders the label as a link (`<a>`) with a navigation icon at the end. The whole label is clickable, including the icon, so middle click and "Open in new tab" work as with a regular link. Pass the URL to `href`; `target` and `rel` are applied to the link (for `target="_blank"`, `rel` defaults to `noopener noreferrer`).
+
+The end icon depends on `target`: an external link icon for `target="_blank"`, an arrow otherwise. Use `onClick` to plug in client-side routing. A disabled link has no `href` and cannot be focused or activated. A label without text needs `title`, which is used as the link's accessible name.
+
+<!--SANDBOX
+import {Icon, Label} from '@gravity-ui/uikit';
+import {Tag} from '@gravity-ui/icons';
+
+export default function () {
+    return (
+        <>
+            <Label type="link" href="#stable" icon={<Icon data={Tag} size={14} />} size="s">
+                stable
+            </Label>
+            <Label type="link" href="https://gravity-ui.com/" target="_blank" size="s">
+                External
+            </Label>
+        </>
+    );
+}
+SANDBOX-->
+
+<!--GITHUB_BLOCK-->
+
+```tsx
+<Label type="link" href="/labels/stable" icon={<Icon data={Tag} size={14} />} size="s">
+  stable
+</Label>
+<Label type="link" href="https://gravity-ui.com/" target="_blank" size="s">
+  External
+</Label>
 ```
 
 <!--/GITHUB_BLOCK-->
@@ -228,24 +267,27 @@ SANDBOX-->
 
 ## Properties
 
-| Name             | Description                                                                    |                  Type                   |   Default   |
-| :--------------- | :----------------------------------------------------------------------------- | :-------------------------------------: | :---------: |
-| children         | Content                                                                        |            `React.ReactNode`            |             |
-| className        | `class` HTML attribute                                                         |                `string`                 |             |
-| closeButtonLabel | `aria-label` of the close button                                               |                `string`                 |             |
-| copyButtonLabel  | `aria-label` of the copy button                                                |                `string`                 |             |
-| copyText         | Text to copy                                                                   |                `string`                 |             |
-| disabled         | Disabled state                                                                 |                `boolean`                |             |
-| icon             | Label icon (on the left)                                                       |            `React.ReactNode`            |             |
-| interactive      | Enables hover effect. Note: cannot be turned off for `copy` and `info` labels. |                `boolean`                |             |
-| loading          | Loading state                                                                  |                `boolean`                |   `false`   |
-| onClick          | `click` event handler                                                          |               `Function`                |             |
-| onCloseClick     | Close button `click` event handler                                             |               `Function`                |             |
-| onCopy           | `copy` event handler                                                           |               `Function`                |             |
-| qa               | `data-qa` HTML attribute, used for testing                                     |                `string`                 |             |
-| size             | Label size                                                                     |       `"2xs"` `"xs"` `"s"` `"m"`        |   `"xs"`    |
-| theme            | Label theme                                                                    |                `string`                 | `"normal"`  |
-| title            | `title` HTML attribute                                                         |                `string`                 |             |
-| type             | Label type                                                                     | `"default"` `"copy"` `"close"` `"info"` | `"default"` |
-| value            | Label value (displayed as `"children : value"`)                                |            `React.ReactNode`            |             |
-| width            | Controls how Label uses parent's space                                         |                `"auto"`                 |             |
+| Name             | Description                                                                    |                       Type                       |   Default   |
+| :--------------- | :----------------------------------------------------------------------------- | :----------------------------------------------: | :---------: |
+| children         | Content                                                                        |                `React.ReactNode`                 |             |
+| className        | `class` HTML attribute                                                         |                     `string`                     |             |
+| closeButtonLabel | `aria-label` of the close button                                               |                     `string`                     |             |
+| copyButtonLabel  | `aria-label` of the copy button                                                |                     `string`                     |             |
+| copyText         | Text to copy                                                                   |                     `string`                     |             |
+| disabled         | Disabled state                                                                 |                    `boolean`                     |             |
+| href             | Link URL for `type="link"`                                                     |                     `string`                     |             |
+| icon             | Label icon (on the left)                                                       |                `React.ReactNode`                 |             |
+| interactive      | Enables hover effect. Note: cannot be turned off for `copy` and `info` labels. |                    `boolean`                     |             |
+| loading          | Loading state                                                                  |                    `boolean`                     |   `false`   |
+| onClick          | `click` event handler                                                          |                    `Function`                    |             |
+| onCloseClick     | Close button `click` event handler                                             |                    `Function`                    |             |
+| onCopy           | `copy` event handler                                                           |                    `Function`                    |             |
+| rel              | `rel` HTML attribute of the link for `type="link"`                             |                     `string`                     |             |
+| qa               | `data-qa` HTML attribute, used for testing                                     |                     `string`                     |             |
+| size             | Label size                                                                     |            `"2xs"` `"xs"` `"s"` `"m"`            |   `"xs"`    |
+| target           | `target` HTML attribute of the link for `type="link"`                          |                     `string`                     |             |
+| theme            | Label theme                                                                    |                     `string`                     | `"normal"`  |
+| title            | `title` HTML attribute                                                         |                     `string`                     |             |
+| type             | Label type                                                                     | `"default"` `"copy"` `"close"` `"info"` `"link"` | `"default"` |
+| value            | Label value (displayed as `"children : value"`)                                |                `React.ReactNode`                 |             |
+| width            | Controls how Label uses parent's space                                         |                     `"auto"`                     |             |

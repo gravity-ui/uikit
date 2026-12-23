@@ -2,15 +2,18 @@
 
 import * as React from 'react';
 
-import {CircleInfo, Xmark} from '@gravity-ui/icons';
+import {ArrowLeft, ArrowRight, ArrowUpRightFromSquare, CircleInfo, Xmark} from '@gravity-ui/icons';
 
 import {ClipboardIcon} from '../ClipboardIcon';
 import {CopyToClipboard} from '../CopyToClipboard';
 import type {CopyToClipboardStatus} from '../CopyToClipboard';
 import {Icon} from '../Icon';
+import type {IconData} from '../Icon';
 import {useDefaultProps} from '../theme/useDefaultProps';
+import {useDirection} from '../theme/useDirection';
 import type {QAProps} from '../types';
 import {block} from '../utils/cn';
+import {getLinkRelWithFallback} from '../utils/getLinkRelWithFallback';
 
 import {LabelQa} from './constants';
 
@@ -52,8 +55,14 @@ export interface LabelProps extends QAProps {
     value?: React.ReactNode;
     /** Label color */
     theme?: 'normal' | 'info' | 'danger' | 'warning' | 'success' | 'utility' | 'unknown' | 'clear';
-    /** Label type (plain, with copy text button, with close button, or with info icon) */
-    type?: 'default' | 'copy' | 'close' | 'info';
+    /** Label type (plain, with copy text button, with close button, with info icon, or link) */
+    type?: 'default' | 'copy' | 'close' | 'info' | 'link';
+    /** Link URL (for `type="link"`) */
+    href?: string;
+    /** Link `target` HTML attribute (for `type="link"`) */
+    target?: string;
+    /** Link `rel` HTML attribute (for `type="link"`), defaults to `noopener noreferrer` for `target="_blank"` */
+    rel?: string;
     /** Label size */
     size?: '2xs' | 'xs' | 's' | 'm';
     /** Container width behavior */
@@ -88,25 +97,27 @@ export const Label = React.forwardRef(function Label(
         onClick,
         qa,
         loading = false,
+        href,
+        target,
+        rel,
     } = props;
-    const hasContent = Boolean(children !== '' && React.Children.count(children) > 0);
-
-    const typeClose = type === 'close' && hasContent;
-    const typeCopy = type === 'copy' && hasContent;
-    const typeInfo = type === 'info';
-
+    const direction = useDirection();
+    const hasContent = children !== '' && React.Children.count(children) > 0;
     const hasOnClick = typeof onClick === 'function';
-    const hasCopy = Boolean(typeCopy && copyText);
-    const isInteractive = (hasOnClick || hasCopy || typeInfo || interactive) && !disabled;
-
+    // `copy` and `close` addons make no sense without text
+    const textToCopy = type === 'copy' && hasContent ? copyText : undefined;
+    const isInteractive =
+        (hasOnClick || Boolean(textToCopy) || type === 'info' || type === 'link' || interactive) &&
+        !disabled;
     const iconSize = iconSizeMap[size];
 
-    const startIcon = icon && (
+    const startContent = icon && (
         <div className={b('addon', {side: hasContent ? 'start' : undefined, type: 'icon'})}>
             {icon}
         </div>
     );
-    const content = hasContent && (
+
+    const text = hasContent && (
         <div className={b('text')}>
             <div className={b('content')}>{children}</div>
             {Boolean(value) && (
@@ -118,96 +129,111 @@ export const Label = React.forwardRef(function Label(
         </div>
     );
 
-    const renderLabel = (status?: CopyToClipboardStatus) => {
-        let actionButton: React.ReactNode;
-
-        if (typeCopy) {
-            actionButton = (
-                <button
-                    type="button"
-                    aria-label={copyButtonLabel || undefined}
-                    onClick={hasOnClick ? onClick : undefined}
-                    disabled={disabled}
-                    className={b('addon', {
-                        side: 'end',
-                        type: 'button',
-                        action: hasOnClick ? 'click' : 'copy',
-                    })}
-                    data-qa={LabelQa.copyButton}
-                >
-                    <ClipboardIcon status={status || 'pending'} size={iconSize} />
-                </button>
-            );
-        } else if (typeInfo) {
-            actionButton = (
-                <div
-                    className={b('addon', {
-                        side: 'end',
-                        type: 'icon',
-                    })}
-                >
-                    <Icon size={iconSize} data={CircleInfo} />
-                </div>
-            );
-        } else if (typeClose) {
-            actionButton = (
-                <button
-                    type="button"
-                    onClick={onCloseClick}
-                    aria-label={closeButtonLabel || undefined}
-                    disabled={disabled}
-                    className={b('addon', {
-                        side: 'end',
-                        type: 'button',
-                        action: 'close',
-                    })}
-                    data-qa={LabelQa.closeButton}
-                >
-                    <Icon size={iconSize} data={Xmark} />
-                </button>
-            );
-        }
-
-        return (
-            <div
-                ref={ref}
-                className={b(
-                    {
-                        theme,
-                        size,
-                        width,
-                        interactive: isInteractive,
-                        disabled,
-                    },
-                    className,
-                )}
-                title={title}
-                data-qa={qa}
+    let mainContent: React.ReactNode = text;
+    if (type === 'link') {
+        mainContent = (
+            // Without `href` a disabled link is neither focusable nor activatable
+            // eslint-disable-next-line jsx-a11y/anchor-is-valid
+            <a
+                href={disabled ? undefined : href}
+                target={target}
+                rel={getLinkRelWithFallback({target, rel})}
+                role={disabled ? 'link' : undefined}
+                aria-disabled={disabled || undefined}
+                aria-label={hasContent ? undefined : title}
+                onClick={disabled ? undefined : onClick}
+                className={b('main-button')}
+                data-qa={LabelQa.mainButton}
             >
-                {!disabled && loading && <div className={b('animation-container')} />}
-                {startIcon}
-                {hasOnClick ? (
-                    <button
-                        disabled={disabled}
-                        type="button"
-                        onClick={onClick}
-                        className={b('main-button')}
-                        data-qa={LabelQa.mainButton}
-                    >
-                        {content}
-                    </button>
-                ) : (
-                    content
-                )}
-                {actionButton}
-            </div>
+                {text}
+            </a>
         );
+    } else if (hasOnClick) {
+        mainContent = (
+            <button
+                type="button"
+                disabled={disabled}
+                onClick={onClick}
+                className={b('main-button')}
+                data-qa={LabelQa.mainButton}
+            >
+                {text}
+            </button>
+        );
+    }
+
+    const renderEndIcon = (data: IconData) => (
+        <div className={b('addon', {side: 'end', type: 'icon'})}>
+            <Icon size={iconSize} data={data} />
+        </div>
+    );
+
+    const renderEndContent = (copyStatus?: CopyToClipboardStatus) => {
+        switch (type) {
+            case 'copy':
+                return (
+                    hasContent && (
+                        <button
+                            type="button"
+                            aria-label={copyButtonLabel || undefined}
+                            onClick={onClick}
+                            disabled={disabled}
+                            className={b('addon', {
+                                side: 'end',
+                                type: 'button',
+                                action: hasOnClick ? 'click' : 'copy',
+                            })}
+                            data-qa={LabelQa.copyButton}
+                        >
+                            <ClipboardIcon status={copyStatus || 'pending'} size={iconSize} />
+                        </button>
+                    )
+                );
+            case 'close':
+                return (
+                    hasContent && (
+                        <button
+                            type="button"
+                            aria-label={closeButtonLabel || undefined}
+                            onClick={onCloseClick}
+                            disabled={disabled}
+                            className={b('addon', {side: 'end', type: 'button', action: 'close'})}
+                            data-qa={LabelQa.closeButton}
+                        >
+                            <Icon size={iconSize} data={Xmark} />
+                        </button>
+                    )
+                );
+            case 'info':
+                return renderEndIcon(CircleInfo);
+            case 'link':
+                if (target === '_blank') {
+                    return renderEndIcon(ArrowUpRightFromSquare);
+                }
+                return renderEndIcon(direction === 'rtl' ? ArrowLeft : ArrowRight);
+            default:
+                return null;
+        }
     };
 
-    if (hasCopy && copyText) {
+    const renderLabel = (copyStatus?: CopyToClipboardStatus) => (
+        <div
+            ref={ref}
+            className={b({theme, size, width, interactive: isInteractive, disabled}, className)}
+            title={title}
+            data-qa={qa}
+        >
+            {!disabled && loading && <div className={b('animation-container')} />}
+            {startContent}
+            {mainContent}
+            {renderEndContent(copyStatus)}
+        </div>
+    );
+
+    if (textToCopy) {
         return (
-            <CopyToClipboard text={copyText} onCopy={onCopy} timeout={1000}>
-                {(status) => renderLabel(status)}
+            <CopyToClipboard text={textToCopy} onCopy={onCopy} timeout={1000}>
+                {renderLabel}
             </CopyToClipboard>
         );
     }

@@ -10,12 +10,6 @@ optional layers: nothing of them exists until you turn them on.
 
 <!--GITHUB_BLOCK-->
 
-Migrating from the `List` of v7? See the [migration guide](https://github.com/gravity-ui/uikit/blob/main/docs/migration-from-legacy-list.md).
-
-<!--/GITHUB_BLOCK-->
-
-<!--GITHUB_BLOCK-->
-
 Migrating from the `List` of v7? See the [migration guide](../../../docs/migration-from-legacy-list.md).
 
 <!--/GITHUB_BLOCK-->
@@ -1141,11 +1135,11 @@ The second argument of `renderItem` — the props of the row. Overrides passed t
 composed with the props of the list instead of replacing them: handlers are called in a chain,
 `className`, `ref` and `style` are merged, and keys with the value `undefined` are ignored.
 
-| Name             | Description                                                                                                                                      |
-| :--------------- | :----------------------------------------------------------------------------------------------------------------------------------------------- |
-| getItemProps     | Everything the element of the row needs: the role, the DOM id, the tab stop, the handlers, the data attributes                                   |
-| getItemViewProps | The state of the row in terms of `List.ItemView`: `size`, `active`, `disabled`, `selected`, `selectionStyle`; for a section header — `size` only |
-| getCellProps     | The props of a cell in `role="grid"`; an empty object in a listbox, so one `renderItem` works in both                                            |
+| Name             | Description                                                                                                                                                                                                       |
+| :--------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| getItemProps     | Everything the element of the row needs: the role, the DOM id, the tab stop, the handlers, the data attributes                                                                                                    |
+| getItemViewProps | Returns `size`, `active` and `disabled` for `List.ItemView`, plus `selected` and `selectionStyle` when selection is enabled. During a drag it also returns `hovered: false`. Section headers receive only `size`. |
+| getCellProps     | The props of a cell in `role="grid"`; an empty object in a listbox, so one `renderItem` works in both                                                                                                             |
 
 The results and the overrides of the getters are typed as `ListItemDOMProps`, `ListCellDOMProps`,
 `ListItemViewStateProps` and `ListPropsOverrides` — for a wrapper over `renderItem`; the props of a

@@ -236,7 +236,7 @@ import {ListVirtualizer} from '@gravity-ui/uikit/virtualizer';
 | style                | Инлайн-стили корня TextInput или обёртки кастомного контрола                                      | `CSSProperties`                                                                                                            |                       |
 | value                | Значение поля (контролируемый режим)                                                              | `string`                                                                                                                   |                       |
 
-Без `renderControl` Suggest принимает все [пропсы TextInput](../../controls/TextInput/README.md) напрямую, а также `aria-label`, `aria-labelledby`, `aria-describedby` и `aria-details`. `ref` указывает на корень TextInput, `controlRef` — на нативный input.
+Без `renderControl` Suggest принимает все [пропсы TextInput](../../controls/TextInput/README-ru.md) напрямую, а также `aria-label`, `aria-labelledby`, `aria-describedby` и `aria-details`. `ref` указывает на корень TextInput, `controlRef` — на нативный input.
 
 Suggest управляет атрибутами `role`, `aria-expanded`, `aria-controls`, `aria-activedescendant`, `aria-autocomplete` и `aria-busy`; переопределять их через `controlProps` нельзя.
 

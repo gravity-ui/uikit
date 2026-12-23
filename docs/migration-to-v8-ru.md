@@ -185,8 +185,7 @@ peer-зависимости: вместе с пакетом они больше 
   классов `g-select-list__*` и `.g-list__item` больше нет.
 - Строки выглядят как строки `List`: скруглены и отстоят на 4px от краёв попапа, активная строка —
   `--g-color-base-generic-medium`, заголовки групп — акцентный текст `body-1` (`body-2` у `xl`). Стилизуйте их через
-  `renderOption`, `renderOptionGroup` и [CSS API `ListItemView`](../src/components/ListItemView/README.md#css-api) (на
-  английском).
+  `renderOption`, `renderOptionGroup` и [CSS API `ListItemView`](../src/components/ListItemView/README-ru.md#css-api).
 - Встроенный фильтр — `combobox`: тесты находят его через `getByRole('combobox')` внутри попапа, а не через
   `getByRole('textbox')`.
 - `label` называет триггер, а не склеивается с его значением.

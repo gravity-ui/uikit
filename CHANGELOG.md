@@ -1,5 +1,23 @@
 # Changelog
 
+## [8.5.0](https://github.com/gravity-ui/uikit/compare/v8.4.0...v8.5.0) (2026-12-23)
+
+
+### Features
+
+* **Alert:** forward ref to the root element ([#2990](https://github.com/gravity-ui/uikit/issues/2990)) ([2ee8642](https://github.com/gravity-ui/uikit/commit/2ee864248febb74adc4a82d15f47c30cdd0dd81e))
+* **Sheet:** keep part of the content in place while the rest scrolls ([#2973](https://github.com/gravity-ui/uikit/issues/2973)) ([883c764](https://github.com/gravity-ui/uikit/commit/883c764283c91183d9cd440ec343e3f84969e930))
+
+
+### Bug Fixes
+
+* **Alert:** icon is missaligned with the first text line ([#2991](https://github.com/gravity-ui/uikit/issues/2991)) ([37e1577](https://github.com/gravity-ui/uikit/commit/37e1577afffed561b9a93103f4298999f9b9069c))
+* **HelpMark:** restore accessible activation and focus ([#2939](https://github.com/gravity-ui/uikit/issues/2939)) ([8c2de50](https://github.com/gravity-ui/uikit/commit/8c2de5096e065d538dea42c6183ab275adffaa18))
+* **Menu:** align submenu Escape and inline Home/End with the WAI-ARIA menu pattern ([#2989](https://github.com/gravity-ui/uikit/issues/2989)) ([5adb8da](https://github.com/gravity-ui/uikit/commit/5adb8da9d0d57c0fb265d0c5e621a824b464964d))
+* **Menu:** navigate from the focused item after the pointer leaves an inline menu ([#2974](https://github.com/gravity-ui/uikit/issues/2974)) ([0e350af](https://github.com/gravity-ui/uikit/commit/0e350af0c278d12c2a8e7edbf05b0c16cb0912e3))
+* **Modal:** render veil on a fixed layer to avoid double paint in Safari ([#2984](https://github.com/gravity-ui/uikit/issues/2984)) ([b723ccb](https://github.com/gravity-ui/uikit/commit/b723ccbd1472cd2523bc15c59674f9da56c31211))
+* **Select:** remove border in disabled state ([#3002](https://github.com/gravity-ui/uikit/issues/3002)) ([96b8205](https://github.com/gravity-ui/uikit/commit/96b820555bf414f30744b1af538d663b8e2ecd32))
+
 ## [8.4.0](https://github.com/gravity-ui/uikit/compare/v8.3.0...v8.4.0) (2026-12-11)
 
 

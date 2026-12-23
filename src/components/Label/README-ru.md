@@ -63,7 +63,9 @@ SANDBOX-->
 
 `close` — добавляет кнопку закрытия для управления списком лейблов;
 
-`info` — добавляет иконку информации к лейблу.
+`info` — добавляет иконку информации к лейблу;
+
+`link` — превращает лейбл в ссылку, см. [Ссылка](#ссылка).
 
 <!--SANDBOX
 import {Label} from '@gravity-ui/uikit';
@@ -93,6 +95,43 @@ SANDBOX-->
 <Label type="close" onCloseClick={() => alert('On click close')} size="s">Closable</Label>
 <Label type="copy" copyText="Copy" onCopy={() => alert('On copy')} size="s">Copy</Label>
 <Label type="info" size="s">Info</Label>
+```
+
+<!--/GITHUB_BLOCK-->
+
+### Ссылка
+
+`type="link"` превращает лейбл в ссылку (`<a>`) с иконкой перехода в конце. Кликабелен весь лейбл, включая иконку, поэтому клик средней кнопкой и «Открыть в новой вкладке» работают как у обычной ссылки. URL передается в `href`, `target` и `rel` применяются к ссылке (для `target="_blank"` по умолчанию `rel` равен `noopener noreferrer`).
+
+Иконка в конце зависит от `target`: для `target="_blank"` — иконка внешней ссылки, иначе — стрелка. Для подключения клиентского роутинга используйте `onClick`. У отключенной ссылки нет `href`, на нее нельзя перейти фокусом и активировать. Лейблу без текста нужен `title`: он используется как доступное имя ссылки.
+
+<!--SANDBOX
+import {Icon, Label} from '@gravity-ui/uikit';
+import {Tag} from '@gravity-ui/icons';
+
+export default function () {
+    return (
+        <>
+            <Label type="link" href="#stable" icon={<Icon data={Tag} size={14} />} size="s">
+                stable
+            </Label>
+            <Label type="link" href="https://gravity-ui.com/" target="_blank" size="s">
+                Внешняя
+            </Label>
+        </>
+    );
+}
+SANDBOX-->
+
+<!--GITHUB_BLOCK-->
+
+```tsx
+<Label type="link" href="/labels/stable" icon={<Icon data={Tag} size={14} />} size="s">
+  stable
+</Label>
+<Label type="link" href="https://gravity-ui.com/" target="_blank" size="s">
+  Внешняя
+</Label>
 ```
 
 <!--/GITHUB_BLOCK-->
@@ -228,24 +267,27 @@ SANDBOX-->
 
 ## Свойства
 
-| Имя              | Описание                                                                          |                   Тип                   | Значение по умолчанию |
-| :--------------- | :-------------------------------------------------------------------------------- | :-------------------------------------: | :-------------------: |
-| children         | Содержимое.                                                                       |            `React.ReactNode`            |                       |
-| className        | HTML-атрибут `class`.                                                             |                `string`                 |                       |
-| closeButtonLabel | `aria-label` кнопки закрытия.                                                     |                `string`                 |                       |
-| copyButtonLabel  | `aria-label` кнопки копирования.                                                  |                `string`                 |                       |
-| copyText         | Копируемый текст.                                                                 |                `string`                 |                       |
-| disabled         | Отключенное состояние.                                                            |                `boolean`                |                       |
-| icon             | Иконка лейбла (слева).                                                            |            `React.ReactNode`            |                       |
-| interactive      | Включение эффекта ховера. Замечание: не может быть отключено для `copy` и `info`. |                `boolean`                |                       |
-| loading          | Состояние загрузки.                                                               |                `boolean`                |        `false`        |
-| onClick          | Обработчик события `click`.                                                       |               `Function`                |                       |
-| onCloseClick     | Обработчик события `click` по кнопке закрытия.                                    |               `Function`                |                       |
-| onCopy           | Обработчик события `copy`.                                                        |               `Function`                |                       |
-| qa               | HTML-атрибут `data-qa`, используется для тестирования.                            |                `string`                 |                       |
-| size             | Размер лейбла.                                                                    |       `"2xs"` `"xs"` `"s"` `"m"`        |        `"xs"`         |
-| theme            | Тема лейбла.                                                                      |                `string`                 |      `"normal"`       |
-| title            | HTML-атрибут `title`.                                                             |                `string`                 |                       |
-| type             | Тип лейбла.                                                                       | `"default"` `"copy"` `"close"` `"info"` |      `"default"`      |
-| value            | Значение лейбла (в виде `"children : value"`).                                    |            `React.ReactNode`            |                       |
-| width            | Задает ширину лейбла.                                                             |                `"auto"`                 |                       |
+| Имя              | Описание                                                                          |                       Тип                        | Значение по умолчанию |
+| :--------------- | :-------------------------------------------------------------------------------- | :----------------------------------------------: | :-------------------: |
+| children         | Содержимое.                                                                       |                `React.ReactNode`                 |                       |
+| className        | HTML-атрибут `class`.                                                             |                     `string`                     |                       |
+| closeButtonLabel | `aria-label` кнопки закрытия.                                                     |                     `string`                     |                       |
+| copyButtonLabel  | `aria-label` кнопки копирования.                                                  |                     `string`                     |                       |
+| copyText         | Копируемый текст.                                                                 |                     `string`                     |                       |
+| disabled         | Отключенное состояние.                                                            |                    `boolean`                     |                       |
+| href             | URL ссылки для `type="link"`.                                                     |                     `string`                     |                       |
+| icon             | Иконка лейбла (слева).                                                            |                `React.ReactNode`                 |                       |
+| interactive      | Включение эффекта ховера. Замечание: не может быть отключено для `copy` и `info`. |                    `boolean`                     |                       |
+| loading          | Состояние загрузки.                                                               |                    `boolean`                     |        `false`        |
+| onClick          | Обработчик события `click`.                                                       |                    `Function`                    |                       |
+| onCloseClick     | Обработчик события `click` по кнопке закрытия.                                    |                    `Function`                    |                       |
+| onCopy           | Обработчик события `copy`.                                                        |                    `Function`                    |                       |
+| rel              | HTML-атрибут `rel` ссылки для `type="link"`.                                      |                     `string`                     |                       |
+| qa               | HTML-атрибут `data-qa`, используется для тестирования.                            |                     `string`                     |                       |
+| size             | Размер лейбла.                                                                    |            `"2xs"` `"xs"` `"s"` `"m"`            |        `"xs"`         |
+| target           | HTML-атрибут `target` ссылки для `type="link"`.                                   |                     `string`                     |                       |
+| theme            | Тема лейбла.                                                                      |                     `string`                     |      `"normal"`       |
+| title            | HTML-атрибут `title`.                                                             |                     `string`                     |                       |
+| type             | Тип лейбла.                                                                       | `"default"` `"copy"` `"close"` `"info"` `"link"` |      `"default"`      |
+| value            | Значение лейбла (в виде `"children : value"`).                                    |                `React.ReactNode`                 |                       |
+| width            | Задает ширину лейбла.                                                             |                     `"auto"`                     |                       |

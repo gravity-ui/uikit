@@ -16,7 +16,24 @@ export type ToastAction = {
     removeAfterClick?: boolean;
 };
 
-export type ToastProps = {
+type ToastFooter =
+    | ToastAction[]
+    | ((props: {
+          renderActions: (actions: ToastAction[]) => React.ReactElement | null;
+      }) => React.ReactNode);
+
+type ToastFooterProps =
+    | {
+          /** @deprecated Use renderFooter instead. */
+          actions?: ToastFooter;
+          renderFooter?: never;
+      }
+    | {
+          actions?: never;
+          renderFooter: ToastFooter;
+      };
+
+export type ToastProps = ToastFooterProps & {
     name: string;
     title?: string;
     className?: string;
@@ -24,7 +41,6 @@ export type ToastProps = {
     content?: React.ReactNode;
     theme?: ToastTheme;
     isClosable?: boolean;
-    actions?: (() => React.ReactElement) | ToastAction[];
 
     onClose?: () => void;
 

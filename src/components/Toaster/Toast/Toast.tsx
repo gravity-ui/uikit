@@ -16,7 +16,7 @@ import {Icon} from '../../Icon';
 import type {IconProps} from '../../Icon';
 import {block} from '../../utils/cn';
 import i18n from '../i18n';
-import type {InternalToastProps, ToastAction, ToastTheme} from '../types';
+import type {InternalToastProps, ToastAction, ToastProps, ToastTheme} from '../types';
 
 import './Toast.scss';
 
@@ -36,18 +36,15 @@ interface ToastInnerProps {
     mobile?: boolean;
 }
 
-interface ToastUnitedProps extends InternalToastProps, ToastInnerProps {}
+type ToastUnitedProps = InternalToastProps & ToastInnerProps;
 
-interface RenderActionsProps {
-    actions?: (() => React.ReactElement) | ToastAction[];
-    onClose: VoidFunction;
-}
+function renderToastFooter({actions, renderFooter}: ToastProps, onClose: VoidFunction) {
+    function renderActions(items: ToastAction[]) {
+        if (!items.length) {
+            return null;
+        }
 
-function renderActions({actions, onClose}: RenderActionsProps) {
-    let component: React.ReactElement | React.ReactElement[] | undefined;
-
-    if (Array.isArray(actions)) {
-        component = actions.map(
+        const buttons = items.map(
             ({label, onClick, view = 'outlined', removeAfterClick = true}, index) => {
                 const onActionClick = () => {
                     onClick();
@@ -71,18 +68,27 @@ function renderActions({actions, onClose}: RenderActionsProps) {
             },
         );
 
-        if (!actions.length) {
-            return null;
-        }
-    } else {
-        component = actions?.();
-
-        if (!component) {
-            return null;
-        }
+        return <div className={b('actions')}>{buttons}</div>;
     }
 
-    return <div className={b('actions')}>{component}</div>;
+    const footer = renderFooter ?? actions;
+    if (Array.isArray(footer)) {
+        return renderActions(footer);
+    }
+
+    let calledRenderActions = false;
+    const content = footer?.({
+        renderActions: (items) => {
+            calledRenderActions = true;
+            return renderActions(items);
+        },
+    });
+
+    if (renderFooter || calledRenderActions) {
+        return content;
+    }
+
+    return content ? <div className={b('actions')}>{content}</div> : null;
 }
 
 interface RenderIconProps {
@@ -101,7 +107,6 @@ export const Toast = React.forwardRef<HTMLDivElement, ToastUnitedProps>(function
     const {
         name,
         content,
-        actions,
         title,
         className,
         theme = 'normal',
@@ -134,6 +139,7 @@ export const Toast = React.forwardRef<HTMLDivElement, ToastUnitedProps>(function
     const {t} = i18n.useTranslation();
 
     const icon = renderIcon ? renderIcon(props) : renderIconByType({theme});
+
     return (
         <div ref={ref} className={b(mods, className)} {...closeOnTimeoutProps} data-toast>
             {icon && <div className={b('icon-container')}>{icon}</div>}
@@ -153,7 +159,7 @@ export const Toast = React.forwardRef<HTMLDivElement, ToastUnitedProps>(function
                 {hasContent && (
                     <div className={b('content', {'without-title': !hasTitle})}>{content}</div>
                 )}
-                {renderActions({actions, onClose: handleClose})}
+                {renderToastFooter(props, handleClose)}
             </div>
         </div>
     );

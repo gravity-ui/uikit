@@ -181,11 +181,8 @@ $blockButton: '.#{variables.$ns}select-control__button';
             pointer-events: none;
 
             &::before {
-                background-color: var(--g-color-base-generic-accent-disabled);
-            }
-
-            &::after {
                 border-color: transparent;
+                background-color: var(--g-color-base-generic-accent-disabled);
             }
         }
 

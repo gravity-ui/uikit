@@ -175,17 +175,17 @@ $blockButton: '.#{variables.$ns}select-control__button';
             &::before {
                 background-color: var(--g-color-base-generic-accent-disabled);
             }
+        }
 
-            &::after {
-                border-color: transparent;
-            }
+        &_disabled:not(&_error)::before {
+            border-color: transparent;
         }
 
         &:not(&_error):not(&_disabled):not(&_view_clear):hover::before {
             border-color: var(--g-color-line-generic-hover);
         }
 
-        &_open:not(&_error):not(&_view_clear)::before,
+        &_open:not(&_error):not(&_disabled):not(&_view_clear)::before,
         &:not(&_error):not(&_view_clear):focus-visible::before {
             border-color: var(--g-color-line-generic-active);
         }

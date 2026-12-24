@@ -125,7 +125,7 @@ SANDBOX-->
 | onChange       | Fires when the user changes the checkbox state and provides the change event as a callback argument.  |                  `Function`                   |         |
 | onFocus        | Event handler to use when the checkbox input element receives focus.                                  |                  `Function`                   |         |
 | onBlur         | Event handler to use when the checkbox input element loses focus.                                     |                  `Function`                   |         |
-| size           | Determines the checkbox size.                                                                         |                    `m` `l`                    |   `m`   |
+| size           | Determines the checkbox size.                                                                         |                 `m` `l` `xl`                  |   `m`   |
 | id             | `id` HTML attribute                                                                                   |                   `string`                    |         |
 | qa             | `data-qa` HTML attribute, used for testing                                                            |                   `string`                    |         |
 | style          | `style` HTML attribute                                                                                |             `React.CSSProperties`             |         |

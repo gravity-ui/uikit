@@ -7,6 +7,7 @@ import {ToasterComponent} from '../ToasterComponent/ToasterComponent';
 import {fireAnimationEndEvent} from '../__mocks__/fireAnimationEndEvent';
 import {getToast} from '../__mocks__/getToast';
 import {tick} from '../__mocks__/tick';
+import {ToastQa} from '../constants';
 import {Toaster} from '../index';
 
 let toasterInstance: Toaster;
@@ -41,6 +42,83 @@ afterEach(() => {
 });
 
 describe('api.add', () => {
+    it('should identify the close button when the toast also has an action', () => {
+        setup();
+
+        act(() => {
+            toasterInstance.add({
+                ...toastProps,
+                actions: [{label: 'Retry', onClick: jest.fn()}],
+            });
+        });
+
+        const toast = within(getToast());
+        expect(toast.getByTestId(ToastQa.CLOSE_BUTTON)).toBe(
+            toast.getByRole('button', {name: 'Close'}),
+        );
+    });
+
+    it('should use the default close button selector when qa is omitted', () => {
+        setup();
+
+        act(() => {
+            toasterInstance.add(toastProps);
+        });
+
+        const toast = getToast();
+        expect(toast).not.toHaveAttribute('data-qa');
+        expect(within(toast).getByTestId('toast-close')).toHaveAccessibleName('Close');
+    });
+
+    it('should apply qa to the toast and derive the close button selector from it', () => {
+        setup();
+
+        act(() => {
+            toasterInstance.add({...toastProps, qa: 'upload'});
+        });
+
+        const toast = screen.getByTestId('upload');
+        expect(toast).toHaveAttribute('data-toast');
+        expect(within(toast).getByTestId('upload-close')).toHaveAccessibleName('Close');
+    });
+
+    it('should forward each action QA selector to its own button', () => {
+        setup();
+
+        const onApply = jest.fn();
+        const onUndo = jest.fn();
+
+        act(() => {
+            toasterInstance.add({
+                ...toastProps,
+                qa: 'changes',
+                actions: [
+                    {label: 'Apply', qa: 'apply', onClick: onApply, removeAfterClick: false},
+                    {label: 'Undo', qa: 'undo', onClick: onUndo},
+                ],
+            });
+        });
+
+        const toast = within(screen.getByTestId('changes'));
+        fireEvent.click(toast.getByTestId('apply'));
+        expect(onApply).toHaveBeenCalledTimes(1);
+        expect(toasterInstance.has(toastProps.name)).toBe(true);
+
+        fireEvent.click(toast.getByTestId('undo'));
+        expect(onUndo).toHaveBeenCalledTimes(1);
+        expect(toasterInstance.has(toastProps.name)).toBe(false);
+    });
+
+    it('should omit the close button when isClosable is false', () => {
+        setup();
+
+        act(() => {
+            toasterInstance.add({...toastProps, isClosable: false});
+        });
+
+        expect(within(getToast()).queryByTestId(ToastQa.CLOSE_BUTTON)).not.toBeInTheDocument();
+    });
+
     // We test that after adding toast the next add will remove
     // previous toast from DOM and add it again
     it('should override already added toast', async function () {

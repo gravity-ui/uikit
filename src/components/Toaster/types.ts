@@ -1,4 +1,5 @@
 import type {ButtonView} from '../Button';
+import type {QAProps} from '../types';
 
 import type {TOAST_THEMES} from './constants';
 
@@ -9,14 +10,14 @@ export type ToasterArgs = {
 
 export type ToastTheme = (typeof TOAST_THEMES)[number];
 
-export type ToastAction = {
+export type ToastAction = QAProps & {
     onClick: VoidFunction;
     label: string;
     view?: ButtonView;
     removeAfterClick?: boolean;
 };
 
-export type ToastProps = {
+export type ToastProps = QAProps & {
     name: string;
     title?: string;
     className?: string;

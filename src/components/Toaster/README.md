@@ -121,17 +121,21 @@ It accepts the `toastOptions` argument with the ongoing notification details:
 | content    | `node`                                  |          | `undefined` | Notification content. This may be [anything that can be rendered: numbers, strings, elements, or an array](https://reactjs.org/docs/typechecking-with-proptypes.html#proptypes)                                                                          |
 | theme      | `string`                                |          | `"normal"`  | Notification theme. The possible values are `"normal"`, `"info"`, `"success"`, `"warning"`, `danger`, and `"utility"`. If `theme` is set to anything but `"normal"`, the icon will be added into the notification title. _By default, there is no icon_. |
 | isClosable | `boolean`                               |          | `true`      | Configuration that manages the visibility of the X icon, which allows the user to close the notification                                                                                                                                                 |
-| actions    | `ToastAction[] \| () => ReactElement`   |          | `undefined` | Array of [actions](./types.ts#L9) that are displayed after `content`, or callback, that returned required actions                                                                                                                                        |
+| qa         | `string`                                |          | `undefined` | The `data-qa` value for the root element of the toast.                                                                                                                                                                                                   |
+| actions    | `ToastAction[] \| () => ReactElement`   |          | `undefined` | Array of [actions](./types.ts#L13) that are displayed after `content`, or callback, that returned required actions                                                                                                                                       |
 | renderIcon | `(toastProps: ToastProps) => ReactNode` |          | `undefined` | Used to customize the toast icon. Type-based behavior is used by default                                                                                                                                                                                 |
+
+The close button uses `${qa}-close` as its `data-qa` value. If you omit `qa`, it uses `toast-close`.
 
 Every `action` is an object with following parameters:
 
-| Parameter        | Type                                           | Required | Default    | Description                                                              |
-| :--------------- | :--------------------------------------------- | :------- | :--------- | :----------------------------------------------------------------------- |
-| label            | `string`                                       | yes      |            | Action description                                                       |
-| onClick          | `() => void`                                   | yes      |            | On-action click handler                                                  |
-| view             | [`ButtonView`](../Button/README.md#properties) |          | `outlined` | Action appearance, same as `view` for `<Button/>`                        |
-| removeAfterClick | `boolean`                                      |          | `true`     | Enables or disables closing the notification after the action is clicked |
+| Parameter        | Type                                           | Required | Default     | Description                                                              |
+| :--------------- | :--------------------------------------------- | :------- | :---------- | :----------------------------------------------------------------------- |
+| label            | `string`                                       | yes      |             | Action description                                                       |
+| onClick          | `() => void`                                   | yes      |             | On-action click handler                                                  |
+| view             | [`ButtonView`](../Button/README.md#properties) |          | `outlined`  | Action appearance, same as `view` for `<Button/>`                        |
+| removeAfterClick | `boolean`                                      |          | `true`      | Enables or disables closing the notification after the action is clicked |
+| qa               | `string`                                       |          | `undefined` | The `data-qa` value for this action button.                              |
 
 ## CSS API
 

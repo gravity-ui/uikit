@@ -109,8 +109,11 @@ const FoobarWithToaster = withToaster()(FoobarComponent);
 | content    | `node`                                  |              | `undefined`           | Содержимое уведомления. Оно может включать [все, что можно отобразить: числа, строки, элементы или массив](https://reactjs.org/docs/typechecking-with-proptypes.html#proptypes).                                                                        |
 | theme      | `string`                                |              | `"normal"`            | Тема уведомления. Возможные значения: `"normal"`, `"info"`, `"success"`, `"warning"`, `danger`, `"utility"`. Если для `theme` установить любое значение, кроме `"normal"`, в заголовок уведомления добавится иконка. _По умолчанию иконка отсутствует_. |
 | isClosable | `boolean`                               |              | `true`                | Конфигурация, управляющая отображением иконки X, которая позволяет пользователю закрыть уведомление.                                                                                                                                                    |
-| actions    | `ToastAction[] \| () => ReactElement`   |              | `undefined`           | Массив [действий](./types.ts#L9), отображаемых после `content`, или коллбек, возвращающий элемент React.                                                                                                                                                |
+| qa         | `string`                                |              | `undefined`           | Значение атрибута `data-qa` корневого элемента уведомления.                                                                                                                                                                                             |
+| actions    | `ToastAction[] \| () => ReactElement`   |              | `undefined`           | Массив [действий](./types.ts#L13), отображаемых после `content`, или коллбек, возвращающий элемент React.                                                                                                                                               |
 | renderIcon | `(toastProps: ToastProps) => ReactNode` |              | `undefined`           | Используется для кастомизации иконки тоста. По умолчанию используется поведение на основе типа.                                                                                                                                                         |
+
+Кнопка закрытия получает атрибут `data-qa` со значением `${qa}-close`. Если `qa` не задан, используется `toast-close`.
 
 Каждое действие (`action`) — это объект со следующими параметрами:
 
@@ -120,6 +123,7 @@ const FoobarWithToaster = withToaster()(FoobarComponent);
 | onClick          | `() => void`                                    | Да           |                       | Обработчик клика по действию.                                        |
 | view             | [`ButtonView`](../Button/README-ru.md#свойства) |              | `outlined`            | Внешний вид действия, соответствует `view` для `<Button/>`.          |
 | removeAfterClick | `boolean`                                       |              | `true`                | Включает или отключает закрытие уведомления после клика по действию. |
+| qa               | `string`                                        |              | `undefined`           | Значение атрибута `data-qa` кнопки действия.                         |
 
 ## API CSS
 

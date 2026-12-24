@@ -9,11 +9,17 @@ $mark: '.#{$original-class}-mark';
 $mark-text: '#{$mark}-text';
 $dot: '.#{$original-class}-dot';
 
-$rail-color: var(--g-color-base-selection);
-$rail-disabled-color: var(--g-color-base-generic-accent-disabled);
+$rail-color: var(--g-slider-rail-color, var(--g-color-base-selection));
+$rail-disabled-color: var(
+    --g-slider-rail-disabled-color,
+    var(--g-color-base-generic-accent-disabled)
+);
 
-$handle-focus-color: var(--g-color-base-selection-hover);
-$handle-focus-error-color: var(--g-color-base-danger-light-hover);
+$handle-focus-color: var(--g-slider-handle-focus-color, var(--g-color-base-selection-hover));
+$handle-focus-error-color: var(
+    --g-slider-handle-focus-error-color,
+    var(--g-color-base-danger-light-hover)
+);
 
 $handle-s-size: 15px;
 $handle-m-size: 18px;
@@ -27,122 +33,52 @@ $rail-xl-size: 6px;
 
 $track-border-radius: 4px;
 
-@mixin input-control($size) {
+@function edge-offset($handle-size) {
+    // Preserve the original whole-pixel insets for odd-sized default handles.
+    $fallback-diameter: math.floor(calc($handle-size / 2)) * 2;
+    @return var(
+        --g-slider-edge-offset,
+        calc(var(--g-slider-handle-size, #{$fallback-diameter}) / 2)
+    );
+}
+
+@mixin input-control($handle-size, $rail-size) {
+    $offset: edge-offset($handle-size);
+
     position: absolute;
     content: '';
-    background-color: #{slider-variables.$slider-color};
-    $width: null;
+    background-color: var(--g-slider-track-color, #{slider-variables.$slider-color});
     border-start-start-radius: $track-border-radius;
     border-end-start-radius: $track-border-radius;
-
-    @if $size == 's' {
-        $width: math.floor(calc($handle-s-size / 2));
-        height: $rail-s-size;
-    }
-    @if $size == 'm' {
-        $width: math.floor(calc($handle-m-size / 2));
-        height: $rail-m-size;
-    }
-    @if $size == 'l' {
-        $width: math.floor(calc($handle-l-size / 2));
-        height: $rail-l-size;
-    }
-    @if $size == 'xl' {
-        $width: math.floor(calc($handle-xl-size / 2));
-        height: $rail-xl-size;
-    }
-
-    width: $width;
-    inset-inline: calc($width * -1);
+    height: var(--g-slider-rail-size, #{$rail-size});
+    width: var(--g-slider-track-paint-width, #{$offset});
+    inset-inline: calc($offset * -1);
 }
 
-@mixin slider-outer-style($size) {
-    @if $size == 's' {
-        $common-padding: calc(($handle-s-size - $rail-s-size) / 2);
-        $bottom-margin: var(--g-text-body-1-line-height);
-        padding: $common-padding 0 $common-padding;
+@mixin slider-outer-style(
+    $default-handle-size,
+    $default-rail-size,
+    $mark-line-height: var(--g-text-body-1-line-height)
+) {
+    $handle-size: var(--g-slider-handle-size, #{$default-handle-size});
+    $rail-size: var(--g-slider-rail-size, #{$default-rail-size});
+    $common-padding: calc(($handle-size - $rail-size) / 2);
 
-        height: calc($common-padding + $rail-s-size + $common-padding);
-        //add left and right offsets for edge position of the handler
-        margin: 0 calc($handle-s-size / 2) $bottom-margin;
-    }
-    @if $size == 'm' {
-        $common-padding: calc(($handle-m-size - $rail-m-size) / 2);
-        $bottom-margin: var(--g-text-body-1-line-height);
-        padding: $common-padding 0 $common-padding;
-
-        height: calc($common-padding + $rail-m-size + $common-padding);
-        //add left and right offsets for edge position of the handler
-        margin: 0 calc($handle-m-size / 2) $bottom-margin;
-    }
-    @if $size == 'l' {
-        $common-padding: calc(($handle-l-size - $rail-l-size) / 2);
-        $bottom-margin: var(--g-text-body-1-line-height);
-        padding: $common-padding 0 $common-padding;
-
-        height: calc($common-padding + $rail-l-size + $common-padding);
-        //add left and right offsets for edge position of the handler
-        margin: 0 calc($handle-l-size / 2) $bottom-margin;
-    }
-    @if $size == 'xl' {
-        $common-padding: calc(($handle-xl-size - $rail-xl-size) / 2);
-        $bottom-margin: var(--g-text-body-2-line-height);
-        padding: $common-padding 0 $common-padding;
-
-        height: calc($common-padding + $rail-xl-size + $common-padding);
-        //add left and right offsets for edge position of the handler
-        margin: 0 calc($handle-xl-size / 2) $bottom-margin;
-    }
+    padding: $common-padding 0;
+    height: $handle-size;
+    margin: 0 calc($handle-size / 2) var(--g-slider-mark-space, #{$mark-line-height});
 }
 
-@mixin dot-style($size) {
-    @if $size == 's' {
-        inset-block-start: calc((($handle-s-size - $rail-s-size) / 2) + 1px);
-        $dot-size: calc($rail-s-size - 2px);
-        height: $dot-size;
-        width: $dot-size;
-    }
-    @if $size == 'm' {
-        inset-block-start: calc((($handle-m-size - $rail-m-size) / 2) + 1px);
-        $dot-size: calc($rail-m-size - 2px);
-        height: $dot-size;
-        width: $dot-size;
-    }
-    @if $size == 'l' {
-        inset-block-start: calc((($handle-l-size - $rail-l-size) / 2) + 1px);
-        $dot-size: calc($rail-l-size - 2px);
-        height: $dot-size;
-        width: $dot-size;
-    }
-    @if $size == 'xl' {
-        inset-block-start: calc((($handle-xl-size - $rail-xl-size) / 2) + 1px);
-        $dot-size: calc($rail-xl-size - 2px);
-        height: $dot-size;
-        width: $dot-size;
-    }
+@mixin dot-style($handle-size, $rail-size) {
+    $diameter: var(--g-slider-dot-size, calc(#{$rail-size} - 2px));
+    inset-block-start: calc((var(--g-slider-handle-size, #{$handle-size}) - $diameter) / 2);
+    height: $diameter;
+    width: $diameter;
 }
 
-@mixin rail-size-style($size) {
-    @if $size == 's' {
-        $offset: math.floor(calc($handle-s-size / 2)) * -1;
-        height: $rail-s-size;
-        inset-inline: $offset;
-    }
-    @if $size == 'm' {
-        $offset: math.floor(calc($handle-m-size / 2)) * -1;
-        height: $rail-m-size;
-        inset-inline: $offset;
-    }
-    @if $size == 'l' {
-        $offset: math.floor(calc($handle-l-size / 2)) * -1;
-        height: $rail-l-size;
-        inset-inline: $offset;
-    }
-    @if $size == 'xl' {
-        $offset: math.floor(calc($handle-xl-size / 2)) * -1;
-        height: $rail-xl-size;
-        inset-inline: $offset;
-    }
+@mixin rail-size-style($handle-size, $rail-size) {
+    height: var(--g-slider-rail-size, #{$rail-size});
+    inset-inline: calc(edge-offset($handle-size) * -1);
 }
 
 #{$block} {
@@ -159,11 +95,11 @@ $track-border-radius: 4px;
 
     &_size {
         &_s {
-            @include slider-outer-style(s);
+            @include slider-outer-style($handle-s-size, $rail-s-size);
 
             #{$mark} {
                 @include mixins.text-body-1;
-                $edge-mark-offset: calc($handle-s-size / -2);
+                $edge-mark-offset: calc(var(--g-slider-handle-size, #{$handle-s-size}) / -2);
 
                 //we override last of type style in the situation when we have only one mark
                 //so we should have this style sequence
@@ -178,16 +114,16 @@ $track-border-radius: 4px;
             }
 
             #{$dot} {
-                @include dot-style(s);
+                @include dot-style($handle-s-size, $rail-s-size);
             }
         }
 
         &_m {
-            @include slider-outer-style(m);
+            @include slider-outer-style($handle-m-size, $rail-m-size);
 
             #{$mark} {
                 @include mixins.text-body-1;
-                $edge-mark-offset: calc($handle-m-size / -2);
+                $edge-mark-offset: calc(var(--g-slider-handle-size, #{$handle-m-size}) / -2);
 
                 &-text:last-of-type {
                     inset-inline-end: $edge-mark-offset;
@@ -200,16 +136,16 @@ $track-border-radius: 4px;
             }
 
             #{$dot} {
-                @include dot-style(m);
+                @include dot-style($handle-m-size, $rail-m-size);
             }
         }
 
         &_l {
-            @include slider-outer-style(l);
+            @include slider-outer-style($handle-l-size, $rail-l-size);
 
             #{$mark} {
                 @include mixins.text-body-1;
-                $edge-mark-offset: calc($handle-l-size / -2);
+                $edge-mark-offset: calc(var(--g-slider-handle-size, #{$handle-l-size}) / -2);
 
                 &-text:last-of-type {
                     inset-inline-end: $edge-mark-offset;
@@ -222,16 +158,20 @@ $track-border-radius: 4px;
             }
 
             #{$dot} {
-                @include dot-style(l);
+                @include dot-style($handle-l-size, $rail-l-size);
             }
         }
 
         &_xl {
-            @include slider-outer-style(xl);
+            @include slider-outer-style(
+                $handle-xl-size,
+                $rail-xl-size,
+                var(--g-text-body-2-line-height)
+            );
 
             #{$mark} {
                 @include mixins.text-body-2;
-                $edge-mark-offset: calc($handle-xl-size / -2);
+                $edge-mark-offset: calc(var(--g-slider-handle-size, #{$handle-xl-size}) / -2);
 
                 &-text:last-of-type {
                     inset-inline-end: $edge-mark-offset;
@@ -244,13 +184,21 @@ $track-border-radius: 4px;
             }
 
             #{$dot} {
-                @include dot-style(xl);
+                @include dot-style($handle-xl-size, $rail-xl-size);
             }
         }
     }
 
     &_no-marks {
         margin-block-end: 0;
+    }
+
+    &__rail,
+    &__track,
+    &__handle,
+    #{$mark-text},
+    #{$dot} {
+        pointer-events: var(--g-slider-part-pointer-events, inherit);
     }
 
     &__rail {
@@ -260,19 +208,19 @@ $track-border-radius: 4px;
 
         &_size {
             &_s {
-                @include rail-size-style(s);
+                @include rail-size-style($handle-s-size, $rail-s-size);
             }
 
             &_m {
-                @include rail-size-style(m);
+                @include rail-size-style($handle-m-size, $rail-m-size);
             }
 
             &_l {
-                @include rail-size-style(l);
+                @include rail-size-style($handle-l-size, $rail-l-size);
             }
 
             &_xl {
-                @include rail-size-style(xl);
+                @include rail-size-style($handle-xl-size, $rail-xl-size);
             }
         }
 
@@ -281,40 +229,46 @@ $track-border-radius: 4px;
         }
 
         &_error {
-            background-color: #{slider-variables.$slider-error-color};
+            background-color: var(
+                --g-slider-rail-error-color,
+                #{slider-variables.$slider-error-color}
+            );
         }
     }
 
     &__track {
         position: absolute;
-        background-color: #{slider-variables.$slider-color};
+        background-color: var(
+            --g-slider-track-body-color,
+            var(--g-slider-track-color, #{slider-variables.$slider-color})
+        );
 
         &_size {
             &_s {
-                height: $rail-s-size;
+                height: var(--g-slider-rail-size, #{$rail-s-size});
                 &::before {
-                    @include input-control(s);
+                    @include input-control($handle-s-size, $rail-s-size);
                 }
             }
 
             &_m {
-                height: $rail-m-size;
+                height: var(--g-slider-rail-size, #{$rail-m-size});
                 &::before {
-                    @include input-control(m);
+                    @include input-control($handle-m-size, $rail-m-size);
                 }
             }
 
             &_l {
-                height: $rail-l-size;
+                height: var(--g-slider-rail-size, #{$rail-l-size});
                 &::before {
-                    @include input-control(l);
+                    @include input-control($handle-l-size, $rail-l-size);
                 }
             }
 
             &_xl {
-                height: $rail-xl-size;
+                height: var(--g-slider-rail-size, #{$rail-xl-size});
                 &::before {
-                    @include input-control(xl);
+                    @include input-control($handle-xl-size, $rail-xl-size);
                 }
             }
         }
@@ -334,9 +288,10 @@ $track-border-radius: 4px;
                 display: none;
             }
         }
+
         &_disabled,
         &_error {
-            visibility: hidden;
+            visibility: var(--g-slider-track-visibility, hidden);
         }
     }
 
@@ -345,35 +300,38 @@ $track-border-radius: 4px;
         z-index: 1;
         cursor: grab;
         touch-action: pan-x;
-        background-color: #{slider-variables.$handle-center-color};
+        background-color: var(
+            --g-slider-handle-background-color,
+            #{slider-variables.$handle-center-color}
+        );
         border-radius: 50%;
         border-style: solid;
-        border-color: #{slider-variables.$slider-color};
+        border-color: var(--g-slider-handle-border-color, #{slider-variables.$slider-color});
         inset-block-start: 0;
 
         &_size {
             &_s {
-                height: $handle-s-size;
-                width: $handle-s-size;
-                border-width: $rail-s-size;
+                height: var(--g-slider-handle-size, #{$handle-s-size});
+                width: var(--g-slider-handle-size, #{$handle-s-size});
+                border-width: var(--g-slider-handle-border-width, #{$rail-s-size});
             }
 
             &_m {
-                height: $handle-m-size;
-                width: $handle-m-size;
-                border-width: $rail-m-size;
+                height: var(--g-slider-handle-size, #{$handle-m-size});
+                width: var(--g-slider-handle-size, #{$handle-m-size});
+                border-width: var(--g-slider-handle-border-width, #{$rail-m-size});
             }
 
             &_l {
-                height: $handle-l-size;
-                width: $handle-l-size;
-                border-width: $rail-l-size;
+                height: var(--g-slider-handle-size, #{$handle-l-size});
+                width: var(--g-slider-handle-size, #{$handle-l-size});
+                border-width: var(--g-slider-handle-border-width, #{$rail-l-size});
             }
 
             &_xl {
-                height: $handle-xl-size;
-                width: $handle-xl-size;
-                border-width: $rail-xl-size;
+                height: var(--g-slider-handle-size, #{$handle-xl-size});
+                width: var(--g-slider-handle-size, #{$handle-xl-size});
+                border-width: var(--g-slider-handle-border-width, #{$rail-xl-size});
             }
         }
 
@@ -388,7 +346,14 @@ $track-border-radius: 4px;
 
         &_disabled {
             cursor: not-allowed;
-            border-color: #{slider-variables.$slider-disabled-color};
+            border-color: var(
+                --g-slider-handle-border-color,
+                #{slider-variables.$slider-disabled-color}
+            );
+            background-color: var(
+                --g-slider-handle-disabled-background-color,
+                #{slider-variables.$handle-center-color}
+            );
 
             &:active,
             &:focus {
@@ -398,7 +363,14 @@ $track-border-radius: 4px;
         }
 
         &_error {
-            border-color: #{slider-variables.$slider-error-color};
+            border-color: var(
+                --g-slider-handle-border-color,
+                #{slider-variables.$slider-error-color}
+            );
+            background-color: var(
+                --g-slider-handle-error-background-color,
+                #{slider-variables.$handle-center-color}
+            );
             &:focus {
                 box-shadow: 0 0 0 3px $handle-focus-error-color;
             }
@@ -408,45 +380,35 @@ $track-border-radius: 4px;
         }
     }
 
-    &__step {
-        position: absolute;
-        width: 100%;
-        background: transparent;
-
-        &_size {
-            &_s {
-                height: $rail-s-size;
-            }
-
-            &_m {
-                height: $rail-m-size;
-            }
-
-            &_l {
-                height: $rail-l-size;
-            }
-
-            &_xl {
-                height: $rail-xl-size;
-            }
-        }
-    }
-
     #{$mark} {
         position: absolute;
         inset-inline-start: 0;
         width: 100%;
         color: var(--g-color-text-secondary);
-        inset-block-end: 0;
+        inset-block-end: var(--g-slider-mark-offset, 0);
     }
 
     #{$mark-text} {
         position: absolute;
         display: inline-block;
+        line-height: var(--g-slider-mark-line-height, inherit);
         text-align: center;
         vertical-align: middle;
         cursor: pointer;
         inset-block-start: 0;
+    }
+
+    &_read-only {
+        touch-action: auto;
+
+        #{$block}__handle {
+            cursor: default;
+            touch-action: auto;
+        }
+
+        #{$mark-text} {
+            cursor: default;
+        }
     }
 
     &_disabled #{$mark-text} {
@@ -456,7 +418,7 @@ $track-border-radius: 4px;
     #{$dot} {
         position: absolute;
         border-radius: 50%;
-        background-color: #{slider-variables.$slider-color};
+        background-color: var(--g-slider-dot-color, #{slider-variables.$slider-color});
 
         &:first-of-type,
         &:last-of-type {

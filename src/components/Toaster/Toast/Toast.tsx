@@ -110,7 +110,7 @@ export const Toast = React.forwardRef<HTMLDivElement, ToastUnitedProps>(function
         renderIcon,
         autoHiding: timeoutProp = DEFAULT_TIMEOUT,
         isClosable = true,
-        closeButtonQa = ToastQa.CLOSE_BUTTON,
+        qa,
         mobile = false,
         onClose,
         removeCallback,
@@ -133,12 +133,19 @@ export const Toast = React.forwardRef<HTMLDivElement, ToastUnitedProps>(function
 
     const hasTitle = Boolean(title);
     const hasContent = Boolean(content);
+    const closeButtonQa = qa ? `${qa}-close` : undefined;
 
     const {t} = i18n.useTranslation();
 
     const icon = renderIcon ? renderIcon(props) : renderIconByType({theme});
     return (
-        <div ref={ref} className={b(mods, className)} {...closeOnTimeoutProps} data-toast>
+        <div
+            ref={ref}
+            className={b(mods, className)}
+            {...closeOnTimeoutProps}
+            data-toast
+            data-qa={qa}
+        >
             {icon && <div className={b('icon-container')}>{icon}</div>}
             <div className={b('container')}>
                 {hasTitle && <h3 className={b('title')}>{title}</h3>}
@@ -149,7 +156,7 @@ export const Toast = React.forwardRef<HTMLDivElement, ToastUnitedProps>(function
                         className={b('btn-close')}
                         onClick={handleClose}
                         aria-label={t('label_close-button')}
-                        qa={closeButtonQa}
+                        qa={closeButtonQa ?? ToastQa.CLOSE_BUTTON}
                     >
                         <Icon data={Xmark} />
                     </Button>

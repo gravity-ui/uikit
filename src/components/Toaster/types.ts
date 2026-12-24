@@ -17,7 +17,7 @@ export type ToastAction = QAProps & {
     removeAfterClick?: boolean;
 };
 
-export type ToastProps = {
+export type ToastProps = QAProps & {
     name: string;
     title?: string;
     className?: string;
@@ -25,7 +25,6 @@ export type ToastProps = {
     content?: React.ReactNode;
     theme?: ToastTheme;
     isClosable?: boolean;
-    closeButtonQa?: string;
     actions?: (() => React.ReactElement) | ToastAction[];
 
     onClose?: () => void;

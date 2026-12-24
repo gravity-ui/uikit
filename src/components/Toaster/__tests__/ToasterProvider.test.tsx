@@ -58,16 +58,28 @@ describe('api.add', () => {
         );
     });
 
-    it('should use a custom QA selector for the close button', () => {
+    it('should use the default close button selector when qa is omitted', () => {
         setup();
 
         act(() => {
-            toasterInstance.add({...toastProps, closeButtonQa: 'dismiss-toast'});
+            toasterInstance.add(toastProps);
         });
 
-        const toast = within(getToast());
-        expect(toast.getByTestId('dismiss-toast')).toHaveAccessibleName('Close');
-        expect(toast.queryByTestId(ToastQa.CLOSE_BUTTON)).not.toBeInTheDocument();
+        const toast = getToast();
+        expect(toast).not.toHaveAttribute('data-qa');
+        expect(within(toast).getByTestId('toast-close')).toHaveAccessibleName('Close');
+    });
+
+    it('should apply qa to the toast and derive the close button selector from it', () => {
+        setup();
+
+        act(() => {
+            toasterInstance.add({...toastProps, qa: 'upload'});
+        });
+
+        const toast = screen.getByTestId('upload');
+        expect(toast).toHaveAttribute('data-toast');
+        expect(within(toast).getByTestId('upload-close')).toHaveAccessibleName('Close');
     });
 
     it('should forward each action QA selector to its own button', () => {
@@ -79,6 +91,7 @@ describe('api.add', () => {
         act(() => {
             toasterInstance.add({
                 ...toastProps,
+                qa: 'changes',
                 actions: [
                     {label: 'Apply', qa: 'apply', onClick: onApply, removeAfterClick: false},
                     {label: 'Undo', qa: 'undo', onClick: onUndo},
@@ -86,7 +99,7 @@ describe('api.add', () => {
             });
         });
 
-        const toast = within(getToast());
+        const toast = within(screen.getByTestId('changes'));
         fireEvent.click(toast.getByTestId('apply'));
         expect(onApply).toHaveBeenCalledTimes(1);
         expect(toasterInstance.has(toastProps.name)).toBe(true);

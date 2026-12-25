@@ -30,7 +30,7 @@ const controlDefaults = {NumberInput: undefined, TextInput: undefined, Slider: u
 const inputUpdateKeys = ['ArrowUp', 'ArrowDown', 'Home', 'End'];
 
 interface SliderInputInteraction {
-    source: 'input' | 'slider';
+    source: 'input' | 'slider' | 'reset';
     startValue: number;
     lastValue: number;
     pendingValue?: number;
@@ -225,8 +225,7 @@ export const SliderInput = React.forwardRef<HTMLDivElement, SliderInputProps>(
             if (completion) {
                 setCompletion(null);
                 if (
-                    !disabled &&
-                    !readOnly &&
+                    (completion.source === 'reset' || (!disabled && !readOnly)) &&
                     !domainChanged &&
                     completion.lastValue === committedValue &&
                     completion.startValue !== committedValue
@@ -302,13 +301,14 @@ export const SliderInput = React.forwardRef<HTMLDivElement, SliderInputProps>(
         const resetRef = useFormResetHandler({
             initialValue: committedValue,
             onReset(initialValue) {
+                const startValue = interactionRef.current?.startValue ?? committedValue;
+                const next = alignSliderInputValue(initialValue, domain);
                 interactionRef.current = null;
                 setDraft(undefined);
-                setCompletion(null);
-                const next = alignSliderInputValue(initialValue, domain);
                 if (next !== committedValue) {
                     publish(next);
                 }
+                setCompletion({source: 'reset', startValue, lastValue: next});
             },
         });
 

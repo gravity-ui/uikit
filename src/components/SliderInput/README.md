@@ -158,7 +158,9 @@ Set `name` to submit one accepted value, including in read-only mode or when `mi
 
 `Enter` confirms the edit before submission. Calling `requestSubmit()` inside `onUpdate` or `onChange` can submit the previous value before React updates the form.
 
-A form reset restores the initial value within the current constraints. It triggers `onUpdate` only if the value changes and never triggers `onUpdateComplete`.
+A form reset restores the initial value within the current constraints, even for `readOnly` and `disabled` controls. If that value differs from the current one, `onUpdate` receives it.
+
+`onUpdateComplete` fires once if the reset value is accepted and differs from the value at the start of the edit. If no edit is in progress, the comparison uses the value just before the reset.
 
 ```tsx
 <form>
@@ -198,7 +200,7 @@ A form reset restores the initial value within the current constraints. It trigg
 | onKeyDown        | Fires on a key press in the field                                                             |    `(e: KeyboardEvent) => void`    |                 |
 | onKeyUp          | Fires on a key release in the field                                                           |    `(e: KeyboardEvent) => void`    |                 |
 | onUpdate         | Fires when the user types or selects a new allowed value                                      |     `(value: number) => void`      |                 |
-| onUpdateComplete | Fires when an edit ends with a changed value                                                  |     `(value: number) => void`      |                 |
+| onUpdateComplete | Fires when an edit or a form reset changes the accepted value                                 |     `(value: number) => void`      |                 |
 | pin              | Border style of the field                                                                     |     `NumberInputProps['pin']`      | `"round-round"` |
 | placeholder      | Text shown when the field is empty                                                            |              `string`              |                 |
 | qa               | `data-qa` HTML attribute, used for testing                                                    |              `string`              |                 |

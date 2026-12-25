@@ -800,24 +800,74 @@ describe('SliderInput', () => {
         expect(new FormData(form).get('amount')).toBe('35');
     });
 
-    it('submits the controlled value when the parent rejects a native reset', async () => {
+    it.each([
+        {response: 'accepts', result: 35, completed: [[35]]},
+        {response: 'rejects', result: 40, completed: []},
+        {response: 'replaces', result: 45, completed: []},
+    ])('handles a reset when the parent $response the value', async ({result, completed}) => {
         const onUpdate = jest.fn();
+        const onUpdateComplete = jest.fn((value: number) => {
+            expect(getSlider()).toHaveAttribute('aria-valuenow', String(value));
+        });
         const form = (value: number) => (
             <form aria-label="Amount">
-                <SliderInput name="amount" value={value} onUpdate={onUpdate} />
+                <SliderInput
+                    name="amount"
+                    value={value}
+                    onUpdate={onUpdate}
+                    onUpdateComplete={onUpdateComplete}
+                />
                 <button type="reset">Reset</button>
             </form>
         );
         const {rerender} = render(form(35));
         rerender(form(40));
+        onUpdate.mockImplementation(() => rerender(form(result)));
 
         await userEvent.click(screen.getByRole('button', {name: 'Reset'}));
 
         expect(onUpdate.mock.calls).toEqual([[35]]);
-        expect(getInput()).toHaveValue('40');
-        expect(getSlider()).toHaveAttribute('aria-valuenow', '40');
-        expect(new FormData(screen.getByRole<HTMLFormElement>('form')).get('amount')).toBe('40');
+        expect(onUpdateComplete.mock.calls).toEqual(completed);
+        expect(getInput()).toHaveValue(String(result));
+        expect(getSlider()).toHaveAttribute('aria-valuenow', String(result));
+        const formData = new FormData(screen.getByRole<HTMLFormElement>('form'));
+        expect(formData.get('amount')).toBe(String(result));
     });
+
+    it.each(['readOnly', 'disabled'] as const)(
+        'reports a changed reset value once while %s',
+        (mode) => {
+            const onUpdate = jest.fn();
+            const onUpdateComplete = jest.fn();
+            const field = (locked: boolean) => (
+                <form aria-label="Amount">
+                    <SliderInput
+                        name="amount"
+                        defaultValue={35}
+                        readOnly={locked && mode === 'readOnly'}
+                        disabled={locked && mode === 'disabled'}
+                        onUpdate={onUpdate}
+                        onUpdateComplete={onUpdateComplete}
+                    />
+                </form>
+            );
+            const {rerender} = render(field(false));
+            fireEvent.change(getInput(), {target: {value: '40'}});
+            fireEvent.blur(getInput());
+            rerender(field(true));
+
+            const form = screen.getByRole<HTMLFormElement>('form');
+            fireEvent.reset(form);
+            expect(getInput()).toHaveValue('35');
+            expect(getSlider()).toHaveAttribute('aria-valuenow', '35');
+            expect(new FormData(form).getAll('amount')).toEqual(mode === 'readOnly' ? ['35'] : []);
+            expect(onUpdateComplete.mock.calls).toEqual([[40], [35]]);
+
+            fireEvent.reset(form);
+            expect(onUpdate.mock.calls).toEqual([[40], [35]]);
+            expect(onUpdateComplete.mock.calls).toEqual([[40], [35]]);
+        },
+    );
 
     it('restores the visible draft on native form reset', async () => {
         const handleUpdate = jest.fn();
@@ -888,10 +938,11 @@ describe('SliderInput', () => {
         expect(getSlider()).toHaveAttribute('aria-valuenow', '60');
 
         fireEvent.change(getInput(), {target: {value: '30'}});
+        fireEvent.blur(getInput());
         await userEvent.click(screen.getByRole('button', {name: 'Reset'}));
 
         expect(handleUpdate.mock.calls).toEqual([[30], [60]]);
-        expect(handleUpdateComplete).not.toHaveBeenCalled();
+        expect(handleUpdateComplete.mock.calls).toEqual([[30], [60]]);
         expect(getInput()).toHaveValue('60');
     });
 

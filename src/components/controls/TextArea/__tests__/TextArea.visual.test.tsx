@@ -132,6 +132,35 @@ test.describe('TextArea', {tag: '@TextArea'}, () => {
             .toBe(true);
     });
 
+    test('resizes wrapped text and placeholders without ResizeObserver errors', async ({
+        mount,
+        page,
+    }) => {
+        const text = 'Please enter a long message here';
+        const container = await mount(<TextArea placeholder={text} />, {width: 394});
+        const textarea = page.getByRole('textbox');
+        const getHeight = () => textarea.evaluate((element) => element.clientHeight);
+        const initialHeight = await getHeight();
+
+        await container.evaluate((element) => {
+            window.addEventListener('error', ({message}) => {
+                if (message.includes('ResizeObserver loop')) {
+                    element.setAttribute('data-resize-error', message);
+                }
+            });
+        });
+
+        for (const value of ['', text]) {
+            await textarea.fill(value);
+            await container.evaluate((element) => element.style.setProperty('width', '120px'));
+            await test.expect.poll(getHeight).toBeGreaterThan(initialHeight);
+            await container.evaluate((element) => element.style.setProperty('width', '394px'));
+            await test.expect.poll(getHeight).toBe(initialHeight);
+        }
+
+        test.expect(await container.getAttribute('data-resize-error')).toBeNull();
+    });
+
     test('keeps empty minRows height without a placeholder', async ({mount, page}) => {
         await mount(
             <div>

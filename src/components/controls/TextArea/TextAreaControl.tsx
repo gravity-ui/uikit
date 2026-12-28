@@ -107,13 +107,21 @@ export function TextAreaControl(props: Props) {
         }
     }, [rows, maxRows, minRows, inputValue, placeholder, textareaRows]);
 
+    const resizeFrame = React.useRef(0);
+    const handleResize = React.useCallback(() => {
+        // Changing the observed height during notification can trigger a ResizeObserver loop.
+        cancelAnimationFrame(resizeFrame.current);
+        resizeFrame.current = requestAnimationFrame(resizeHeight);
+    }, [resizeHeight]);
+
     useResizeObserver({
         ref: shouldAutoResize ? innerControlRef : undefined,
-        onResize: resizeHeight,
+        onResize: handleResize,
     });
 
     React.useEffect(() => {
         resizeHeight();
+        return () => cancelAnimationFrame(resizeFrame.current);
     }, [resizeHeight, size, value]);
 
     return (

@@ -1,1 +1,0 @@
-export {RgbInputs} from './RgbInputs';

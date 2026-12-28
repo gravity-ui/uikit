@@ -6,6 +6,7 @@ import type {Meta, StoryObj} from '@storybook/react-webpack5';
 import {toaster} from '../../../toaster-singleton';
 import type {ButtonView} from '../../Button';
 import {BUTTON_VIEWS} from '../../Button/constants';
+import {Text} from '../../Text';
 import {ToasterProvider} from '../Provider/ToasterProvider';
 import {Toast} from '../Toast/Toast';
 import {ToasterComponent} from '../ToasterComponent/ToasterComponent';
@@ -69,11 +70,12 @@ export default {
     ],
 } as Meta<typeof Toast>;
 
-type Story = StoryObj<
+type DemoStory = StoryObj<
     React.ComponentProps<typeof Toast> & React.ComponentProps<typeof ToasterDemo>
 >;
+type ToastStory = StoryObj<typeof Toast>;
 
-export const Default: Story = {
+export const Default: DemoStory = {
     args: {
         setTitle: true,
         showCloseIcon: true,
@@ -89,6 +91,7 @@ export const Default: Story = {
         theme: disabledControl,
         isClosable: disabledControl,
         actions: disabledControl,
+        renderFooter: disabledControl,
         removeCallback: disabledControl,
         createSameName: booleanControl('Same name'),
         showCloseIcon: booleanControl('Show close icon'),
@@ -100,7 +103,7 @@ export const Default: Story = {
         action1View: viewSelect('Action 1 view'),
         action2View: viewSelect('Action 2 view'),
     },
-    render: (props) => <ToasterDemo {...props} />,
+    render: (props: React.ComponentProps<typeof ToasterDemo>) => <ToasterDemo {...props} />,
 };
 
 function getAction(): ToastAction {
@@ -112,7 +115,7 @@ function getAction(): ToastAction {
     };
 }
 
-export const ToastPlayground: Story = {
+export const ToastPlayground: ToastStory = {
     name: 'Toast (Playground)',
     args: {
         mobile: false,
@@ -127,6 +130,7 @@ export const ToastPlayground: Story = {
         name: disabledControl,
         addedAt: disabledControl,
         renderIcon: disabledControl,
+        renderFooter: disabledControl,
         removeCallback: disabledControl,
     },
     render: (args, context) => {
@@ -148,5 +152,37 @@ export const ToastPlayground: Story = {
                 hasPortal={context.globals.screenshotTests !== true}
             />
         );
+    },
+};
+
+export const WithFooter: ToastStory = {
+    ...ToastPlayground,
+    name: 'Toast with a footer',
+    args: {
+        mobile: false,
+        autoHiding: false,
+        title: 'Notification settings saved',
+        content: 'Your email preferences have been updated.',
+        theme: 'success',
+        isClosable: true,
+        renderFooter: ({renderActions}) => (
+            <React.Fragment>
+                {renderActions([
+                    {label: 'View settings', onClick: () => {}, removeAfterClick: false},
+                ])}
+                <Text
+                    as="div"
+                    variant="body-2"
+                    color="complementary"
+                    style={{
+                        borderBlockStart: '1px solid var(--g-color-line-generic)',
+                        marginBlockStart: 'var(--g-spacing-3)',
+                        paddingBlockStart: 'var(--g-spacing-2)',
+                    }}
+                >
+                    Changes apply to new notifications only.
+                </Text>
+            </React.Fragment>
+        ),
     },
 };

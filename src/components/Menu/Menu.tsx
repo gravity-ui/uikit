@@ -141,6 +141,13 @@ export function Menu(rawProps: MenuProps) {
         [setIsOpen],
     );
     const [activeIndex, setActiveIndex] = React.useState<number | null>(null);
+    // Inline mode: the item that keyboard navigation starts from. Unlike `activeIndex`,
+    // it is not cleared when the pointer leaves an item, because focus stays on that item.
+    const [navigationIndex, setNavigationIndex] = React.useState(0);
+    const handleInlineNavigate = React.useCallback((index: number) => {
+        setActiveIndex(index);
+        setNavigationIndex(index);
+    }, []);
 
     const isRTL = useDirection() === 'rtl';
 
@@ -276,6 +283,7 @@ export function Menu(rawProps: MenuProps) {
                 ) {
                     element.focus();
                     setActiveIndex(index);
+                    setNavigationIndex(index);
                 } else {
                     setActiveIndex(null);
                 }
@@ -351,8 +359,8 @@ export function Menu(rawProps: MenuProps) {
                     orientation="vertical"
                     loop={false}
                     rtl={isRTL}
-                    activeIndex={activeIndex ?? undefined}
-                    onNavigate={setActiveIndex}
+                    activeIndex={navigationIndex}
+                    onNavigate={handleInlineNavigate}
                     onKeyDown={handleInlineKeyDown}
                 >
                     {preparedChildren}

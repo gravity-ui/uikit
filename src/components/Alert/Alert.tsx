@@ -34,6 +34,7 @@ function AlertComponent(rawProps: AlertProps, ref: React.ForwardedRef<HTMLDivEle
         size = 'm',
         layout = 'vertical',
         actionsLayout = layout === 'vertical' ? 'horizontal' : 'vertical',
+        title,
         message,
         className,
         corners,
@@ -50,31 +51,33 @@ function AlertComponent(rawProps: AlertProps, ref: React.ForwardedRef<HTMLDivEle
 
     const {t} = i18n.useTranslation();
 
+    const hasTitle =
+        title !== null && title !== undefined && (typeof title !== 'string' || title.trim() !== '');
+    const hasStringTitle = hasTitle && typeof title === 'string';
+    const iconWrapperClassName = bAlert('icon-wrapper', {
+        align,
+        'with-title': hasStringTitle,
+    });
+
     const content = (
         <React.Fragment>
-            {typeof props.icon === 'undefined' ? (
+            {props.icon === undefined ? (
                 <Alert.Icon
                     theme={theme}
                     view={view}
-                    align={align}
+                    className={iconWrapperClassName}
                     size={alertSizeToIconSize(size)}
                 />
             ) : (
                 props.icon && ( // ability to pass `null` as `icon` prop value
-                    <div className={bAlert('icon-wrapper', {align})}>{props.icon}</div>
+                    <div className={iconWrapperClassName}>{props.icon}</div>
                 )
             )}
             <div className={bAlert('main', {layout})}>
                 <div className={bAlert('content')}>
-                    {typeof props.title === 'string' ? (
-                        <Alert.Title text={props.title} />
-                    ) : (
-                        props.title
-                    )}
+                    {hasStringTitle ? <Alert.Title text={title} /> : props.title}
                     {message ? (
-                        <div
-                            className={bAlert('message', {'with-top-margin': Boolean(props.title)})}
-                        >
+                        <div className={bAlert('message', {'with-top-margin': hasTitle})}>
                             {message}
                         </div>
                     ) : null}

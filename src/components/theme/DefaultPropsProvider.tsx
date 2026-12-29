@@ -48,6 +48,7 @@ import type {SelectProps} from '../Select';
 import type {SheetProps} from '../Sheet';
 import type {SkeletonProps} from '../Skeleton';
 import type {SliderProps} from '../Slider';
+import type {SliderInputProps} from '../SliderInput';
 import type {SpinProps} from '../Spin';
 import type {StepperProps} from '../Stepper';
 import type {SwitchProps} from '../Switch';
@@ -114,6 +115,7 @@ export interface DefaultPropsMap {
     Sheet?: Partial<SheetProps>;
     Skeleton?: Partial<SkeletonProps>;
     Slider?: Partial<SliderProps<any>>;
+    SliderInput?: Partial<SliderInputProps>;
     Spin?: Partial<SpinProps>;
     Stepper?: Partial<StepperProps>;
     Switch?: Partial<SwitchProps>;

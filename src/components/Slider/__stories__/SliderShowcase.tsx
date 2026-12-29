@@ -47,6 +47,10 @@ export const SliderShowcase = () => {
                 <ShowcaseBlock title="Range disabled" disabled defaultValue={[20, 40]} />
             </div>
             <div className={blockCn}>
+                <ShowcaseBlock title="Read-only" readOnly defaultValue={20} />
+                <ShowcaseBlock title="Read-only range" readOnly defaultValue={[20, 40]} />
+            </div>
+            <div className={blockCn}>
                 <ShowcaseBlock
                     title="error"
                     errorMessage="Error description"

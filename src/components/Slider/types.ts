@@ -36,6 +36,8 @@ export type SliderProps<ValueType = number | [number, number]> = {
     tooltipFormat?: FormatterType;
     /** Indicates that the user cannot interact with the control */
     disabled?: boolean;
+    /** Keeps the handles focusable but prevents the user from changing the value */
+    readOnly?: boolean;
     /** Text of an error to show */
     errorMessage?: string;
     /** Describes the validation state */
@@ -62,6 +64,7 @@ export type SliderProps<ValueType = number | [number, number]> = {
     apiRef?: React.Ref<BaseSliderRefType>;
     'aria-label'?: string | [string, string];
     'aria-labelledby'?: string | [string, string];
+    'aria-describedby'?: string | [string, string];
     id?: string;
     /** Name attribute of the hidden input element. */
     name?: string;
@@ -82,6 +85,7 @@ export type StateModifiers = {
     size: SliderSize;
     error: boolean;
     disabled: boolean;
+    'read-only': boolean;
     rtl: boolean;
     'tooltip-display': SliderProps['tooltipDisplay'];
     inverted: boolean;

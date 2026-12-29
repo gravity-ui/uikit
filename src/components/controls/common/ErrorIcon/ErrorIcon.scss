@@ -1,0 +1,34 @@
+@use '../../../../../styles/mixins';
+@use '../../../variables';
+
+$block: '.#{variables.$ns}control-error-icon';
+
+// Component classes control the geometry regardless of stylesheet order.
+:where(#{$block}) {
+    @include mixins.button-reset();
+
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    box-sizing: content-box;
+    line-height: 0;
+    vertical-align: top;
+    color: var(--g-color-text-danger);
+    border-radius: var(--g-focus-border-radius);
+}
+
+#{$block} {
+    &:focus-visible {
+        @include mixins.focus-outline();
+
+        outline-offset: -2px;
+    }
+
+    &__popover {
+        max-width: 300px;
+    }
+
+    &__content {
+        padding: var(--g-spacing-5) var(--g-spacing-4);
+    }
+}

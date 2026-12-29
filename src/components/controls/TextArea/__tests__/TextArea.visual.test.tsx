@@ -1,7 +1,9 @@
 import {createSmokeScenarios} from '@gravity-ui/playwright-tools/component-tests';
+import {expect} from '@playwright/experimental-ct-react';
 
 import {test} from '~playwright/core';
 
+import {CONTROL_ERROR_ICON_QA} from '../../utils';
 import type {TextAreaProps} from '../TextArea';
 import {TextArea} from '../TextArea';
 
@@ -19,6 +21,7 @@ import {
     valueCases,
     viewCases,
 } from './cases';
+import {expectEndPaddingAndSeparation} from './utilsPlaywright';
 
 test.describe('TextArea', {tag: '@TextArea'}, () => {
     const defaultProps: TextAreaProps = {
@@ -165,4 +168,160 @@ test.describe('TextArea', {tag: '@TextArea'}, () => {
 
         await test.expect(textarea).toHaveAttribute('rows', '3');
     });
+
+    test(
+        'smoke inside error placement tooltip',
+        {tag: ['@smoke']},
+        async ({mount, page, expectScreenshot}) => {
+            const props: TextAreaProps = {
+                ...defaultProps,
+                value: 'Text',
+                validationState: 'invalid',
+                errorMessage: 'Test error message',
+                errorPlacement: 'inside',
+            };
+
+            const root = await mount(
+                <div style={{width: 250}}>
+                    <TextArea {...props} />
+                </div>,
+                {
+                    width: 500,
+                },
+            );
+
+            await root.getByTestId(CONTROL_ERROR_ICON_QA).hover();
+
+            const popup = page.locator('.g-popup');
+            await expect(popup).toBeVisible();
+            await expect(popup).toContainText('Test error message');
+
+            await expectScreenshot({
+                themes: ['light'],
+            });
+        },
+    );
+
+    test(
+        'smoke inside error placement with clear and sizes/views',
+        {tag: ['@smoke']},
+        async ({mount, expectScreenshot}) => {
+            const smokeScenarios = createSmokeScenarios(
+                {
+                    ...defaultProps,
+                    value: 'Text',
+                    validationState: 'invalid',
+                    errorMessage: 'Test error message',
+                    errorPlacement: 'inside',
+                    hasClear: true,
+                } as const,
+                {
+                    size: sizeCases,
+                    view: viewCases,
+                },
+            );
+
+            const root = await mount(
+                <div>
+                    {smokeScenarios.map(([title, props]) => (
+                        <div key={title}>
+                            <h4>{title}</h4>
+                            <div>
+                                <TextArea {...props} />
+                            </div>
+                        </div>
+                    ))}
+                </div>,
+            );
+
+            for (const textArea of await root.locator('.g-text-area').all()) {
+                await expectEndPaddingAndSeparation(textArea);
+            }
+
+            await expectScreenshot({
+                themes: ['light'],
+            });
+        },
+    );
+
+    test('clear view reserves space for clear button and inside error', async ({
+        mount,
+        expectScreenshot,
+    }) => {
+        const value = 'A long value that should wrap before the controls at the end of the line';
+        const root = await mount(
+            <div data-qa="clear-layout-cases" style={{display: 'grid', gap: 16, width: 260}}>
+                <TextArea view="clear" rows={3} value={value} hasClear />
+                <TextArea
+                    view="clear"
+                    rows={3}
+                    value={value}
+                    hasClear
+                    validationState="invalid"
+                    errorMessage="Test error message"
+                    errorPlacement="inside"
+                />
+                <div dir="rtl">
+                    <TextArea
+                        view="clear"
+                        rows={3}
+                        value={value}
+                        hasClear
+                        validationState="invalid"
+                        errorMessage="Test error message"
+                        errorPlacement="inside"
+                    />
+                </div>
+            </div>,
+        );
+
+        for (const textArea of await root.locator('.g-text-area').all()) {
+            await expectEndPaddingAndSeparation(textArea);
+        }
+
+        await expectScreenshot({
+            locator: root.locator('[data-qa="clear-layout-cases"]'),
+            themes: ['light'],
+        });
+    });
+
+    test(
+        'smoke inside error placement with clear and scrollbar',
+        {tag: ['@smoke']},
+        async ({mount, expectScreenshot}) => {
+            const value = Array.from({length: 6}, (_, index) => `Line ${index + 1}`).join('\n');
+            const root = await mount(
+                <div style={{width: 250}}>
+                    {(['s', 'm', 'l', 'xl'] as const).map((size) => (
+                        <div key={size}>
+                            <h4>{size}</h4>
+                            <TextArea
+                                size={size}
+                                rows={2}
+                                value={value}
+                                hasClear
+                                validationState="invalid"
+                                errorMessage="Test error message"
+                                errorPlacement="inside"
+                            />
+                        </div>
+                    ))}
+                </div>,
+            );
+
+            for (const textArea of await root.locator('.g-text-area').all()) {
+                const control = textArea.locator('textarea');
+                await expect
+                    .poll(() =>
+                        control.evaluate((element) => element.scrollHeight > element.clientHeight),
+                    )
+                    .toBe(true);
+                await expect(textArea).toHaveClass(/g-text-area_has-scrollbar/);
+
+                await expectEndPaddingAndSeparation(textArea);
+            }
+
+            await expectScreenshot({themes: ['light']});
+        },
+    );
 });

@@ -137,19 +137,9 @@ $block: '.#{variables.$ns}text-input';
     }
 
     &__error-icon {
-        box-sizing: content-box;
-        color: var(--g-color-text-danger);
         padding-block: var(--_--error-icon-padding-block);
         padding-inline: var(--_--error-icon-padding-inline-start)
             var(--_--error-icon-padding-inline-end);
-    }
-
-    &__error-popover {
-        max-width: 300px;
-    }
-
-    &__error-popover-content {
-        padding: var(--g-spacing-5) var(--g-spacing-4);
     }
 
     &__additional-content {

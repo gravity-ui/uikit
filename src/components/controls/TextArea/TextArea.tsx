@@ -2,11 +2,18 @@
 
 import * as React from 'react';
 
-import {useControlledState, useForkRef, useUniqId} from '../../../hooks';
+import {
+    useControlledState,
+    useForkRef,
+    useLayoutEffect,
+    useResizeObserver,
+    useUniqId,
+} from '../../../hooks';
 import {useFormResetHandler} from '../../../hooks/private';
 import {useDefaultProps} from '../../theme/useDefaultProps';
+import type {CSSProperties} from '../../types';
 import {block} from '../../utils/cn';
-import {ClearButton, mapTextInputSizeToButtonSize} from '../common';
+import {ClearButton, ErrorIcon, getErrorIconSize, mapTextInputSizeToButtonSize} from '../common';
 import {OuterAdditionalContent} from '../common/OuterAdditionalContent/OuterAdditionalContent';
 import type {
     BaseInputControlProps,
@@ -53,6 +60,7 @@ export const TextArea: React.ForwardRefExoticComponent<
         readOnly,
         hasClear = false,
         errorMessage,
+        errorPlacement = 'outside',
         validationState,
         autoComplete,
         id: idProp,
@@ -67,14 +75,18 @@ export const TextArea: React.ForwardRefExoticComponent<
     } = props;
 
     const [inputValue, setInputValue] = useControlledState(value, defaultValue ?? '', onUpdate);
-    const innerControlRef = React.useRef<HTMLTextAreaElement | HTMLInputElement>(null);
+    const innerControlRef = React.useRef<HTMLTextAreaElement>(null);
     const fieldRef = useFormResetHandler({initialValue: inputValue, onReset: setInputValue});
     const handleRef = useForkRef(props.controlRef, innerControlRef, fieldRef);
     const [hasVerticalScrollbar, setHasVerticalScrollbar] = React.useState(false);
+    const [scrollbarWidth, setScrollbarWidth] = React.useState(0);
     const state = getInputControlState(validationState);
     const innerId = useUniqId();
 
-    const isErrorMsgVisible = validationState === 'invalid' && Boolean(errorMessage);
+    const isErrorMsgVisible =
+        validationState === 'invalid' && Boolean(errorMessage) && errorPlacement === 'outside';
+    const isErrorIconVisible =
+        validationState === 'invalid' && Boolean(errorMessage) && errorPlacement === 'inside';
     const isClearControlVisible = Boolean(hasClear && !disabled && !readOnly && inputValue);
     const id = idProp || innerId;
 
@@ -126,30 +138,50 @@ export const TextArea: React.ForwardRefExoticComponent<
         setInputValue('');
     };
 
-    React.useEffect(() => {
-        if (!isClearControlVisible) {
-            if (hasVerticalScrollbar) {
-                setHasVerticalScrollbar(false);
-            }
-
+    const updateScrollbar = React.useCallback(() => {
+        if (!isClearControlVisible && !isErrorIconVisible) {
+            setHasVerticalScrollbar(false);
+            setScrollbarWidth(0);
             return;
         }
 
         const control = innerControlRef.current;
 
         if (control) {
-            const currHasVerticalScrollbar = control.scrollHeight > control.clientHeight;
+            const computed = getComputedStyle(control);
+            const borderWidth =
+                (parseFloat(computed.borderLeftWidth) || 0) +
+                (parseFloat(computed.borderRightWidth) || 0);
 
-            if (hasVerticalScrollbar !== currHasVerticalScrollbar) {
-                setHasVerticalScrollbar(currHasVerticalScrollbar);
-            }
+            setHasVerticalScrollbar(control.scrollHeight > control.clientHeight);
+            setScrollbarWidth(Math.max(0, control.offsetWidth - control.clientWidth - borderWidth));
         }
-    }, [inputValue, isClearControlVisible, hasVerticalScrollbar]);
+    }, [isClearControlVisible, isErrorIconVisible]);
+
+    useLayoutEffect(updateScrollbar, [
+        updateScrollbar,
+        inputValue,
+        size,
+        view,
+        props.rows,
+        props.minRows,
+        props.maxRows,
+    ]);
+    useResizeObserver({
+        ref: isClearControlVisible || isErrorIconVisible ? innerControlRef : undefined,
+        onResize: updateScrollbar,
+    });
+
+    const rootStyle: CSSProperties = {
+        ...style,
+        '--_--scrollbar-width': `${scrollbarWidth}px`,
+        '--_--error-icon-size': `${getErrorIconSize(size)}px`,
+    };
 
     return (
         <span
             ref={ref}
-            style={style}
+            style={rootStyle}
             className={b(
                 {
                     view,
@@ -158,7 +190,8 @@ export const TextArea: React.ForwardRefExoticComponent<
                     state,
                     pin: view === 'clear' ? undefined : pin,
                     'has-clear': isClearControlVisible,
-                    'has-scrollbar': isClearControlVisible && hasVerticalScrollbar,
+                    'has-error-icon': isErrorIconVisible,
+                    'has-scrollbar': hasVerticalScrollbar,
                 },
                 className,
             )}
@@ -177,6 +210,11 @@ export const TextArea: React.ForwardRefExoticComponent<
                         size={mapTextInputSizeToButtonSize(size)}
                         onClick={handleClear}
                     />
+                )}
+                {isErrorIconVisible && (
+                    <span className={b('error-icon-wrap')}>
+                        <ErrorIcon size={size} message={errorMessage} className={b('error-icon')} />
+                    </span>
                 )}
             </span>
             <OuterAdditionalContent

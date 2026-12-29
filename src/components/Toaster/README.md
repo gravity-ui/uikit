@@ -136,7 +136,7 @@ Every `action` is an object with following parameters:
 
 ## Footer
 
-Pass an array of actions as `renderFooter` to display the standard buttons below the toast content.
+Pass an array of [actions](./types.ts#L12) as `renderFooter` to display the standard buttons below the toast content.
 
 ```tsx
 toaster.add({

@@ -114,13 +114,6 @@ export const Slider = React.forwardRef(function Slider(
               }
             : undefined;
 
-    const handleReadOnlyMouseDown = (event: React.MouseEvent<HTMLDivElement>) => {
-        event.stopPropagation();
-        if (event.target instanceof Element && !event.target.closest('[role="slider"]')) {
-            event.preventDefault();
-        }
-    };
-
     const handleRender = (
         originHandle: HandleWithTooltipProps['originHandle'],
         originHandleProps: HandleWithTooltipProps['originHandleProps'],
@@ -135,10 +128,14 @@ export const Slider = React.forwardRef(function Slider(
             'aria-describedby': ariaDescribedBy || undefined,
             'aria-invalid': stateModifiers.error || undefined,
             'aria-readonly': readOnly || undefined,
-            // rc-slider can focus the other handle even when the value change is ignored.
             ...(readOnly && {
-                onKeyDown: undefined,
-                onTouchStart: undefined,
+                tabIndex: Array.isArray(tabIndex)
+                    ? tabIndex[originHandleProps.index]
+                    : (tabIndex ?? 0),
+                'aria-disabled': undefined,
+                // rc-slider prevents the default mouse focus even when disabled.
+                onMouseDown: (event: React.MouseEvent<HTMLDivElement>) =>
+                    event.currentTarget.focus(),
             }),
         });
         const handle =
@@ -172,13 +169,7 @@ export const Slider = React.forwardRef(function Slider(
     };
 
     return (
-        <div
-            {...filterDOMProps(restProps)}
-            className={b(null, className)}
-            style={style}
-            ref={ref}
-            onMouseDownCapture={readOnly ? handleReadOnlyMouseDown : undefined}
-        >
+        <div {...filterDOMProps(restProps)} className={b(null, className)} style={style} ref={ref}>
             <div className={b('top', {size, 'tooltip-display': tooltipDisplay})}>
                 {/* use this block to reserve place for tooltip */}
             </div>
@@ -189,7 +180,7 @@ export const Slider = React.forwardRef(function Slider(
                 max={innerState.max}
                 step={innerState.step}
                 range={innerState.range}
-                disabled={disabled}
+                disabled={disabled || readOnly}
                 marks={innerState.marks}
                 startPoint={innerState.startPoint}
                 onBlur={onBlur}

@@ -9,15 +9,22 @@ $mark: '.#{$original-class}-mark';
 $mark-text: '#{$mark}-text';
 $dot: '.#{$original-class}-dot';
 
-$rail-color: var(--g-slider-rail-color, var(--g-color-base-selection));
+$rail-color: var(--g-slider-rail-background-color, var(--g-color-base-selection));
 $rail-disabled-color: var(
-    --g-slider-rail-disabled-color,
+    --g-slider-rail-background-color-disabled,
     var(--g-color-base-generic-accent-disabled)
 );
 
-$handle-focus-color: var(--g-slider-handle-focus-color, var(--g-color-base-selection-hover));
+$handle-background-color: var(
+    --g-slider-handle-background-color,
+    #{slider-variables.$handle-center-color}
+);
+$handle-focus-color: var(
+    --g-slider-handle-focus-outline-color,
+    var(--g-color-base-selection-hover)
+);
 $handle-focus-error-color: var(
-    --g-slider-handle-focus-error-color,
+    --g-slider-handle-focus-outline-color-error,
     var(--g-color-base-danger-light-hover)
 );
 
@@ -47,7 +54,7 @@ $track-border-radius: 4px;
 
     position: absolute;
     content: '';
-    background-color: var(--g-slider-track-color, #{slider-variables.$slider-color});
+    background-color: var(--g-slider-track-background-color, #{slider-variables.$slider-color});
     border-start-start-radius: $track-border-radius;
     border-end-start-radius: $track-border-radius;
     height: var(--g-slider-rail-size, #{$rail-size});
@@ -230,7 +237,7 @@ $track-border-radius: 4px;
 
         &_error {
             background-color: var(
-                --g-slider-rail-error-color,
+                --g-slider-rail-background-color-error,
                 #{slider-variables.$slider-error-color}
             );
         }
@@ -239,8 +246,8 @@ $track-border-radius: 4px;
     &__track {
         position: absolute;
         background-color: var(
-            --g-slider-track-body-color,
-            var(--g-slider-track-color, #{slider-variables.$slider-color})
+            --g-slider-track-body-background-color,
+            var(--g-slider-track-background-color, #{slider-variables.$slider-color})
         );
 
         &_size {
@@ -300,10 +307,7 @@ $track-border-radius: 4px;
         z-index: 1;
         cursor: grab;
         touch-action: pan-x;
-        background-color: var(
-            --g-slider-handle-background-color,
-            #{slider-variables.$handle-center-color}
-        );
+        background-color: $handle-background-color;
         border-radius: 50%;
         border-style: solid;
         border-color: var(--g-slider-handle-border-color, #{slider-variables.$slider-color});
@@ -351,8 +355,8 @@ $track-border-radius: 4px;
                 #{slider-variables.$slider-disabled-color}
             );
             background-color: var(
-                --g-slider-handle-disabled-background-color,
-                #{slider-variables.$handle-center-color}
+                --g-slider-handle-background-color-disabled,
+                $handle-background-color
             );
 
             &:active,
@@ -368,8 +372,8 @@ $track-border-radius: 4px;
                 #{slider-variables.$slider-error-color}
             );
             background-color: var(
-                --g-slider-handle-error-background-color,
-                #{slider-variables.$handle-center-color}
+                --g-slider-handle-background-color-error,
+                $handle-background-color
             );
             &:focus {
                 box-shadow: 0 0 0 3px $handle-focus-error-color;
@@ -418,7 +422,7 @@ $track-border-radius: 4px;
     #{$dot} {
         position: absolute;
         border-radius: 50%;
-        background-color: var(--g-slider-dot-color, #{slider-variables.$slider-color});
+        background-color: var(--g-slider-dot-background-color, #{slider-variables.$slider-color});
 
         &:first-of-type,
         &:last-of-type {

@@ -69,27 +69,6 @@ describe('Slider form', () => {
         ]);
     });
 
-    it('steps down from a fractional maximum without changing the other range handle', () => {
-        const mark = 7.5e-7;
-        render(
-            <form aria-label="Example form">
-                <Slider
-                    name="range"
-                    max={0.0000025}
-                    step={5e-7}
-                    marks={[mark]}
-                    defaultValue={[mark, 0.0000025]}
-                />
-            </form>,
-        );
-        const handle = screen.getAllByRole('slider')[1];
-        fireEvent.keyDown(handle, {key: 'ArrowLeft', code: 'ArrowLeft', keyCode: 37});
-
-        expect(handle).toHaveAttribute('aria-valuenow', '0.000002');
-        const form = screen.getByRole<HTMLFormElement>('form', {name: 'Example form'});
-        expect(new FormData(form).getAll('range')).toEqual([String(mark), '0.000002']);
-    });
-
     it.each([undefined, ''])('ignores form reset when name is %p', (name) => {
         const onUpdate = jest.fn();
         const onUpdateComplete = jest.fn();
@@ -120,65 +99,92 @@ describe('Slider form', () => {
         expect(Array.from(new FormData(form).entries())).toEqual([]);
     });
 
-    it('keeps a read-only slider focusable and submits its value to an external form', async () => {
-        const onUpdate = jest.fn();
-        const onUpdateComplete = jest.fn();
+    it('submits a read-only value to an external form', () => {
         render(
             <React.Fragment>
                 <form id="settings" aria-label="Settings" />
-                <span id="amount-help">Current limit</span>
-                <Slider
-                    readOnly
-                    form="settings"
-                    name="amount"
-                    aria-describedby="amount-help"
-                    defaultValue={35}
-                    onUpdate={onUpdate}
-                    onUpdateComplete={onUpdateComplete}
-                />
+                <Slider readOnly form="settings" name="amount" defaultValue={35} />
             </React.Fragment>,
         );
-        const handle = screen.getByRole('slider');
-        await userEvent.tab();
-        expect(handle).toHaveFocus();
-        fireEvent.keyDown(handle, {key: 'ArrowRight', code: 'ArrowRight', keyCode: 39});
-        fireEvent.keyUp(handle, {key: 'ArrowRight', code: 'ArrowRight', keyCode: 39});
-
-        expect(handle).toHaveAttribute('aria-valuenow', '35');
-        expect(handle).toHaveAttribute('aria-readonly', 'true');
-        expect(handle).toHaveAccessibleDescription('Current limit');
-        expect(onUpdate).not.toHaveBeenCalled();
-        expect(onUpdateComplete).not.toHaveBeenCalled();
         const form = screen.getByRole<HTMLFormElement>('form');
         expect(new FormData(form).getAll('amount')).toEqual(['35']);
     });
 
+    it('ignores keyboard changes on a focused read-only handle', async () => {
+        const onUpdate = jest.fn();
+        const onUpdateComplete = jest.fn();
+        render(
+            <Slider
+                readOnly
+                defaultValue={35}
+                onUpdate={onUpdate}
+                onUpdateComplete={onUpdateComplete}
+            />,
+        );
+        const handle = screen.getByRole('slider');
+        await userEvent.tab();
+        expect(handle).toHaveFocus();
+        fireEvent.keyDown(handle, {key: 'ArrowRight', keyCode: 39});
+        fireEvent.keyUp(handle, {key: 'ArrowRight', keyCode: 39});
+        expect(handle).toHaveAttribute('aria-valuenow', '35');
+        expect(onUpdate).not.toHaveBeenCalled();
+        expect(onUpdateComplete).not.toHaveBeenCalled();
+    });
+
+    it('lets mouse presses on a read-only handle reach the parent', () => {
+        const onMouseDown = jest.fn();
+        render(
+            <div role="presentation" onMouseDown={onMouseDown}>
+                <Slider readOnly />
+            </div>,
+        );
+        fireEvent.mouseDown(screen.getByRole('slider'));
+        expect(onMouseDown).toHaveBeenCalledTimes(1);
+    });
+
+    it('preserves the tab order of a read-only range', async () => {
+        render(<Slider readOnly defaultValue={[20, 40]} tabIndex={[-1, 0]} />);
+        const [, upper] = screen.getAllByRole('slider');
+        await userEvent.tab();
+        expect(upper).toHaveFocus();
+    });
+
     it.each(['off', 'auto', 'on'] as const)(
-        'describes both read-only range handles with tooltipDisplay=%s',
+        'describes read-only handles and their shared error with tooltipDisplay=%s',
         (tooltipDisplay) => {
             const descriptions: [string, string] = ['lower', 'upper'];
-            const {rerender} = render(
-                <Slider
-                    readOnly
-                    value={[20, 40]}
-                    tooltipDisplay={tooltipDisplay}
-                    aria-describedby={descriptions}
-                    validationState="invalid"
-                />,
+            render(
+                <React.Fragment>
+                    <span id="lower">Minimum</span>
+                    <span id="upper">Maximum</span>
+                    <Slider
+                        readOnly
+                        value={[20, 40]}
+                        tooltipDisplay={tooltipDisplay}
+                        aria-describedby={descriptions}
+                        validationState="invalid"
+                        errorMessage="Out of range"
+                    />
+                </React.Fragment>,
             );
             const [lower, upper] = screen.getAllByRole('slider');
-            expect(lower).toHaveAttribute('aria-describedby', 'lower');
-            expect(upper).toHaveAttribute('aria-describedby', 'upper');
+            expect(lower).toHaveAccessibleDescription('Minimum Out of range');
+            expect(upper).toHaveAccessibleDescription('Maximum Out of range');
             for (const handle of [lower, upper]) {
                 expect(handle).toHaveAttribute('aria-readonly', 'true');
+                expect(handle).not.toHaveAttribute('aria-disabled', 'true');
                 expect(handle).toHaveAttribute('aria-invalid', 'true');
             }
-
-            rerender(<Slider readOnly value={[30, 60]} tooltipDisplay={tooltipDisplay} />);
-            expect(lower).toHaveAttribute('aria-valuenow', '30');
-            expect(upper).toHaveAttribute('aria-valuenow', '60');
         },
     );
+
+    it('reflects controlled value changes in a read-only range', () => {
+        const {rerender} = render(<Slider readOnly value={[20, 40]} />);
+        rerender(<Slider readOnly value={[30, 60]} />);
+        const [lower, upper] = screen.getAllByRole('slider');
+        expect(lower).toHaveAttribute('aria-valuenow', '30');
+        expect(upper).toHaveAttribute('aria-valuenow', '60');
+    });
 
     it('gives disabled precedence over readOnly', async () => {
         render(

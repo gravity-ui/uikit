@@ -434,27 +434,29 @@ SANDBOX-->
 
 ## CSS API
 
+В состояниях `disabled` и `invalid` ручка сохраняет цвет `--g-slider-handle-background-color`, если для этого состояния не задан отдельный цвет фона.
+
 | Имя                                           | Описание                                                                                                                |
 | :-------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------- |
 | `--g-slider-rail-size`                        | Высота (толщина) рельса и закрашенного трека                                                                            |
-| `--g-slider-rail-color`                       | Цвет фона рельса                                                                                                        |
-| `--g-slider-rail-disabled-color`              | Цвет фона рельса в состоянии `disabled`                                                                                 |
-| `--g-slider-rail-error-color`                 | Цвет фона рельса в состоянии `invalid`                                                                                  |
-| `--g-slider-track-color`                      | Цвет закрашенного трека                                                                                                 |
+| `--g-slider-rail-background-color`            | Цвет фона рельса                                                                                                        |
+| `--g-slider-rail-background-color-disabled`   | Цвет фона рельса в состоянии `disabled`                                                                                 |
+| `--g-slider-rail-background-color-error`      | Цвет фона рельса в состоянии `invalid`                                                                                  |
+| `--g-slider-track-background-color`           | Цвет закрашенного трека                                                                                                 |
 | `--g-slider-handle-size`                      | Диаметр ручки                                                                                                           |
 | `--g-slider-handle-background-color`          | Цвет центра ручки                                                                                                       |
 | `--g-slider-handle-border-color`              | Цвет обводки ручки                                                                                                      |
 | `--g-slider-handle-border-width`              | Толщина обводки ручки                                                                                                   |
-| `--g-slider-handle-disabled-background-color` | Цвет центра ручки в состоянии `disabled`                                                                                |
-| `--g-slider-handle-error-background-color`    | Цвет центра ручки в состоянии `invalid`                                                                                 |
-| `--g-slider-handle-focus-color`               | Цвет кольца фокуса ручки                                                                                                |
-| `--g-slider-handle-focus-error-color`         | Цвет кольца фокуса ручки в состоянии `invalid`                                                                          |
+| `--g-slider-handle-background-color-disabled` | Цвет центра ручки в состоянии `disabled`                                                                                |
+| `--g-slider-handle-background-color-error`    | Цвет центра ручки в состоянии `invalid`                                                                                 |
+| `--g-slider-handle-focus-outline-color`       | Цвет кольца фокуса ручки                                                                                                |
+| `--g-slider-handle-focus-outline-color-error` | Цвет кольца фокуса ручки в состоянии `invalid`                                                                          |
 | `--g-slider-dot-size`                         | Диаметр точки метки                                                                                                     |
-| `--g-slider-dot-color`                        | Цвет точки метки                                                                                                        |
+| `--g-slider-dot-background-color`             | Цвет точки метки                                                                                                        |
 | `--g-slider-edge-offset`                      | Выступ дорожки и заливки за центр ручки в крайнем положении (по умолчанию — половина заданного диаметра ручки слайдера) |
 | `--g-slider-mark-space`                       | Вертикальное пространство под рельсом, зарезервированное под метки                                                      |
 | `--g-slider-part-pointer-events`              | Обработка событий указателя на дорожке, заливке, ползунках, подписях и точках меток                                     |
-| `--g-slider-track-body-color`                 | Фон заполненной части дорожки без выступа у края                                                                        |
+| `--g-slider-track-body-background-color`      | Фон заполненной части дорожки без выступа у края                                                                        |
 | `--g-slider-track-paint-width`                | Ширина заливки, которую рисует псевдоэлемент `::before` трека                                                           |
 | `--g-slider-mark-offset`                      | Отступ контейнера меток от нижней границы слайдера                                                                      |
 | `--g-slider-mark-line-height`                 | Высота строки подписи метки                                                                                             |

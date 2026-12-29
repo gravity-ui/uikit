@@ -433,27 +433,29 @@ Sliders with a missing or empty `name` do not reset when the form resets. If you
 
 ## CSS API
 
+The handle keeps `--g-slider-handle-background-color` in disabled and invalid states unless you set a background color for that state.
+
 | Name                                          | Description                                                                                                     |
 | :-------------------------------------------- | :-------------------------------------------------------------------------------------------------------------- |
 | `--g-slider-rail-size`                        | Height (thickness) of the rail and the filled track                                                             |
-| `--g-slider-rail-color`                       | Rail background color                                                                                           |
-| `--g-slider-rail-disabled-color`              | Rail background color in the disabled state                                                                     |
-| `--g-slider-rail-error-color`                 | Rail background color in the invalid state                                                                      |
-| `--g-slider-track-color`                      | Filled track color                                                                                              |
+| `--g-slider-rail-background-color`            | Rail background color                                                                                           |
+| `--g-slider-rail-background-color-disabled`   | Rail background color in the disabled state                                                                     |
+| `--g-slider-rail-background-color-error`      | Rail background color in the invalid state                                                                      |
+| `--g-slider-track-background-color`           | Filled track color                                                                                              |
 | `--g-slider-handle-size`                      | Handle diameter                                                                                                 |
 | `--g-slider-handle-background-color`          | Handle center color                                                                                             |
 | `--g-slider-handle-border-color`              | Handle border color                                                                                             |
 | `--g-slider-handle-border-width`              | Handle border width                                                                                             |
-| `--g-slider-handle-disabled-background-color` | Handle center color in the disabled state                                                                       |
-| `--g-slider-handle-error-background-color`    | Handle center color in the invalid state                                                                        |
-| `--g-slider-handle-focus-color`               | Handle focus ring color                                                                                         |
-| `--g-slider-handle-focus-error-color`         | Handle focus ring color in the invalid state                                                                    |
+| `--g-slider-handle-background-color-disabled` | Handle center color in the disabled state                                                                       |
+| `--g-slider-handle-background-color-error`    | Handle center color in the invalid state                                                                        |
+| `--g-slider-handle-focus-outline-color`       | Handle focus ring color                                                                                         |
+| `--g-slider-handle-focus-outline-color-error` | Handle focus ring color in the invalid state                                                                    |
 | `--g-slider-dot-size`                         | Mark dot diameter                                                                                               |
-| `--g-slider-dot-color`                        | Mark dot color                                                                                                  |
+| `--g-slider-dot-background-color`             | Mark dot color                                                                                                  |
 | `--g-slider-edge-offset`                      | Distance the rail and fill extend past the handle center at each end (defaults to half the custom handle size). |
 | `--g-slider-mark-space`                       | Vertical space reserved under the rail for the marks                                                            |
 | `--g-slider-part-pointer-events`              | Pointer events on the rail, fill, handles, mark labels and dots                                                 |
-| `--g-slider-track-body-color`                 | Background of the filled track, excluding its edge extension                                                    |
+| `--g-slider-track-body-background-color`      | Background of the filled track, excluding its edge extension                                                    |
 | `--g-slider-track-paint-width`                | Width of the fill painted by the track’s `::before` element                                                     |
 | `--g-slider-mark-offset`                      | Vertical offset of the mark container from the bottom of the slider                                             |
 | `--g-slider-mark-line-height`                 | Line height of mark labels                                                                                      |

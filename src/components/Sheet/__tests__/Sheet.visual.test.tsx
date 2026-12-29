@@ -30,6 +30,30 @@ test.describe('Sheet', {tag: '@Sheet'}, () => {
         });
     });
 
+    test('focuses the input on request and completes the opening slide', async ({page, mount}) => {
+        await page.emulateMedia({reducedMotion: 'no-preference'});
+        await mount(<SheetStories.Default />);
+        await page.getByText('Focus input on open').click();
+
+        await page.evaluate(() => {
+            document.addEventListener('transitionend', (event) => {
+                if (
+                    event.propertyName === 'transform' &&
+                    event.target instanceof HTMLElement &&
+                    event.target.matches('[role="dialog"]')
+                ) {
+                    event.target.setAttribute('data-slide-complete', 'true');
+                }
+            });
+        });
+
+        await page.getByRole('button', {name: 'Show modal'}).click();
+
+        const sheet = page.getByRole('dialog');
+        await expect(sheet.getByRole('textbox')).toBeFocused();
+        await expect(sheet).toHaveAttribute('data-slide-complete', 'true');
+    });
+
     test('safe-area: content padding on a device with a notch', async ({
         page,
         mount,
@@ -82,7 +106,7 @@ test.describe('Sheet', {tag: '@Sheet'}, () => {
                 {rootStyle: {padding: 0, width: '100%', minHeight: '844px'}},
             );
 
-            // Resizes are deferred until the open transition ends; listen before opening.
+            // Wait for the fully open position before changing the viewport.
             await page.evaluate((veilQa) => {
                 document.addEventListener('transitionend', (event) => {
                     if (

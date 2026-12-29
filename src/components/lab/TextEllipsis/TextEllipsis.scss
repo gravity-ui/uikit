@@ -1,0 +1,53 @@
+@use '../../variables';
+
+$block: '.#{variables.$ns}text-ellipsis';
+
+#{$block} {
+    position: relative;
+    display: inline-block;
+    max-width: 100%;
+    vertical-align: top;
+    overflow: hidden;
+    white-space: nowrap;
+
+    // The full text: transparent, but laid out, read by screen readers, selected and measured.
+    &__full {
+        display: block;
+        overflow: hidden;
+        color: transparent;
+
+        @media (forced-colors: active) {
+            forced-color-adjust: none;
+            color: transparent;
+        }
+
+        // A box as wide as the text, observed: its width changes with the font even when the
+        // root's does not.
+        > bdi {
+            display: inline-block;
+        }
+    }
+
+    // Gives the width of the ellipsis.
+    &__probe {
+        position: absolute;
+        visibility: hidden;
+        user-select: none;
+    }
+
+    // The visible string, drawn over the full text: with the root's padding, its content box is the
+    // root's, where the full text is laid out and measured.
+    &__visible {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        padding: inherit;
+        pointer-events: none;
+        user-select: none;
+    }
+
+    // Until the string is measured (server rendering, first render), CSS truncates the full text.
+    &:not(#{$block}_measured) #{$block}__visible {
+        text-overflow: ellipsis;
+    }
+}

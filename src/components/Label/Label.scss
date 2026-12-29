@@ -80,7 +80,10 @@ $transition-timing-function: ease-in-out;
 
     &__main-button {
         @include mixins.button-reset();
+        display: flex;
+        align-items: center;
         border-radius: inherit;
+        text-decoration: none;
         z-index: 1;
         height: 100%;
 
@@ -255,6 +258,7 @@ $transition-timing-function: ease-in-out;
     &__main-button:focus-visible,
     &__addon_type_button:focus-visible {
         @include mixins.focus-outline();
+        outline-offset: 0;
     }
 }
 

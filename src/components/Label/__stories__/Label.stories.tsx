@@ -1,9 +1,8 @@
-import {Check} from '@gravity-ui/icons';
+import {Check, Tag} from '@gravity-ui/icons';
 import type {Meta, StoryObj} from '@storybook/react-webpack5';
 
 import {Showcase} from '../../../demo/Showcase';
 import {Icon as IconComponent} from '../../Icon';
-import {Link} from '../../Link';
 import {Label} from '../Label';
 import type {LabelProps} from '../Label';
 
@@ -150,22 +149,43 @@ export const Info: Story = {
     },
 };
 
+export const LinkType: Story = {
+    name: 'Link',
+    render: (args) => (
+        <Showcase>
+            <Label {...args} href="#stable">
+                Internal
+            </Label>
+            <Label {...args} href="https://gravity-ui.com/" target="_blank">
+                External
+            </Label>
+            <Label {...args} href="#stable" icon={<IconComponent data={Tag} size={12} />}>
+                With icon
+            </Label>
+            <Label {...args} href="#stable" value="stable">
+                Key
+            </Label>
+            <Label {...args} href="#stable" disabled>
+                Disabled
+            </Label>
+            <Label {...args} href="#stable" size="2xs">
+                Size 2xs
+            </Label>
+            <Label {...args} href="#stable" size="m">
+                Size m
+            </Label>
+        </Showcase>
+    ),
+    args: {
+        type: 'link',
+    },
+};
+
 export const Value: Story = {
     args: {
         ...Default.args,
         children: 'Key',
         value: 'Value',
-    },
-};
-
-export const LinkWrapper: Story = {
-    render: (args) => (
-        <Link href="https://gravity-ui.com/" target="_blank">
-            <Label {...args} />
-        </Link>
-    ),
-    args: {
-        ...Default.args,
     },
 };
 

@@ -41,8 +41,8 @@ test.describe('Label', {tag: '@Label'}, () => {
         await expectScreenshot();
     });
 
-    test('render story: <LinkWrapper>', async ({mount, expectScreenshot}) => {
-        await mount(<LabelStories.LinkWrapper />);
+    test('render story: <LinkType>', async ({mount, expectScreenshot}) => {
+        await mount(<LabelStories.LinkType />);
 
         await expectScreenshot();
     });

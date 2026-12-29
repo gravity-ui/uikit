@@ -63,6 +63,13 @@ export function LabelShowcase(args: LabelProps) {
             },
             {children: 'Label', type: 'info'},
             {
+                children: 'Label',
+                icon: icons('TickIcon', props.size),
+                type: 'link',
+                href: '#',
+            },
+            {children: 'Label', type: 'link', href: '#', target: '_blank'},
+            {
                 children: 'Key',
                 value: 'Value',
                 icon: icons('TickIcon', props.size),
@@ -99,6 +106,14 @@ export function LabelShowcase(args: LabelProps) {
                 type: 'info',
             },
             {children: 'Key', value: 'Value', type: 'info'},
+            {
+                children: 'Key',
+                value: 'Value',
+                icon: icons('TickIcon', props.size),
+                type: 'link',
+                href: '#',
+            },
+            {children: 'Key', value: 'Value', type: 'link', href: '#', target: '_blank'},
             {
                 children: 'Loading',
                 icon: icons('TickIcon', props.size),

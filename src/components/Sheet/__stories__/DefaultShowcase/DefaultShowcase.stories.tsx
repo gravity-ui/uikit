@@ -1,6 +1,7 @@
 import * as React from 'react';
 
 import type {Meta, StoryFn} from '@storybook/react-webpack5';
+import {flushSync} from 'react-dom';
 
 import {Button, Checkbox, TextInput} from '../../..';
 import {cn} from '../../../utils/cn';
@@ -53,11 +54,23 @@ export const Default: StoryFn<SheetProps> = ({
     const [withExtraInnerContentMoreThenViewport, setWithExtraInnerContentMoreThenViewport] =
         React.useState(false);
     const [withTitle, setWithTitle] = React.useState(false);
+    const [focusInputOnOpen, setFocusInputOnOpen] = React.useState(false);
+    const inputRef = React.useRef<HTMLInputElement>(null);
+
+    const handleOpen = () => {
+        if (focusInputOnOpen) {
+            // iOS needs the focus call inside the tap to show the keyboard.
+            flushSync(() => setOpen(true));
+            inputRef.current?.focus();
+        } else {
+            setOpen(true);
+        }
+    };
 
     return (
         <div className={b()}>
             <div className={b('show-btn')}>
-                <Button onClick={() => setOpen(true)}>Show modal</Button>
+                <Button onClick={handleOpen}>Show modal</Button>
             </div>
             <div className={b('content-item', b('checkbox'))}>
                 <Checkbox
@@ -73,6 +86,13 @@ export const Default: StoryFn<SheetProps> = ({
                     checked={withTitle}
                 />
             </div>
+            <div className={b('content-item', b('checkbox'))}>
+                <Checkbox
+                    content="Focus input on open"
+                    onUpdate={setFocusInputOnOpen}
+                    checked={focusInputOnOpen}
+                />
+            </div>
             {withExtraOuterContent && (
                 <div className={b('extra-content')}>{EXTRA_OUTER_CONTENT}</div>
             )}
@@ -80,12 +100,13 @@ export const Default: StoryFn<SheetProps> = ({
                 {...args}
                 allowHideOnContentScroll={allowHideOnContentScroll}
                 open={open}
+                initialFocus={focusInputOnOpen ? inputRef : args.initialFocus}
                 onOpenChange={setOpen}
                 title={withTitle ? 'Sheet title' : undefined}
                 qa={DEFAULT_SHEET_QA}
             >
                 <div className={b('content-item')}>
-                    <TextInput />
+                    <TextInput controlRef={inputRef} />
                 </div>
                 <div className={b('content-item', b('checkbox'))}>
                     <Checkbox

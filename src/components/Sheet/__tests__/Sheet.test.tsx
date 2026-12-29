@@ -186,6 +186,106 @@ describe('Sheet', () => {
         });
     });
 
+    describe('resize during transitions', () => {
+        const resizeCallbacks = new Map<Element, () => void>();
+        let originalResizeObserver: typeof ResizeObserver;
+
+        function getOverlay() {
+            return screen.getByRole('dialog').parentElement as HTMLElement;
+        }
+
+        function resizeOverlay(overlay: HTMLElement, height: number) {
+            Object.defineProperty(overlay, 'clientWidth', {value: 1024, configurable: true});
+            Object.defineProperty(overlay, 'clientHeight', {value: height, configurable: true});
+
+            act(() => {
+                resizeCallbacks.get(overlay)?.();
+            });
+        }
+
+        beforeEach(() => {
+            jest.useFakeTimers();
+            originalResizeObserver = global.ResizeObserver;
+
+            global.ResizeObserver = class implements ResizeObserver {
+                private callback: ResizeObserverCallback;
+
+                constructor(callback: ResizeObserverCallback) {
+                    this.callback = callback;
+                }
+                disconnect() {}
+                observe(target: Element) {
+                    resizeCallbacks.set(target, () => this.callback([], this));
+                }
+                unobserve(target: Element) {
+                    resizeCallbacks.delete(target);
+                }
+            };
+        });
+
+        afterEach(() => {
+            cleanup();
+            jest.clearAllTimers();
+            jest.useRealTimers();
+            global.ResizeObserver = originalResizeObserver;
+            resizeCallbacks.clear();
+        });
+
+        test('applies a viewport resize during the opening transition immediately', () => {
+            render(<Sheet open alwaysFullHeight />);
+            act(() => jest.advanceTimersToNextTimer());
+
+            const scrollContainer = screen.getByTestId(SheetQa.CONTENT_AREA);
+            const initialStyle = scrollContainer.style.cssText;
+            const initialHeight = scrollContainer.style.height;
+
+            act(() => {
+                resizeCallbacks.get(getOverlay())?.();
+            });
+
+            expect(scrollContainer.style.cssText).toBe(initialStyle);
+
+            resizeOverlay(getOverlay(), 400);
+
+            expect(scrollContainer.style.height).not.toBe(initialHeight);
+            expect(scrollContainer.style.transition).toBe('none');
+        });
+
+        test('keeps the closing position and uses the resized content when reopening mid-exit', () => {
+            const {rerender} = render(<Sheet open />);
+            act(() => jest.advanceTimersToNextTimer());
+            fireEvent.transitionEnd(screen.getByTestId(SheetQa.VEIL));
+
+            const sheet = screen.getByRole('dialog');
+            const scrollContainer = screen.getByTestId(SheetQa.CONTENT_AREA);
+            const marginBox = scrollContainer.firstElementChild as Element;
+
+            jest.spyOn(sheet, 'getBoundingClientRect').mockImplementation(
+                () => ({height: parseFloat(scrollContainer.style.height)}) as DOMRect,
+            );
+
+            function resizeContent(height: number) {
+                jest.spyOn(marginBox, 'getBoundingClientRect').mockReturnValue({height} as DOMRect);
+                act(() => {
+                    resizeCallbacks.get(marginBox)?.();
+                });
+            }
+
+            resizeContent(200);
+            expect(scrollContainer.style.height).toBe('200px');
+
+            rerender(<Sheet open={false} />);
+            expect(sheet.style.transform).toBe('translate3d(0, 0, 0)');
+
+            resizeContent(500);
+            expect(sheet.style.transform).toBe('translate3d(0, 0, 0)');
+
+            rerender(<Sheet open />);
+            expect(scrollContainer.style.height).toBe('500px');
+            expect(sheet.style.transform).toBe('translate3d(0, -500px, 0)');
+        });
+    });
+
     describe('lifecycle', () => {
         beforeEach(() => {
             jest.useFakeTimers();

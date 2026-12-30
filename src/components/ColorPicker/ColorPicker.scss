@@ -23,7 +23,7 @@ $block: '.#{variables.$ns}color-picker';
         /* Color swatch specific styles */
         min-width: var(--_--height);
         height: var(--_--height);
-        border-radius: var(--g-border-radius-s);
+        border-radius: var(--_--border-radius);
         cursor: pointer;
         position: relative;
         overflow: hidden;
@@ -37,24 +37,24 @@ $block: '.#{variables.$ns}color-picker';
         &_size {
             &_s {
                 --_--height: 18px;
-                --_--border-radius: var(--g-border-radius-s);
+                --_--border-radius: var(--g-border-radius-xs);
                 margin-inline-start: 1px;
             }
 
             &_m {
                 --_--height: 22px;
-                --_--border-radius: var(--g-border-radius-m);
+                --_--border-radius: var(--g-border-radius-s);
                 margin-inline-start: 1px;
             }
 
             &_l {
                 --_--height: 28px;
-                --_--border-radius: var(--g-border-radius-l);
+                --_--border-radius: var(--g-border-radius-m);
             }
 
             &_xl {
                 --_--height: 36px;
-                --_--border-radius: var(--g-border-radius-xl);
+                --_--border-radius: var(--g-border-radius-l);
             }
         }
 

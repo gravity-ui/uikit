@@ -3,6 +3,7 @@
 import * as React from 'react';
 
 import {useForkRef, useResizeObserver} from '../../../hooks';
+import type {ResizeInfo} from '../../../hooks/useResizeObserver/useResizeObserver';
 import {block} from '../../utils/cn';
 
 import type {TextAreaProps} from './TextArea';
@@ -107,10 +108,29 @@ export function TextAreaControl(props: Props) {
         }
     }, [rows, maxRows, minRows, inputValue, placeholder, textareaRows]);
 
+    const observeFrame = React.useRef(0);
+    const handleResize = React.useCallback(
+        ({observer}: ResizeInfo) => {
+            const control = innerControlRef.current;
+            const previousHeight = control?.style.height;
+
+            resizeHeight();
+
+            // Skip the notification caused by our own height change, but resize before paint.
+            if (observer && control && control.style.height !== previousHeight) {
+                observer.unobserve(control);
+                observeFrame.current = requestAnimationFrame(() => observer.observe(control));
+            }
+        },
+        [resizeHeight],
+    );
+
     useResizeObserver({
         ref: shouldAutoResize ? innerControlRef : undefined,
-        onResize: resizeHeight,
+        onResize: handleResize,
     });
+
+    React.useEffect(() => () => cancelAnimationFrame(observeFrame.current), [handleResize]);
 
     React.useEffect(() => {
         resizeHeight();

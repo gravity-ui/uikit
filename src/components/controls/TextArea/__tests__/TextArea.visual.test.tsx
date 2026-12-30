@@ -136,29 +136,60 @@ test.describe('TextArea', {tag: '@TextArea'}, () => {
         mount,
         page,
     }) => {
+        const resizeErrors = await page.evaluateHandle(() => {
+            const messages: string[] = [];
+            window.addEventListener('error', ({message}) => {
+                if (message.includes('ResizeObserver loop')) {
+                    messages.push(message);
+                }
+            });
+            return messages;
+        });
         const text = 'Please enter a long message here';
         const container = await mount(<TextArea placeholder={text} />, {width: 394});
         const textarea = page.getByRole('textbox');
-        const getHeight = () => textarea.evaluate((element) => element.clientHeight);
-        const initialHeight = await getHeight();
-
-        await container.evaluate((element) => {
-            window.addEventListener('error', ({message}) => {
-                if (message.includes('ResizeObserver loop')) {
-                    element.setAttribute('data-resize-error', message);
-                }
-            });
-        });
 
         for (const value of ['', text]) {
             await textarea.fill(value);
-            await container.evaluate((element) => element.style.setProperty('width', '120px'));
-            await test.expect.poll(getHeight).toBeGreaterThan(initialHeight);
-            await container.evaluate((element) => element.style.setProperty('width', '394px'));
-            await test.expect.poll(getHeight).toBe(initialHeight);
+            const result = await container.evaluate(async (element) => {
+                const field = element.querySelector('textarea');
+                if (!field) {
+                    throw new Error('Textarea not found');
+                }
+
+                const frame = () => new Promise(requestAnimationFrame);
+                // Queue the first read before any animation frame requested by the resize callback.
+                const measure = async () => {
+                    await frame();
+                    const first = field.clientHeight;
+                    await frame();
+                    return [first, field.clientHeight];
+                };
+
+                await frame();
+                const initial = field.clientHeight;
+                element.style.setProperty('display', 'none');
+                await frame();
+                await frame();
+                element.style.removeProperty('display');
+                const revealed = await measure();
+
+                element.style.setProperty('width', '120px');
+                const narrow = await measure();
+                const contentHeight = field.scrollHeight;
+                element.style.setProperty('width', '394px');
+                const expanded = await measure();
+
+                return {initial, revealed, narrow, contentHeight, expanded};
+            });
+
+            test.expect(result.revealed).toEqual([result.initial, result.initial]);
+            test.expect(result.narrow[0]).toBeGreaterThan(result.initial);
+            test.expect(result.narrow).toEqual([result.contentHeight, result.contentHeight]);
+            test.expect(result.expanded).toEqual([result.initial, result.initial]);
         }
 
-        test.expect(await container.getAttribute('data-resize-error')).toBeNull();
+        test.expect(await resizeErrors.jsonValue()).toEqual([]);
     });
 
     test('keeps empty minRows height without a placeholder', async ({mount, page}) => {

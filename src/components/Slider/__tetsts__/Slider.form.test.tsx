@@ -69,7 +69,7 @@ describe('Slider form', () => {
         ]);
     });
 
-    it.each([undefined, ''])('ignores form reset when name is %p', (name) => {
+    it.each([undefined, ''])('resets without submitting a value when name is %p', (name) => {
         const onUpdate = jest.fn();
         const onUpdateComplete = jest.fn();
         render(
@@ -93,10 +93,71 @@ describe('Slider form', () => {
 
         fireEvent.reset(form);
 
-        expect(handle).toHaveAttribute('aria-valuenow', '40');
-        expect(onUpdate).not.toHaveBeenCalled();
-        expect(onUpdateComplete).not.toHaveBeenCalled();
+        expect(handle).toHaveAttribute('aria-valuenow', '35');
+        expect(onUpdate.mock.calls).toEqual([[35]]);
+        expect(onUpdateComplete.mock.calls).toEqual([[35]]);
         expect(Array.from(new FormData(form).entries())).toEqual([]);
+
+        fireEvent.reset(form);
+        expect(onUpdate).toHaveBeenCalledTimes(1);
+        expect(onUpdateComplete.mock.calls).toEqual([[35], [35]]);
+    });
+
+    it('opts out of submission and reset without disabling the slider', () => {
+        const onUpdate = jest.fn();
+        const onUpdateComplete = jest.fn();
+        const renderSlider = (disableForm: boolean) => (
+            <React.Fragment>
+                <form id="settings" aria-label="Settings" />
+                <Slider
+                    disableForm={disableForm}
+                    form="settings"
+                    name="amount"
+                    defaultValue={35}
+                    onUpdate={onUpdate}
+                    onUpdateComplete={onUpdateComplete}
+                />
+            </React.Fragment>
+        );
+        const {rerender} = render(renderSlider(false));
+        const form = screen.getByRole<HTMLFormElement>('form');
+        expect(new FormData(form).get('amount')).toBe('35');
+
+        rerender(renderSlider(true));
+        const handle = screen.getByRole('slider');
+        fireEvent.keyDown(handle, {key: 'ArrowRight', keyCode: 39});
+        fireEvent.keyUp(handle, {key: 'ArrowRight', keyCode: 39});
+        expect(new FormData(form).has('amount')).toBe(false);
+
+        fireEvent.reset(form);
+
+        expect(handle).toHaveAttribute('aria-valuenow', '36');
+        expect(onUpdate.mock.calls).toEqual([[36]]);
+        expect(onUpdateComplete.mock.calls).toEqual([[36]]);
+
+        rerender(renderSlider(false));
+        fireEvent.reset(form);
+        expect(handle).toHaveAttribute('aria-valuenow', '35');
+        expect(onUpdateComplete.mock.calls).toEqual([[36], [35]]);
+    });
+
+    it('listens only to the current form after the form prop changes', () => {
+        const renderSlider = (form: string) => (
+            <React.Fragment>
+                <form id="first" aria-label="First" />
+                <form id="second" aria-label="Second" />
+                <Slider form={form} defaultValue={35} />
+            </React.Fragment>
+        );
+        const {rerender} = render(renderSlider('first'));
+        const handle = screen.getByRole('slider');
+        fireEvent.keyDown(handle, {key: 'ArrowRight', keyCode: 39});
+        rerender(renderSlider('second'));
+
+        fireEvent.reset(screen.getByRole('form', {name: 'First'}));
+        expect(handle).toHaveAttribute('aria-valuenow', '36');
+        fireEvent.reset(screen.getByRole('form', {name: 'Second'}));
+        expect(handle).toHaveAttribute('aria-valuenow', '35');
     });
 
     it('submits a read-only value to an external form', () => {

@@ -51,9 +51,9 @@ export type SliderProps<ValueType = number | [number, number]> = {
     onFocus?: (e: React.FocusEvent<HTMLDivElement>) => void;
     /** Fires when the control lost focus. Provides focus event as a callback's argument */
     onBlur?: (e: React.FocusEvent<HTMLDivElement>) => void;
-    /** Fires when the slider’s value is updated by the user. Provides update event as an callback's argument */
+    /** Receives the new value when the user or a form reset changes it. */
     onUpdate?: (value: ValueType) => void;
-    /** Fires when ontouchend or onmouseup is triggered. Provides update event as an callback's argument */
+    /** Receives the value when an interaction ends or the associated form resets. */
     onUpdateComplete?: (value: ValueType) => void;
 
     /** The control's autoFocus attribute */
@@ -66,8 +66,11 @@ export type SliderProps<ValueType = number | [number, number]> = {
     'aria-labelledby'?: string | [string, string];
     'aria-describedby'?: string | [string, string];
     id?: string;
-    /** Name attribute of the hidden input element. */
+    /** Excludes the slider from form submission and reset. */
+    disableForm?: boolean;
+    /** Name used to submit the slider value. */
     name?: string;
+    /** ID of the associated form. */
     form?: string;
 } & DOMProps &
     QAProps;

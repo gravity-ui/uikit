@@ -395,9 +395,11 @@ You are able to change display format of tooltip value by using `tooltipFormat` 
 
 ## Forms
 
-Set a non-empty `name` to submit the slider value and restore its initial value on form reset. A range submits two values under the same name. Use `form` to associate the slider with a form by ID. Read-only sliders submit their values. Disabled sliders are omitted.
+By default, resetting the associated form restores the slider's initial value, even if `name` is missing or empty. Use `form` to associate the slider with an external form by ID.
 
-Sliders with a missing or empty `name` do not reset when the form resets. If you need the slider to reset, give it a name.
+Set a non-empty `name` to submit the slider value. A range submits two values under the same name. Read-only sliders submit their values. Disabled sliders are omitted.
+
+Use `<Slider disableForm />` to skip both submission and reset, even when `name` and `form` are set. The slider remains interactive.
 
 ## Properties
 
@@ -409,16 +411,17 @@ Sliders with a missing or empty `name` do not reset when the form resets. If you
 | className                          | The control's wrapper class name                                                                                                                                                         |                       `string`                       |         |
 | [defaultValue](#slider-variations) | The control's default value, used when the component is not controlled. It uses the minimal `Slider` value by default.                                                                   |             `number` `[number, number]`              |         |
 | [disabled](#disabled)              | Indicates that the user cannot interact with the control                                                                                                                                 |                      `boolean`                       | `false` |
+| [disableForm](#forms)              | Excludes the slider from form submission and reset                                                                                                                                       |                      `boolean`                       | `false` |
 | [errorMessage](#error)             | Text of an error to show                                                                                                                                                                 |                       `string`                       |         |
 | form                               | ID of the associated form                                                                                                                                                                |                       `string`                       |         |
 | [marks](#marks)                    | Text marks under the slider. Could be set to the amount of the slider's marks, or could be set to the array of values which should have marks. `0` or empty array value hides all marks. |                 `number` `number[]`                  |   `2`   |
 | [marksFormat](#marks)              | Formatter for the mark's displayed value                                                                                                                                                 |             `(value: number) => string`              |         |
 | [max](#minimum-and-maximum-value)  | The maximum value of the component.                                                                                                                                                      |                       `number`                       |  `100`  |
 | [min](#minimum-and-maximum-value)  | The minimum value of the component.                                                                                                                                                      |                       `number`                       |   `0`   |
-| name                               | Name for form submission and reset                                                                                                                                                       |                       `string`                       |         |
+| name                               | Name used to submit the slider value                                                                                                                                                     |                       `string`                       |         |
 | onBlur                             | Fires when the control lost focus. Provides focus event as a callback's argument                                                                                                         | `((e: FocusEvent<HTMLDivElement, Element>) => void)` |         |
-| onUpdate                           | Fires when the slider’s value is changed by the user. Provides change event as an callback's argument                                                                                    |   `((value: number \| [number, number]) => void)`    |         |
-| onUpdateComplete                   | Fires when ontouchend or onmouseup is triggered. Provides change event as an callback's argument                                                                                         |   `((value: number \| [number, number]) => void)`    |         |
+| onUpdate                           | Receives the new value when the user changes it or a form reset restores a different value.                                                                                              |   `((value: number \| [number, number]) => void)`    |         |
+| onUpdateComplete                   | Receives the value when an interaction ends or the associated form resets, even if the reset leaves the value unchanged.                                                                 |   `((value: number \| [number, number]) => void)`    |         |
 | onFocus                            | Fires when the control gets focus. Provides focus event as a callback's argument                                                                                                         | `((e: FocusEvent<HTMLDivElement, Element>) => void)` |         |
 | readOnly                           | Keeps handles focusable and prevents user changes                                                                                                                                        |                      `boolean`                       | `false` |
 | [size](#size)                      | The size of the control                                                                                                                                                                  |               `"s"` `"m"` `"l"` `"xl"`               |  `"m"`  |

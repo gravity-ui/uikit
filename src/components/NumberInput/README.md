@@ -411,7 +411,7 @@ SANDBOX-->
 | pin             | The control's border view                                                                                               |                   `string`                    |  `'round-round'`   |
 | placeholder     | Text that appears in the control when it has no value set                                                               |                   `string`                    |                    |
 | qa              | Test ID attribute (`data-qa`)                                                                                           |                   `string`                    |                    |
-| readonly        | Indicates that the user cannot change control's value                                                                   |                   `boolean`                   |      `false`       |
+| readOnly        | Indicates that the user cannot change control's value                                                                   |                   `boolean`                   |      `false`       |
 | shiftMultiplier | Step multiplier when shift button is pressed                                                                            |                   `number`                    |        `10`        |
 | size            | The size of the control                                                                                                 |           `"s"` `"m"` `"l"` `"xl"`            |       `"m"`        |
 | step            | Delta for incrementing/decrementing entered value with arrow keyboard buttons or component controls                     |                   `number`                    |        `1`         |

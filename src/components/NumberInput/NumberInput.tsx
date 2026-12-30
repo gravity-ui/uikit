@@ -105,6 +105,7 @@ export const NumberInput = React.forwardRef<HTMLSpanElement, NumberInputProps>(
             size = 'm',
             view = 'normal',
             disabled,
+            readOnly,
             hiddenControls,
             validationState,
             onBlur,
@@ -266,8 +267,8 @@ export const NumberInput = React.forwardRef<HTMLSpanElement, NumberInputProps>(
                 value={inputValue}
                 onChange={handleChange}
                 onUpdate={handleUpdate}
-                onKeyDown={handleKeyDown}
-                onBlur={handleBlur}
+                onKeyDown={readOnly ? onKeyDown : handleKeyDown}
+                onBlur={readOnly ? onBlur : handleBlur}
                 ref={ref}
                 endContent={
                     <React.Fragment>
@@ -276,7 +277,7 @@ export const NumberInput = React.forwardRef<HTMLSpanElement, NumberInputProps>(
                             <NumericArrows
                                 className={b('arrows')}
                                 size={size}
-                                disabled={disabled}
+                                disabled={disabled || readOnly}
                                 onUpClick={(e) => {
                                     innerControlRef.current?.focus();
                                     handleValueDelta(e, 'up');

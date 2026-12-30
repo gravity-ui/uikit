@@ -194,6 +194,64 @@ describe('NumberInput input', () => {
         });
     });
 
+    describe('readOnly', () => {
+        it.each([KeyCode.ARROW_UP, KeyCode.ARROW_DOWN, KeyCode.HOME, KeyCode.END])(
+            'forwards %s without changing the value',
+            async (key) => {
+                const user = userEvent.setup();
+                const onUpdate = jest.fn();
+                const onKeyDown = jest.fn();
+                render(
+                    <NumberInput
+                        readOnly
+                        defaultValue={5}
+                        min={0}
+                        max={10}
+                        onUpdate={onUpdate}
+                        onKeyDown={onKeyDown}
+                    />,
+                );
+
+                await user.click(getInput());
+                await user.keyboard(`{${key}}`);
+
+                expect(getInput()).toHaveValue('5');
+                expect(onUpdate).not.toHaveBeenCalled();
+                expect(onKeyDown).toHaveBeenCalledWith(
+                    expect.objectContaining({key, defaultPrevented: false}),
+                );
+            },
+        );
+
+        it('disables both stepper buttons and keeps the input focusable', async () => {
+            const user = userEvent.setup();
+            render(<NumberInput readOnly defaultValue={5} />);
+
+            await user.tab();
+
+            expect(getInput()).toHaveFocus();
+            expect(getInput()).toHaveAttribute('readonly');
+            expect(getUpButton()).toBeDisabled();
+            expect(getDownButton()).toBeDisabled();
+        });
+
+        it('forwards blur without clamping the value', async () => {
+            const user = userEvent.setup();
+            const onUpdate = jest.fn();
+            const onBlur = jest.fn();
+            render(
+                <NumberInput readOnly value={12} max={10} onUpdate={onUpdate} onBlur={onBlur} />,
+            );
+
+            await user.click(getInput());
+            await user.tab();
+
+            expect(onBlur).toHaveBeenCalledTimes(1);
+            expect(onUpdate).not.toHaveBeenCalled();
+            expect(getInput()).toHaveValue('12');
+        });
+    });
+
     describe('min/max', () => {
         it('clamps to custom min value on blur', () => {
             const handleUpdate = jest.fn();

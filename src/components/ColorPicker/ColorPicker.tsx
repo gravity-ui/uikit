@@ -8,8 +8,9 @@ import {useControlledState} from '../../hooks/useControlledState';
 import {Popup} from '../Popup';
 import type {PopupPlacement, PopupProps} from '../Popup';
 import {Select} from '../Select';
+import type {AriaLabelingProps, DOMProps, QAProps} from '../types';
 
-import {ColorDisplay, ColorPointer, HexInput, RgbInputs} from './components';
+import {ColorDisplay, ColorInputs, ColorPointer, HexInput} from './components';
 import {DEFAULT_COLOR, UPDATE_COLOR_DEBOUNCE_TIME, b} from './constants';
 import {Modes} from './types';
 import {
@@ -19,7 +20,8 @@ import {
     parseColorToHsva,
 } from './utils';
 
-export interface ColorPickerProps {
+export interface ColorPickerProps
+    extends DOMProps, QAProps, Pick<AriaLabelingProps, 'aria-label' | 'aria-labelledby'> {
     /*
      * Picker size
      */
@@ -53,7 +55,7 @@ export interface ColorPickerProps {
      */
     onOpenChange?: PopupProps['onOpenChange'];
     /*
-     * Enables alpha channel support for HEXA/RGBA mode and transparency slider.
+     * Enables alpha channel support for HEXA/RGBA/HSBA modes and the transparency slider.
      */
     withAlpha?: boolean;
     /*
@@ -97,6 +99,11 @@ export const ColorPicker = ({
     withAlpha = false,
     compact = false,
     disabled = false,
+    className,
+    style,
+    qa,
+    'aria-label': ariaLabel,
+    'aria-labelledby': ariaLabelledBy,
 }: ColorPickerProps) => {
     const [anchor, setAnchor] = React.useState<HTMLDivElement | null>(null);
 
@@ -196,11 +203,16 @@ export const ColorPicker = ({
                 size={size}
                 compact={compact}
                 disabled={disabled}
+                className={className}
+                style={style}
+                qa={qa}
+                aria-label={ariaLabel}
+                aria-labelledby={ariaLabelledBy}
             />
 
             <Popup
                 open={isOpen}
-                className={b('popup')}
+                className={b('popup', {'with-alpha': withAlpha})}
                 placement={popupPlacement}
                 anchorElement={anchor}
                 onOpenChange={setIsOpen}
@@ -277,11 +289,13 @@ export const ColorPicker = ({
                             />
                         )}
 
-                        {modeState === Modes.Rgb && (
-                            <RgbInputs
+                        {(modeState === Modes.Rgb || modeState === Modes.Hsb) && (
+                            <ColorInputs
+                                key={modeState}
                                 hsva={hsva}
+                                mode={modeState}
                                 withAlpha={withAlpha}
-                                onChange={(color) => updateHsva(color.hsva)}
+                                onChange={updateHsva}
                             />
                         )}
                     </div>

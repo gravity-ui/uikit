@@ -9,7 +9,8 @@ $block: '.#{variables.$ns}color-picker';
     }
 
     &__input {
-        width: 50px;
+        flex: 1 1 0;
+        min-width: 0;
     }
 
     &__color-display {
@@ -23,7 +24,7 @@ $block: '.#{variables.$ns}color-picker';
         /* Color swatch specific styles */
         min-width: var(--_--height);
         height: var(--_--height);
-        border-radius: var(--g-border-radius-s);
+        border-radius: var(--_--border-radius);
         cursor: pointer;
         position: relative;
         overflow: hidden;
@@ -67,7 +68,9 @@ $block: '.#{variables.$ns}color-picker';
             content: '';
             position: absolute;
             inset: 0;
+            border-radius: inherit;
             background-color: inherit;
+            box-shadow: inset 0 0 0 1px var(--g-color-line-generic);
             pointer-events: none;
         }
 
@@ -97,6 +100,13 @@ $block: '.#{variables.$ns}color-picker';
     &__inputs {
         display: flex;
         gap: 8px;
+    }
+
+    &__color-inputs {
+        display: flex;
+        flex: 1 1 0;
+        min-width: 0;
+        gap: var(--g-spacing-1);
     }
 
     &__picker-handlers {
@@ -143,19 +153,25 @@ $block: '.#{variables.$ns}color-picker';
     }
 
     &__hex-input {
-        width: 100px;
+        flex: 1 1 0;
+        min-width: 0;
+
+        &_withAlpha {
+            flex: 0 1 150px;
+        }
     }
 
     &__popup {
         padding: 4px;
+        width: 352px;
+
+        &_with-alpha {
+            width: 444px;
+        }
 
         .w-color-editable-input {
             margin-inline-start: 0 !important;
         }
-    }
-
-    &__hex-input {
-        width: 150px;
     }
 
     &__saturation {

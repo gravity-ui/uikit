@@ -4,21 +4,42 @@ import {hsvaToRgbaString} from '@uiw/react-color';
 import type {HsvaColor} from '@uiw/react-color';
 
 import {TextInput} from '../../../controls';
+import type {AriaLabelingProps, DOMProps, QAProps} from '../../../types';
 import {b} from '../../constants';
+import i18n from '../../i18n';
 import {Modes} from '../../types';
 import {getTextValueByMode, normalizeInputColorForMode} from '../../utils';
 
-type ColorDisplayProps = {
-    hsva: HsvaColor;
-    withAlpha: boolean;
-    size?: 's' | 'm' | 'l' | 'xl';
-    compact?: boolean;
-    onClick: () => void;
-    onColorChange?: (color: HsvaColor) => void;
-    disabled?: boolean;
-};
+type ColorDisplayProps = DOMProps &
+    QAProps &
+    Pick<AriaLabelingProps, 'aria-label' | 'aria-labelledby'> & {
+        hsva: HsvaColor;
+        withAlpha: boolean;
+        size?: 's' | 'm' | 'l' | 'xl';
+        compact?: boolean;
+        onClick: () => void;
+        onColorChange?: (color: HsvaColor) => void;
+        disabled?: boolean;
+    };
 export const ColorDisplay = React.forwardRef<HTMLDivElement, ColorDisplayProps>(
-    ({hsva, withAlpha, size = 'm', compact, disabled, onClick, onColorChange}, ref) => {
+    (
+        {
+            hsva,
+            withAlpha,
+            size = 'm',
+            compact,
+            disabled,
+            onClick,
+            onColorChange,
+            className,
+            style,
+            qa,
+            'aria-label': ariaLabel,
+            'aria-labelledby': ariaLabelledBy,
+        },
+        ref,
+    ) => {
+        const {t} = i18n.useTranslation();
         const [inputValue, setInputValue] = React.useState(() =>
             getTextValueByMode(hsva, Modes.Hex, withAlpha),
         );
@@ -41,6 +62,8 @@ export const ColorDisplay = React.forwardRef<HTMLDivElement, ColorDisplayProps>(
             <button
                 type="button"
                 disabled={disabled}
+                aria-label={ariaLabel ?? t('label_choose-color')}
+                aria-labelledby={ariaLabelledBy}
                 // Always set a tabIndex so that Safari allows focusing native buttons
                 tabIndex={disabled ? undefined : 0}
                 className={b('color-swatch', {size, disabled})}
@@ -50,7 +73,12 @@ export const ColorDisplay = React.forwardRef<HTMLDivElement, ColorDisplayProps>(
         );
 
         return (
-            <div className={b('picker-wrapper', {compact, size, alpha: withAlpha})} ref={ref}>
+            <div
+                className={b('picker-wrapper', {compact, size, alpha: withAlpha}, className)}
+                style={style}
+                data-qa={qa}
+                ref={ref}
+            >
                 <div className={b('picker-handlers')}>
                     {compact ? (
                         swatch

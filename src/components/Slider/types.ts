@@ -36,6 +36,8 @@ export type SliderProps<ValueType = number | [number, number]> = {
     tooltipFormat?: FormatterType;
     /** Indicates that the user cannot interact with the control */
     disabled?: boolean;
+    /** Keeps the handles focusable but prevents the user from changing the value */
+    readOnly?: boolean;
     /** Text of an error to show */
     errorMessage?: string;
     /** Describes the validation state */
@@ -49,9 +51,9 @@ export type SliderProps<ValueType = number | [number, number]> = {
     onFocus?: (e: React.FocusEvent<HTMLDivElement>) => void;
     /** Fires when the control lost focus. Provides focus event as a callback's argument */
     onBlur?: (e: React.FocusEvent<HTMLDivElement>) => void;
-    /** Fires when the slider’s value is updated by the user. Provides update event as an callback's argument */
+    /** Receives the new value when the user or a form reset changes it. */
     onUpdate?: (value: ValueType) => void;
-    /** Fires when ontouchend or onmouseup is triggered. Provides update event as an callback's argument */
+    /** Receives the value when an interaction ends or the associated form resets. */
     onUpdateComplete?: (value: ValueType) => void;
 
     /** The control's autoFocus attribute */
@@ -62,9 +64,11 @@ export type SliderProps<ValueType = number | [number, number]> = {
     apiRef?: React.Ref<BaseSliderRefType>;
     'aria-label'?: string | [string, string];
     'aria-labelledby'?: string | [string, string];
+    'aria-describedby'?: string | [string, string];
     id?: string;
-    /** Name attribute of the hidden input element. */
+    /** A non-empty name enables form submission and reset. */
     name?: string;
+    /** ID of the associated form. */
     form?: string;
 } & DOMProps &
     QAProps;
@@ -82,6 +86,7 @@ export type StateModifiers = {
     size: SliderSize;
     error: boolean;
     disabled: boolean;
+    'read-only': boolean;
     rtl: boolean;
     'tooltip-display': SliderProps['tooltipDisplay'];
     inverted: boolean;

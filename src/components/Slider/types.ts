@@ -66,9 +66,7 @@ export type SliderProps<ValueType = number | [number, number]> = {
     'aria-labelledby'?: string | [string, string];
     'aria-describedby'?: string | [string, string];
     id?: string;
-    /** Excludes the slider from form submission and reset. */
-    disableForm?: boolean;
-    /** Name used to submit the slider value. */
+    /** A non-empty name enables form submission and reset. */
     name?: string;
     /** ID of the associated form. */
     form?: string;

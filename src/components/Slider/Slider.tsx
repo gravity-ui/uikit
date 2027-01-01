@@ -52,7 +52,6 @@ export const Slider = React.forwardRef(function Slider(
         'aria-label': ariaLabelForHandle,
         'aria-labelledby': ariaLabelledByForHandle,
         'aria-describedby': ariaDescribedByForHandle,
-        disableForm = false,
         name,
         form,
         ...restProps
@@ -155,17 +154,17 @@ export const Slider = React.forwardRef(function Slider(
         return (
             <React.Fragment>
                 {handle}
-                {!disableForm && (
+                {name ? (
                     <input
                         key={form}
                         ref={inputRef}
                         type="hidden"
-                        name={name || undefined}
+                        name={name}
                         form={form}
                         value={originHandleProps.value}
                         disabled={disabled}
                     />
-                )}
+                ) : null}
             </React.Fragment>
         );
     };
